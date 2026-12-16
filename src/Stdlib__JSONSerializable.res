@@ -1,7 +1,7 @@
 module type S = {
   type t
-  let jsonEncode: t => Js.Json.t
-  let jsonDecode: Js.Json.t => option<t>
+  let jsonEncode: t => JSON.t
+  let jsonDecode: JSON.t => option<t>
 }
 
 // ref: https://forum.rescript-lang.org/t/difficulties-with-functors-and-abstract-types/6007/2?u=dsiu

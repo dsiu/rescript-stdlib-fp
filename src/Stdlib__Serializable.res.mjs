@@ -2,14 +2,28 @@
 
 import * as Stdlib_Int from "@rescript/runtime/lib/es6/Stdlib_Int.js";
 import * as Stdlib_JSON from "@rescript/runtime/lib/es6/Stdlib_JSON.js";
+import * as Stdlib_Array from "@rescript/runtime/lib/es6/Stdlib_Array.js";
 import * as Stdlib_Float from "@rescript/runtime/lib/es6/Stdlib_Float.js";
 import * as Stdlib_BigInt from "@rescript/runtime/lib/es6/Stdlib_BigInt.js";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 
+function parseJson(str) {
+  try {
+    return JSON.parse(str);
+  } catch (exn) {
+    return;
+  }
+}
+
 function MakeArray(A) {
   let toString = arr => JSON.stringify(arr.map(A.jsonEncode));
-  let fromString = str => Stdlib_Option.flatMap(Stdlib_JSON.Decode.array(JSON.parse(str)), arr => arr.map(x => Stdlib_Option.getExn(A.jsonDecode(x), undefined)));
+  let fromString = str => Stdlib_Option.flatMap(Stdlib_Option.flatMap(parseJson(str), Stdlib_JSON.Decode.array), arr => {
+    let decoded = Stdlib_Array.filterMap(arr, A.jsonDecode);
+    if (decoded.length === arr.length) {
+      return decoded;
+    }
+  });
   let fromStringUnsafe = str => Stdlib_Option.getExn(fromString(str), undefined);
   return {
     toString: toString,
@@ -24,17 +38,21 @@ function MakeTuple2(A) {
       A.jsonEncode(param[0]),
       B.jsonEncode(param[1])
     ]);
-    let fromString = str => {
-      let arr = Stdlib_JSON.Decode.array(JSON.parse(str));
-      let a = Stdlib_Option.flatMap(arr, arr => Stdlib_Option.flatMap(arr[0], A.jsonDecode));
-      let b = Stdlib_Option.flatMap(arr, arr => Stdlib_Option.flatMap(arr[1], B.jsonDecode));
-      if (a !== undefined && b !== undefined) {
+    let fromString = str => Stdlib_Option.flatMap(Stdlib_Option.flatMap(parseJson(str), Stdlib_JSON.Decode.array), arr => {
+      if (arr.length !== 2) {
+        return;
+      }
+      let x = arr[0];
+      let y = arr[1];
+      let match = A.jsonDecode(x);
+      let match$1 = B.jsonDecode(y);
+      if (match !== undefined && match$1 !== undefined) {
         return [
-          Primitive_option.valFromOption(a),
-          Primitive_option.valFromOption(b)
+          Primitive_option.valFromOption(match),
+          Primitive_option.valFromOption(match$1)
         ];
       }
-    };
+    });
     let fromStringUnsafe = str => Stdlib_Option.getExn(fromString(str), undefined);
     return {
       toString: toString,
@@ -51,19 +69,24 @@ function MakeTuple3(A) {
       B.jsonEncode(param[1]),
       C.jsonEncode(param[2])
     ]);
-    let fromString = str => {
-      let arr = Stdlib_JSON.Decode.array(JSON.parse(str));
-      let a = Stdlib_Option.flatMap(arr, arr => Stdlib_Option.flatMap(arr[0], A.jsonDecode));
-      let b = Stdlib_Option.flatMap(arr, arr => Stdlib_Option.flatMap(arr[1], B.jsonDecode));
-      let c = Stdlib_Option.flatMap(arr, arr => Stdlib_Option.flatMap(arr[2], C.jsonDecode));
-      if (a !== undefined && b !== undefined && c !== undefined) {
+    let fromString = str => Stdlib_Option.flatMap(Stdlib_Option.flatMap(parseJson(str), Stdlib_JSON.Decode.array), arr => {
+      if (arr.length !== 3) {
+        return;
+      }
+      let x = arr[0];
+      let y = arr[1];
+      let z = arr[2];
+      let match = A.jsonDecode(x);
+      let match$1 = B.jsonDecode(y);
+      let match$2 = C.jsonDecode(z);
+      if (match !== undefined && match$1 !== undefined && match$2 !== undefined) {
         return [
-          Primitive_option.valFromOption(a),
-          Primitive_option.valFromOption(b),
-          Primitive_option.valFromOption(c)
+          Primitive_option.valFromOption(match),
+          Primitive_option.valFromOption(match$1),
+          Primitive_option.valFromOption(match$2)
         ];
       }
-    };
+    });
     let fromStringUnsafe = str => Stdlib_Option.getExn(fromString(str), undefined);
     return {
       toString: toString,
@@ -91,8 +114,12 @@ let $$String = {
   fromStringUnsafe: fromStringUnsafe
 };
 
-function toString$1(prim0, prim1) {
-  return prim0.toString(prim1 !== undefined ? Primitive_option.valFromOption(prim1) : undefined);
+function toString$1(n) {
+  return n.toString();
+}
+
+function fromString$1(s) {
+  return Stdlib_Int.fromString(s, undefined);
 }
 
 function fromStringUnsafe$1(s) {
@@ -101,12 +128,12 @@ function fromStringUnsafe$1(s) {
 
 let Int = {
   toString: toString$1,
-  fromString: Stdlib_Int.fromString,
+  fromString: fromString$1,
   fromStringUnsafe: fromStringUnsafe$1
 };
 
-function toString$2(prim0, prim1) {
-  return prim0.toString(prim1 !== undefined ? Primitive_option.valFromOption(prim1) : undefined);
+function toString$2(n) {
+  return n.toString();
 }
 
 function fromStringUnsafe$2(s) {
@@ -119,19 +146,17 @@ let Float = {
   fromStringUnsafe: fromStringUnsafe$2
 };
 
-function toString$3(prim0, prim1) {
-  return prim0.toString(prim1 !== undefined ? Primitive_option.valFromOption(prim1) : undefined);
+function toString$3(n) {
+  return n.toString();
 }
 
-function fromString$1(prim) {
+function fromStringUnsafe$3(prim) {
   return BigInt(prim);
 }
 
-let fromStringUnsafe$3 = Stdlib_BigInt.fromString;
-
 let $$BigInt$1 = {
   toString: toString$3,
-  fromString: fromString$1,
+  fromString: Stdlib_BigInt.fromString,
   fromStringUnsafe: fromStringUnsafe$3
 };
 
@@ -139,6 +164,7 @@ let JSONSerializable;
 
 export {
   JSONSerializable,
+  parseJson,
   MakeArray,
   MakeTuple2,
   MakeTuple3,
