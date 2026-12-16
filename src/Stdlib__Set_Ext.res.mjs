@@ -54,26 +54,35 @@ function MakeWithPrimitive(T) {
   };
 }
 
-function Make(Serializable) {
+function MakeWithCodec(Codec) {
   let make = prim => new Set();
-  let fromArray = arr => new Set(arr.map(Serializable.toString));
+  let fromArray = arr => {
+    let s = new Set();
+    arr.forEach(a => {
+      s.add(Codec.encode(a));
+    });
+    return s;
+  };
   let fromIterator = iter => {
-    let arr = iter.toArray();
-    return new Set(arr.map(Serializable.toString));
+    let s = new Set();
+    iter.forEach(a => {
+      s.add(Codec.encode(a));
+    });
+    return s;
   };
   let size = prim => prim.size;
   let clear = prim => {
     prim.clear();
   };
   let add = (t, a) => {
-    t.add(Serializable.toString(a));
+    t.add(Codec.encode(a));
   };
-  let $$delete = (t, a) => t.delete(Serializable.toString(a));
-  let has = (t, a) => t.has(Serializable.toString(a));
+  let $$delete = (t, a) => t.delete(Codec.encode(a));
+  let has = (t, a) => t.has(Codec.encode(a));
   let forEach = (t, f) => {
-    t.forEach(a => f(Serializable.fromStringUnsafe(a)));
+    t.forEach(a => f(Codec.decodeUnsafe(a)));
   };
-  let values = t => t.values().map(Serializable.fromStringUnsafe);
+  let values = t => t.values().map(Codec.decodeUnsafe);
   let difference = (prim0, prim1) => prim0.difference(prim1);
   let intersection = (prim0, prim1) => prim0.intersection(prim1);
   let union = (prim0, prim1) => prim0.union(prim1);
@@ -81,7 +90,71 @@ function Make(Serializable) {
   let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
   let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
   let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
-  let toArray = t => Array.from(t).map(Serializable.fromStringUnsafe);
+  let toArray = t => Array.from(t).map(Codec.decodeUnsafe);
+  let ignore = prim => {};
+  return {
+    make: make,
+    fromArray: fromArray,
+    fromIterator: fromIterator,
+    size: size,
+    isEmpty: Stdlib_Set.isEmpty,
+    clear: clear,
+    add: add,
+    $$delete: $$delete,
+    has: has,
+    forEach: forEach,
+    values: values,
+    difference: difference,
+    intersection: intersection,
+    union: union,
+    symmetricDifference: symmetricDifference,
+    isSubsetOf: isSubsetOf,
+    isSupersetOf: isSupersetOf,
+    isDisjointFrom: isDisjointFrom,
+    toArray: toArray,
+    ignore: ignore
+  };
+}
+
+function Make(Serializable) {
+  let encode = Serializable.toString;
+  let decodeUnsafe = Serializable.fromStringUnsafe;
+  let make = prim => new Set();
+  let fromArray = arr => {
+    let s = new Set();
+    arr.forEach(a => {
+      s.add(encode(a));
+    });
+    return s;
+  };
+  let fromIterator = iter => {
+    let s = new Set();
+    iter.forEach(a => {
+      s.add(encode(a));
+    });
+    return s;
+  };
+  let size = prim => prim.size;
+  let clear = prim => {
+    prim.clear();
+  };
+  let add = (t, a) => {
+    t.add(encode(a));
+  };
+  let $$delete = (t, a) => t.delete(encode(a));
+  let has = (t, a) => t.has(encode(a));
+  let forEach = (t, f) => {
+    t.forEach(a => f(decodeUnsafe(a)));
+  };
+  let values = t => t.values().map(decodeUnsafe);
+  let difference = (prim0, prim1) => prim0.difference(prim1);
+  let intersection = (prim0, prim1) => prim0.intersection(prim1);
+  let union = (prim0, prim1) => prim0.union(prim1);
+  let symmetricDifference = (prim0, prim1) => prim0.symmetricDifference(prim1);
+  let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
+  let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
+  let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
+  let toArray = t => Array.from(t).map(decodeUnsafe);
   let ignore = prim => {};
   return {
     make: make,
@@ -604,25 +677,36 @@ let $$Symbol = {
 
 function Make$1(A) {
   let Serializable = Stdlib__Serializable.MakeArray(A);
+  let encode = Serializable.toString;
+  let decodeUnsafe = Serializable.fromStringUnsafe;
   let make = prim => new Set();
-  let fromArray = arr => new Set(arr.map(Serializable.toString));
+  let fromArray = arr => {
+    let s = new Set();
+    arr.forEach(a => {
+      s.add(encode(a));
+    });
+    return s;
+  };
   let fromIterator = iter => {
-    let arr = iter.toArray();
-    return new Set(arr.map(Serializable.toString));
+    let s = new Set();
+    iter.forEach(a => {
+      s.add(encode(a));
+    });
+    return s;
   };
   let size = prim => prim.size;
   let clear = prim => {
     prim.clear();
   };
   let add = (t, a) => {
-    t.add(Serializable.toString(a));
+    t.add(encode(a));
   };
-  let $$delete = (t, a) => t.delete(Serializable.toString(a));
-  let has = (t, a) => t.has(Serializable.toString(a));
+  let $$delete = (t, a) => t.delete(encode(a));
+  let has = (t, a) => t.has(encode(a));
   let forEach = (t, f) => {
-    t.forEach(a => f(Serializable.fromStringUnsafe(a)));
+    t.forEach(a => f(decodeUnsafe(a)));
   };
-  let values = t => t.values().map(Serializable.fromStringUnsafe);
+  let values = t => t.values().map(decodeUnsafe);
   let difference = (prim0, prim1) => prim0.difference(prim1);
   let intersection = (prim0, prim1) => prim0.intersection(prim1);
   let union = (prim0, prim1) => prim0.union(prim1);
@@ -630,7 +714,7 @@ function Make$1(A) {
   let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
   let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
   let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
-  let toArray = t => Array.from(t).map(Serializable.fromStringUnsafe);
+  let toArray = t => Array.from(t).map(decodeUnsafe);
   let ignore = prim => {};
   return {
     make: make,
@@ -658,17 +742,28 @@ function Make$1(A) {
 
 let Serializable = Stdlib__Serializable.MakeArray(Stdlib__JSONSerializable.Int);
 
+let encode = Serializable.toString;
+
+let decodeUnsafe = Serializable.fromStringUnsafe;
+
 function make$5(prim) {
   return new Set();
 }
 
 function fromArray$5(arr) {
-  return new Set(arr.map(Serializable.toString));
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(encode(a));
+  });
+  return s;
 }
 
 function fromIterator$5(iter) {
-  let arr = iter.toArray();
-  return new Set(arr.map(Serializable.toString));
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(encode(a));
+  });
+  return s;
 }
 
 function size$5(prim) {
@@ -680,23 +775,23 @@ function clear$5(prim) {
 }
 
 function add$5(t, a) {
-  t.add(Serializable.toString(a));
+  t.add(encode(a));
 }
 
 function $$delete$5(t, a) {
-  return t.delete(Serializable.toString(a));
+  return t.delete(encode(a));
 }
 
 function has$5(t, a) {
-  return t.has(Serializable.toString(a));
+  return t.has(encode(a));
 }
 
 function forEach$5(t, f) {
-  t.forEach(a => f(Serializable.fromStringUnsafe(a)));
+  t.forEach(a => f(decodeUnsafe(a)));
 }
 
 function values$5(t) {
-  return t.values().map(Serializable.fromStringUnsafe);
+  return t.values().map(decodeUnsafe);
 }
 
 function difference$5(prim0, prim1) {
@@ -728,7 +823,7 @@ function isDisjointFrom$5(prim0, prim1) {
 }
 
 function toArray$5(t) {
-  return Array.from(t).map(Serializable.fromStringUnsafe);
+  return Array.from(t).map(decodeUnsafe);
 }
 
 function ignore$5(prim) {
@@ -760,17 +855,28 @@ let Int$1 = {
 
 let Serializable$1 = Stdlib__Serializable.MakeArray(Stdlib__JSONSerializable.$$String);
 
+let encode$1 = Serializable$1.toString;
+
+let decodeUnsafe$1 = Serializable$1.fromStringUnsafe;
+
 function make$6(prim) {
   return new Set();
 }
 
 function fromArray$6(arr) {
-  return new Set(arr.map(Serializable$1.toString));
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(encode$1(a));
+  });
+  return s;
 }
 
 function fromIterator$6(iter) {
-  let arr = iter.toArray();
-  return new Set(arr.map(Serializable$1.toString));
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(encode$1(a));
+  });
+  return s;
 }
 
 function size$6(prim) {
@@ -782,23 +888,23 @@ function clear$6(prim) {
 }
 
 function add$6(t, a) {
-  t.add(Serializable$1.toString(a));
+  t.add(encode$1(a));
 }
 
 function $$delete$6(t, a) {
-  return t.delete(Serializable$1.toString(a));
+  return t.delete(encode$1(a));
 }
 
 function has$6(t, a) {
-  return t.has(Serializable$1.toString(a));
+  return t.has(encode$1(a));
 }
 
 function forEach$6(t, f) {
-  t.forEach(a => f(Serializable$1.fromStringUnsafe(a)));
+  t.forEach(a => f(decodeUnsafe$1(a)));
 }
 
 function values$6(t) {
-  return t.values().map(Serializable$1.fromStringUnsafe);
+  return t.values().map(decodeUnsafe$1);
 }
 
 function difference$6(prim0, prim1) {
@@ -830,7 +936,7 @@ function isDisjointFrom$6(prim0, prim1) {
 }
 
 function toArray$6(t) {
-  return Array.from(t).map(Serializable$1.fromStringUnsafe);
+  return Array.from(t).map(decodeUnsafe$1);
 }
 
 function ignore$6(prim) {
@@ -862,17 +968,28 @@ let $$String$1 = {
 
 let Serializable$2 = Stdlib__Serializable.MakeArray(Stdlib__JSONSerializable.Float);
 
+let encode$2 = Serializable$2.toString;
+
+let decodeUnsafe$2 = Serializable$2.fromStringUnsafe;
+
 function make$7(prim) {
   return new Set();
 }
 
 function fromArray$7(arr) {
-  return new Set(arr.map(Serializable$2.toString));
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(encode$2(a));
+  });
+  return s;
 }
 
 function fromIterator$7(iter) {
-  let arr = iter.toArray();
-  return new Set(arr.map(Serializable$2.toString));
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(encode$2(a));
+  });
+  return s;
 }
 
 function size$7(prim) {
@@ -884,23 +1001,23 @@ function clear$7(prim) {
 }
 
 function add$7(t, a) {
-  t.add(Serializable$2.toString(a));
+  t.add(encode$2(a));
 }
 
 function $$delete$7(t, a) {
-  return t.delete(Serializable$2.toString(a));
+  return t.delete(encode$2(a));
 }
 
 function has$7(t, a) {
-  return t.has(Serializable$2.toString(a));
+  return t.has(encode$2(a));
 }
 
 function forEach$7(t, f) {
-  t.forEach(a => f(Serializable$2.fromStringUnsafe(a)));
+  t.forEach(a => f(decodeUnsafe$2(a)));
 }
 
 function values$7(t) {
-  return t.values().map(Serializable$2.fromStringUnsafe);
+  return t.values().map(decodeUnsafe$2);
 }
 
 function difference$7(prim0, prim1) {
@@ -932,7 +1049,7 @@ function isDisjointFrom$7(prim0, prim1) {
 }
 
 function toArray$7(t) {
-  return Array.from(t).map(Serializable$2.fromStringUnsafe);
+  return Array.from(t).map(decodeUnsafe$2);
 }
 
 function ignore$7(prim) {
@@ -969,75 +1086,28 @@ let $$Array = {
   Float: Float$1
 };
 
-function Make$2(A) {
-  return B => {
-    let Serializable = Stdlib__Serializable.MakeTuple2(A)(B);
-    let make = prim => new Set();
-    let fromArray = arr => new Set(arr.map(Serializable.toString));
-    let fromIterator = iter => {
-      let arr = iter.toArray();
-      return new Set(arr.map(Serializable.toString));
-    };
-    let size = prim => prim.size;
-    let clear = prim => {
-      prim.clear();
-    };
-    let add = (t, a) => {
-      t.add(Serializable.toString(a));
-    };
-    let $$delete = (t, a) => t.delete(Serializable.toString(a));
-    let has = (t, a) => t.has(Serializable.toString(a));
-    let forEach = (t, f) => {
-      t.forEach(a => f(Serializable.fromStringUnsafe(a)));
-    };
-    let values = t => t.values().map(Serializable.fromStringUnsafe);
-    let difference = (prim0, prim1) => prim0.difference(prim1);
-    let intersection = (prim0, prim1) => prim0.intersection(prim1);
-    let union = (prim0, prim1) => prim0.union(prim1);
-    let symmetricDifference = (prim0, prim1) => prim0.symmetricDifference(prim1);
-    let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
-    let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
-    let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
-    let toArray = t => Array.from(t).map(Serializable.fromStringUnsafe);
-    let ignore = prim => {};
-    return {
-      make: make,
-      fromArray: fromArray,
-      fromIterator: fromIterator,
-      size: size,
-      isEmpty: Stdlib_Set.isEmpty,
-      clear: clear,
-      add: add,
-      $$delete: $$delete,
-      has: has,
-      forEach: forEach,
-      values: values,
-      difference: difference,
-      intersection: intersection,
-      union: union,
-      symmetricDifference: symmetricDifference,
-      isSubsetOf: isSubsetOf,
-      isSupersetOf: isSupersetOf,
-      isDisjointFrom: isDisjointFrom,
-      toArray: toArray,
-      ignore: ignore
-    };
-  };
-}
+let encode$3 = Stdlib__Serializable.Tuple2IntString.toString;
 
-let Serializable$3 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Int)(Stdlib__JSONSerializable.$$String);
+let decodeUnsafe$3 = Stdlib__Serializable.Tuple2IntString.fromStringUnsafe;
 
 function make$8(prim) {
   return new Set();
 }
 
 function fromArray$8(arr) {
-  return new Set(arr.map(Serializable$3.toString));
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(encode$3(a));
+  });
+  return s;
 }
 
 function fromIterator$8(iter) {
-  let arr = iter.toArray();
-  return new Set(arr.map(Serializable$3.toString));
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(encode$3(a));
+  });
+  return s;
 }
 
 function size$8(prim) {
@@ -1049,23 +1119,23 @@ function clear$8(prim) {
 }
 
 function add$8(t, a) {
-  t.add(Serializable$3.toString(a));
+  t.add(encode$3(a));
 }
 
 function $$delete$8(t, a) {
-  return t.delete(Serializable$3.toString(a));
+  return t.delete(encode$3(a));
 }
 
 function has$8(t, a) {
-  return t.has(Serializable$3.toString(a));
+  return t.has(encode$3(a));
 }
 
 function forEach$8(t, f) {
-  t.forEach(a => f(Serializable$3.fromStringUnsafe(a)));
+  t.forEach(a => f(decodeUnsafe$3(a)));
 }
 
 function values$8(t) {
-  return t.values().map(Serializable$3.fromStringUnsafe);
+  return t.values().map(decodeUnsafe$3);
 }
 
 function difference$8(prim0, prim1) {
@@ -1097,7 +1167,7 @@ function isDisjointFrom$8(prim0, prim1) {
 }
 
 function toArray$8(t) {
-  return Array.from(t).map(Serializable$3.fromStringUnsafe);
+  return Array.from(t).map(decodeUnsafe$3);
 }
 
 function ignore$8(prim) {
@@ -1127,19 +1197,28 @@ let IntString = {
   ignore: ignore$8
 };
 
-let Serializable$4 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.$$String)(Stdlib__JSONSerializable.Int);
+let encode$4 = Stdlib__Serializable.Tuple2StringInt.toString;
+
+let decodeUnsafe$4 = Stdlib__Serializable.Tuple2StringInt.fromStringUnsafe;
 
 function make$9(prim) {
   return new Set();
 }
 
 function fromArray$9(arr) {
-  return new Set(arr.map(Serializable$4.toString));
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(encode$4(a));
+  });
+  return s;
 }
 
 function fromIterator$9(iter) {
-  let arr = iter.toArray();
-  return new Set(arr.map(Serializable$4.toString));
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(encode$4(a));
+  });
+  return s;
 }
 
 function size$9(prim) {
@@ -1151,23 +1230,23 @@ function clear$9(prim) {
 }
 
 function add$9(t, a) {
-  t.add(Serializable$4.toString(a));
+  t.add(encode$4(a));
 }
 
 function $$delete$9(t, a) {
-  return t.delete(Serializable$4.toString(a));
+  return t.delete(encode$4(a));
 }
 
 function has$9(t, a) {
-  return t.has(Serializable$4.toString(a));
+  return t.has(encode$4(a));
 }
 
 function forEach$9(t, f) {
-  t.forEach(a => f(Serializable$4.fromStringUnsafe(a)));
+  t.forEach(a => f(decodeUnsafe$4(a)));
 }
 
 function values$9(t) {
-  return t.values().map(Serializable$4.fromStringUnsafe);
+  return t.values().map(decodeUnsafe$4);
 }
 
 function difference$9(prim0, prim1) {
@@ -1199,7 +1278,7 @@ function isDisjointFrom$9(prim0, prim1) {
 }
 
 function toArray$9(t) {
-  return Array.from(t).map(Serializable$4.fromStringUnsafe);
+  return Array.from(t).map(decodeUnsafe$4);
 }
 
 function ignore$9(prim) {
@@ -1229,19 +1308,24 @@ let StringInt = {
   ignore: ignore$9
 };
 
-let Serializable$5 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Int)(Stdlib__JSONSerializable.Int);
-
 function make$10(prim) {
   return new Set();
 }
 
 function fromArray$10(arr) {
-  return new Set(arr.map(Serializable$5.toString));
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(Stdlib__Serializable.CodecIntInt.encode(a));
+  });
+  return s;
 }
 
 function fromIterator$10(iter) {
-  let arr = iter.toArray();
-  return new Set(arr.map(Serializable$5.toString));
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(Stdlib__Serializable.CodecIntInt.encode(a));
+  });
+  return s;
 }
 
 function size$10(prim) {
@@ -1253,23 +1337,23 @@ function clear$10(prim) {
 }
 
 function add$10(t, a) {
-  t.add(Serializable$5.toString(a));
+  t.add(Stdlib__Serializable.CodecIntInt.encode(a));
 }
 
 function $$delete$10(t, a) {
-  return t.delete(Serializable$5.toString(a));
+  return t.delete(Stdlib__Serializable.CodecIntInt.encode(a));
 }
 
 function has$10(t, a) {
-  return t.has(Serializable$5.toString(a));
+  return t.has(Stdlib__Serializable.CodecIntInt.encode(a));
 }
 
 function forEach$10(t, f) {
-  t.forEach(a => f(Serializable$5.fromStringUnsafe(a)));
+  t.forEach(a => f(Stdlib__Serializable.CodecIntInt.decodeUnsafe(a)));
 }
 
 function values$10(t) {
-  return t.values().map(Serializable$5.fromStringUnsafe);
+  return t.values().map(Stdlib__Serializable.CodecIntInt.decodeUnsafe);
 }
 
 function difference$10(prim0, prim1) {
@@ -1301,7 +1385,7 @@ function isDisjointFrom$10(prim0, prim1) {
 }
 
 function toArray$10(t) {
-  return Array.from(t).map(Serializable$5.fromStringUnsafe);
+  return Array.from(t).map(Stdlib__Serializable.CodecIntInt.decodeUnsafe);
 }
 
 function ignore$10(prim) {
@@ -1331,19 +1415,97 @@ let IntInt = {
   ignore: ignore$10
 };
 
-let Serializable$6 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Float)(Stdlib__JSONSerializable.Float);
+function Make$2(A) {
+  return B => {
+    let Serializable = Stdlib__Serializable.MakeTuple2(A)(B);
+    let encode = Serializable.toString;
+    let decodeUnsafe = Serializable.fromStringUnsafe;
+    let make = prim => new Set();
+    let fromArray = arr => {
+      let s = new Set();
+      arr.forEach(a => {
+        s.add(encode(a));
+      });
+      return s;
+    };
+    let fromIterator = iter => {
+      let s = new Set();
+      iter.forEach(a => {
+        s.add(encode(a));
+      });
+      return s;
+    };
+    let size = prim => prim.size;
+    let clear = prim => {
+      prim.clear();
+    };
+    let add = (t, a) => {
+      t.add(encode(a));
+    };
+    let $$delete = (t, a) => t.delete(encode(a));
+    let has = (t, a) => t.has(encode(a));
+    let forEach = (t, f) => {
+      t.forEach(a => f(decodeUnsafe(a)));
+    };
+    let values = t => t.values().map(decodeUnsafe);
+    let difference = (prim0, prim1) => prim0.difference(prim1);
+    let intersection = (prim0, prim1) => prim0.intersection(prim1);
+    let union = (prim0, prim1) => prim0.union(prim1);
+    let symmetricDifference = (prim0, prim1) => prim0.symmetricDifference(prim1);
+    let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
+    let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
+    let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
+    let toArray = t => Array.from(t).map(decodeUnsafe);
+    let ignore = prim => {};
+    return {
+      make: make,
+      fromArray: fromArray,
+      fromIterator: fromIterator,
+      size: size,
+      isEmpty: Stdlib_Set.isEmpty,
+      clear: clear,
+      add: add,
+      $$delete: $$delete,
+      has: has,
+      forEach: forEach,
+      values: values,
+      difference: difference,
+      intersection: intersection,
+      union: union,
+      symmetricDifference: symmetricDifference,
+      isSubsetOf: isSubsetOf,
+      isSupersetOf: isSupersetOf,
+      isDisjointFrom: isDisjointFrom,
+      toArray: toArray,
+      ignore: ignore
+    };
+  };
+}
+
+let Serializable$3 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Float)(Stdlib__JSONSerializable.Float);
+
+let encode$5 = Serializable$3.toString;
+
+let decodeUnsafe$5 = Serializable$3.fromStringUnsafe;
 
 function make$11(prim) {
   return new Set();
 }
 
 function fromArray$11(arr) {
-  return new Set(arr.map(Serializable$6.toString));
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(encode$5(a));
+  });
+  return s;
 }
 
 function fromIterator$11(iter) {
-  let arr = iter.toArray();
-  return new Set(arr.map(Serializable$6.toString));
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(encode$5(a));
+  });
+  return s;
 }
 
 function size$11(prim) {
@@ -1355,23 +1517,23 @@ function clear$11(prim) {
 }
 
 function add$11(t, a) {
-  t.add(Serializable$6.toString(a));
+  t.add(encode$5(a));
 }
 
 function $$delete$11(t, a) {
-  return t.delete(Serializable$6.toString(a));
+  return t.delete(encode$5(a));
 }
 
 function has$11(t, a) {
-  return t.has(Serializable$6.toString(a));
+  return t.has(encode$5(a));
 }
 
 function forEach$11(t, f) {
-  t.forEach(a => f(Serializable$6.fromStringUnsafe(a)));
+  t.forEach(a => f(decodeUnsafe$5(a)));
 }
 
 function values$11(t) {
-  return t.values().map(Serializable$6.fromStringUnsafe);
+  return t.values().map(decodeUnsafe$5);
 }
 
 function difference$11(prim0, prim1) {
@@ -1403,7 +1565,7 @@ function isDisjointFrom$11(prim0, prim1) {
 }
 
 function toArray$11(t) {
-  return Array.from(t).map(Serializable$6.fromStringUnsafe);
+  return Array.from(t).map(decodeUnsafe$5);
 }
 
 function ignore$11(prim) {
@@ -1434,35 +1596,157 @@ let FloatFloat = {
 };
 
 let Tuple2 = {
-  Make: Make$2,
   IntString: IntString,
   StringInt: StringInt,
   IntInt: IntInt,
+  Make: Make$2,
   FloatFloat: FloatFloat
+};
+
+let encode$6 = Stdlib__Serializable.Tuple3IntIntInt.toString;
+
+let decodeUnsafe$6 = Stdlib__Serializable.Tuple3IntIntInt.fromStringUnsafe;
+
+function make$12(prim) {
+  return new Set();
+}
+
+function fromArray$12(arr) {
+  let s = new Set();
+  arr.forEach(a => {
+    s.add(encode$6(a));
+  });
+  return s;
+}
+
+function fromIterator$12(iter) {
+  let s = new Set();
+  iter.forEach(a => {
+    s.add(encode$6(a));
+  });
+  return s;
+}
+
+function size$12(prim) {
+  return prim.size;
+}
+
+function clear$12(prim) {
+  prim.clear();
+}
+
+function add$12(t, a) {
+  t.add(encode$6(a));
+}
+
+function $$delete$12(t, a) {
+  return t.delete(encode$6(a));
+}
+
+function has$12(t, a) {
+  return t.has(encode$6(a));
+}
+
+function forEach$12(t, f) {
+  t.forEach(a => f(decodeUnsafe$6(a)));
+}
+
+function values$12(t) {
+  return t.values().map(decodeUnsafe$6);
+}
+
+function difference$12(prim0, prim1) {
+  return prim0.difference(prim1);
+}
+
+function intersection$12(prim0, prim1) {
+  return prim0.intersection(prim1);
+}
+
+function union$12(prim0, prim1) {
+  return prim0.union(prim1);
+}
+
+function symmetricDifference$12(prim0, prim1) {
+  return prim0.symmetricDifference(prim1);
+}
+
+function isSubsetOf$12(prim0, prim1) {
+  return prim0.isSubsetOf(prim1);
+}
+
+function isSupersetOf$12(prim0, prim1) {
+  return prim0.isSupersetOf(prim1);
+}
+
+function isDisjointFrom$12(prim0, prim1) {
+  return prim0.isDisjointFrom(prim1);
+}
+
+function toArray$12(t) {
+  return Array.from(t).map(decodeUnsafe$6);
+}
+
+function ignore$12(prim) {
+  
+}
+
+let IntIntInt = {
+  make: make$12,
+  fromArray: fromArray$12,
+  fromIterator: fromIterator$12,
+  size: size$12,
+  isEmpty: Stdlib_Set.isEmpty,
+  clear: clear$12,
+  add: add$12,
+  $$delete: $$delete$12,
+  has: has$12,
+  forEach: forEach$12,
+  values: values$12,
+  difference: difference$12,
+  intersection: intersection$12,
+  union: union$12,
+  symmetricDifference: symmetricDifference$12,
+  isSubsetOf: isSubsetOf$12,
+  isSupersetOf: isSupersetOf$12,
+  isDisjointFrom: isDisjointFrom$12,
+  toArray: toArray$12,
+  ignore: ignore$12
 };
 
 function Make$3(A) {
   return B => (C => {
     let Serializable = Stdlib__Serializable.MakeTuple3(A)(B)(C);
+    let encode = Serializable.toString;
+    let decodeUnsafe = Serializable.fromStringUnsafe;
     let make = prim => new Set();
-    let fromArray = arr => new Set(arr.map(Serializable.toString));
+    let fromArray = arr => {
+      let s = new Set();
+      arr.forEach(a => {
+        s.add(encode(a));
+      });
+      return s;
+    };
     let fromIterator = iter => {
-      let arr = iter.toArray();
-      return new Set(arr.map(Serializable.toString));
+      let s = new Set();
+      iter.forEach(a => {
+        s.add(encode(a));
+      });
+      return s;
     };
     let size = prim => prim.size;
     let clear = prim => {
       prim.clear();
     };
     let add = (t, a) => {
-      t.add(Serializable.toString(a));
+      t.add(encode(a));
     };
-    let $$delete = (t, a) => t.delete(Serializable.toString(a));
-    let has = (t, a) => t.has(Serializable.toString(a));
+    let $$delete = (t, a) => t.delete(encode(a));
+    let has = (t, a) => t.has(encode(a));
     let forEach = (t, f) => {
-      t.forEach(a => f(Serializable.fromStringUnsafe(a)));
+      t.forEach(a => f(decodeUnsafe(a)));
     };
-    let values = t => t.values().map(Serializable.fromStringUnsafe);
+    let values = t => t.values().map(decodeUnsafe);
     let difference = (prim0, prim1) => prim0.difference(prim1);
     let intersection = (prim0, prim1) => prim0.intersection(prim1);
     let union = (prim0, prim1) => prim0.union(prim1);
@@ -1470,7 +1754,7 @@ function Make$3(A) {
     let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
     let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
     let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
-    let toArray = t => Array.from(t).map(Serializable.fromStringUnsafe);
+    let toArray = t => Array.from(t).map(decodeUnsafe);
     let ignore = prim => {};
     return {
       make: make,
@@ -1497,81 +1781,38 @@ function Make$3(A) {
   });
 }
 
-let IntIntInt = (C => {
-  let Serializable = Stdlib__Serializable.MakeTuple3(Stdlib__JSONSerializable.Int)(Stdlib__JSONSerializable.Int)(C);
-  let make = prim => new Set();
-  let fromArray = arr => new Set(arr.map(Serializable.toString));
-  let fromIterator = iter => {
-    let arr = iter.toArray();
-    return new Set(arr.map(Serializable.toString));
-  };
-  let size = prim => prim.size;
-  let clear = prim => {
-    prim.clear();
-  };
-  let add = (t, a) => {
-    t.add(Serializable.toString(a));
-  };
-  let $$delete = (t, a) => t.delete(Serializable.toString(a));
-  let has = (t, a) => t.has(Serializable.toString(a));
-  let forEach = (t, f) => {
-    t.forEach(a => f(Serializable.fromStringUnsafe(a)));
-  };
-  let values = t => t.values().map(Serializable.fromStringUnsafe);
-  let difference = (prim0, prim1) => prim0.difference(prim1);
-  let intersection = (prim0, prim1) => prim0.intersection(prim1);
-  let union = (prim0, prim1) => prim0.union(prim1);
-  let symmetricDifference = (prim0, prim1) => prim0.symmetricDifference(prim1);
-  let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
-  let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
-  let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
-  let toArray = t => Array.from(t).map(Serializable.fromStringUnsafe);
-  let ignore = prim => {};
-  return {
-    make: make,
-    fromArray: fromArray,
-    fromIterator: fromIterator,
-    size: size,
-    isEmpty: Stdlib_Set.isEmpty,
-    clear: clear,
-    add: add,
-    $$delete: $$delete,
-    has: has,
-    forEach: forEach,
-    values: values,
-    difference: difference,
-    intersection: intersection,
-    union: union,
-    symmetricDifference: symmetricDifference,
-    isSubsetOf: isSubsetOf,
-    isSupersetOf: isSupersetOf,
-    isDisjointFrom: isDisjointFrom,
-    toArray: toArray,
-    ignore: ignore
-  };
-})(Stdlib__JSONSerializable.Int);
-
 let FloatFloatFloat = (C => {
   let Serializable = Stdlib__Serializable.MakeTuple3(Stdlib__JSONSerializable.Float)(Stdlib__JSONSerializable.Float)(C);
+  let encode = Serializable.toString;
+  let decodeUnsafe = Serializable.fromStringUnsafe;
   let make = prim => new Set();
-  let fromArray = arr => new Set(arr.map(Serializable.toString));
+  let fromArray = arr => {
+    let s = new Set();
+    arr.forEach(a => {
+      s.add(encode(a));
+    });
+    return s;
+  };
   let fromIterator = iter => {
-    let arr = iter.toArray();
-    return new Set(arr.map(Serializable.toString));
+    let s = new Set();
+    iter.forEach(a => {
+      s.add(encode(a));
+    });
+    return s;
   };
   let size = prim => prim.size;
   let clear = prim => {
     prim.clear();
   };
   let add = (t, a) => {
-    t.add(Serializable.toString(a));
+    t.add(encode(a));
   };
-  let $$delete = (t, a) => t.delete(Serializable.toString(a));
-  let has = (t, a) => t.has(Serializable.toString(a));
+  let $$delete = (t, a) => t.delete(encode(a));
+  let has = (t, a) => t.has(encode(a));
   let forEach = (t, f) => {
-    t.forEach(a => f(Serializable.fromStringUnsafe(a)));
+    t.forEach(a => f(decodeUnsafe(a)));
   };
-  let values = t => t.values().map(Serializable.fromStringUnsafe);
+  let values = t => t.values().map(decodeUnsafe);
   let difference = (prim0, prim1) => prim0.difference(prim1);
   let intersection = (prim0, prim1) => prim0.intersection(prim1);
   let union = (prim0, prim1) => prim0.union(prim1);
@@ -1579,7 +1820,7 @@ let FloatFloatFloat = (C => {
   let isSubsetOf = (prim0, prim1) => prim0.isSubsetOf(prim1);
   let isSupersetOf = (prim0, prim1) => prim0.isSupersetOf(prim1);
   let isDisjointFrom = (prim0, prim1) => prim0.isDisjointFrom(prim1);
-  let toArray = t => Array.from(t).map(Serializable.fromStringUnsafe);
+  let toArray = t => Array.from(t).map(decodeUnsafe);
   let ignore = prim => {};
   return {
     make: make,
@@ -1606,8 +1847,8 @@ let FloatFloatFloat = (C => {
 })(Stdlib__JSONSerializable.Float);
 
 let Tuple3 = {
-  Make: Make$3,
   IntIntInt: IntIntInt,
+  Make: Make$3,
   FloatFloatFloat: FloatFloatFloat
 };
 
@@ -1622,14 +1863,15 @@ let Value = {
   Tuple3: Tuple3
 };
 
-let Serializable$7;
+let Serializable$4;
 
 let JSONSerializable;
 
 export {
-  Serializable$7 as Serializable,
+  Serializable$4 as Serializable,
   JSONSerializable,
   MakeWithPrimitive,
+  MakeWithCodec,
   Make,
   Value,
 }
