@@ -7,6 +7,13 @@ module type S = {
   let fromStringUnsafe: string => t
 }
 
+let parseJson = str =>
+  try {
+    Some(JSON.parseExn(str))
+  } catch {
+  | _ => None
+  }
+
 module MakeArray = (A: JSONSerializable.S): (S with type t = array<A.t>) => {
   type t = array<A.t>
 
@@ -14,9 +21,12 @@ module MakeArray = (A: JSONSerializable.S): (S with type t = array<A.t>) => {
 
   let fromString = str => {
     str
-    ->JSON.parseExn
-    ->JSON.Decode.array
-    ->Option.flatMap(arr => arr->Array.map(x => x->A.jsonDecode->Option.getExn)->Some)
+    ->parseJson
+    ->Option.flatMap(JSON.Decode.array)
+    ->Option.flatMap(arr => {
+      let decoded = arr->Array.filterMap(A.jsonDecode)
+      Array.length(decoded) == Array.length(arr) ? Some(decoded) : None
+    })
   }
 
   let fromStringUnsafe = str => str->fromString->Option.getExn
@@ -30,18 +40,19 @@ module MakeTuple2 = (A: JSONSerializable.S, B: JSONSerializable.S): (
   let toString = ((a, b)) => [a->A.jsonEncode, b->B.jsonEncode]->JSON.Encode.array->JSON.stringify
 
   let fromString = str => {
-    let arr =
-      str
-      ->JSON.parseExn
-      ->JSON.Decode.array
-
-    let a = arr->Option.flatMap(arr => arr[0]->Option.flatMap(A.jsonDecode))
-    let b = arr->Option.flatMap(arr => arr[1]->Option.flatMap(B.jsonDecode))
-
-    switch (a, b) {
-    | (Some(a), Some(b)) => Some((a, b))
-    | _ => None
-    }
+    str
+    ->parseJson
+    ->Option.flatMap(JSON.Decode.array)
+    ->Option.flatMap(arr =>
+      switch arr {
+      | [x, y] =>
+        switch (A.jsonDecode(x), B.jsonDecode(y)) {
+        | (Some(a), Some(b)) => Some((a, b))
+        | _ => None
+        }
+      | _ => None
+      }
+    )
   }
 
   let fromStringUnsafe = str => str->fromString->Option.getExn
@@ -56,19 +67,19 @@ module MakeTuple3 = (A: JSONSerializable.S, B: JSONSerializable.S, C: JSONSerial
     [a->A.jsonEncode, b->B.jsonEncode, c->C.jsonEncode]->JSON.Encode.array->JSON.stringify
 
   let fromString = str => {
-    let arr =
-      str
-      ->JSON.parseExn
-      ->JSON.Decode.array
-
-    let a = arr->Option.flatMap(arr => arr[0]->Option.flatMap(A.jsonDecode))
-    let b = arr->Option.flatMap(arr => arr[1]->Option.flatMap(B.jsonDecode))
-    let c = arr->Option.flatMap(arr => arr[2]->Option.flatMap(C.jsonDecode))
-
-    switch (a, b, c) {
-    | (Some(a), Some(b), Some(c)) => Some((a, b, c))
-    | _ => None
-    }
+    str
+    ->parseJson
+    ->Option.flatMap(JSON.Decode.array)
+    ->Option.flatMap(arr =>
+      switch arr {
+      | [x, y, z] =>
+        switch (A.jsonDecode(x), B.jsonDecode(y), C.jsonDecode(z)) {
+        | (Some(a), Some(b), Some(c)) => Some((a, b, c))
+        | _ => None
+        }
+      | _ => None
+      }
+    )
   }
 
   let fromStringUnsafe = str => str->fromString->Option.getExn
@@ -83,21 +94,21 @@ module String = {
 
 module Int = {
   type t = int
-  let toString = Int.toString
-  let fromString = Int.fromString
+  let toString = n => Int.toString(n)
+  let fromString = s => Int.fromString(s)
   let fromStringUnsafe = s => s->Int.fromString->Option.getExn
 }
 
 module Float = {
   type t = float
-  let toString = Float.toString
+  let toString = n => Float.toString(n)
   let fromString = Float.fromString
   let fromStringUnsafe = s => s->Float.fromString->Option.getExn
 }
 
 module BigInt = {
   type t = BigInt.t
-  let toString = BigInt.toString
-  let fromString = BigInt.fromStringExn
-  let fromStringUnsafe = s => s->BigInt.fromString
+  let toString = n => BigInt.toString(n)
+  let fromString = BigInt.fromString
+  let fromStringUnsafe = BigInt.fromStringExn
 }
