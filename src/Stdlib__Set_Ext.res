@@ -71,34 +71,35 @@ module MakeWithPrimitive = (T: T): (S with type a = T.t) => {
   let ignore = Set.ignore
 }
 
-module Make = (Serializable: Serializable.S): (S with type a = Serializable.t) => {
-  type a = Serializable.t
-  type t<'a> = Set.t<string>
+module MakeWithCodec = (Codec: Serializable.Codec): (S with type a = Codec.t) => {
+  type a = Codec.t
+  type t<'a> = Set.t<Codec.encoded>
 
   let make: unit => t<'a> = Set.make
 
-  let fromArray = arr =>
-    arr
-    ->Array.map(Serializable.toString)
-    ->Set.fromArray
+  let fromArray = arr => {
+    let s = Set.make()
+    arr->Array.forEach(a => Set.add(s, Codec.encode(a)))
+    s
+  }
 
-  let fromIterator = iter => iter->Iterator.toArray->fromArray
+  let fromIterator = iter => {
+    let s = Set.make()
+    iter->Iterator.forEach(a => Set.add(s, Codec.encode(a)))
+    s
+  }
 
   let size = Set.size
   let isEmpty = Set.isEmpty
   let clear = Set.clear
 
-  let add = (t, a) => t->Set.add(a->Serializable.toString)
-  let delete = (t, a) => t->Set.delete(a->Serializable.toString)
-  let has = (t, a) => t->Set.has(a->Serializable.toString)
+  let add = (t, a) => t->Set.add(Codec.encode(a))
+  let delete = (t, a) => t->Set.delete(Codec.encode(a))
+  let has = (t, a) => t->Set.has(Codec.encode(a))
 
-  let forEach = (t, f) => t->Set.forEach(a => f(a->Serializable.fromStringUnsafe))
+  let forEach = (t, f) => t->Set.forEach(a => f(Codec.decodeUnsafe(a)))
 
-  let values = t => {
-    t
-    ->Set.values
-    ->Iterator.map(Serializable.fromStringUnsafe) // Lazy deserialization
-  }
+  let values = t => t->Set.values->Iterator.map(Codec.decodeUnsafe)
 
   let difference = Set.difference
   let intersection = Set.intersection
@@ -108,9 +109,17 @@ module Make = (Serializable: Serializable.S): (S with type a = Serializable.t) =
   let isSupersetOf = Set.isSupersetOf
   let isDisjointFrom = Set.isDisjointFrom
 
-  let toArray = t => t->Set.toArray->Array.map(Serializable.fromStringUnsafe)
+  let toArray = t => t->Set.toArray->Array.map(Codec.decodeUnsafe)
   let ignore = Set.ignore
 }
+
+module Make = (Serializable: Serializable.S): (S with type a = Serializable.t) =>
+  MakeWithCodec({
+    type t = Serializable.t
+    type encoded = string
+    let encode = Serializable.toString
+    let decodeUnsafe = Serializable.fromStringUnsafe
+  })
 
 module Value = {
   module Int = MakeWithPrimitive({
@@ -142,22 +151,24 @@ module Value = {
   }
 
   module Tuple2 = {
+    module IntString = Make(Serializable.Tuple2IntString)
+    module StringInt = Make(Serializable.Tuple2StringInt)
+    module IntInt = MakeWithCodec(Serializable.CodecIntInt)
+
     module Make = (A: JSONSerializable.S, B: JSONSerializable.S) => Make(
       Serializable.MakeTuple2(A, B),
     )
 
-    module IntString = Make(JSONSerializable.Int, JSONSerializable.String)
-    module StringInt = Make(JSONSerializable.String, JSONSerializable.Int)
-    module IntInt = Make(JSONSerializable.Int, JSONSerializable.Int)
     module FloatFloat = Make(JSONSerializable.Float, JSONSerializable.Float)
   }
 
   module Tuple3 = {
+    module IntIntInt = Make(Serializable.Tuple3IntIntInt)
+
     module Make = (A: JSONSerializable.S, B: JSONSerializable.S, C: JSONSerializable.S) => Make(
       Serializable.MakeTuple3(A, B, C),
     )
 
-    module IntIntInt = Make(JSONSerializable.Int, JSONSerializable.Int, JSONSerializable.Int)
     module FloatFloatFloat = Make(
       JSONSerializable.Float,
       JSONSerializable.Float,

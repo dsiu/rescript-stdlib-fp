@@ -11,6 +11,8 @@ let JSONSerializable = Stdlib__Set_Ext.JSONSerializable;
 
 let MakeWithPrimitive = Stdlib__Set_Ext.MakeWithPrimitive;
 
+let MakeWithCodec = Stdlib__Set_Ext.MakeWithCodec;
+
 let Make = Stdlib__Set_Ext.Make;
 
 let Value = Stdlib__Set_Ext.Value;
@@ -20,6 +22,7 @@ export {
   Serializable,
   JSONSerializable,
   MakeWithPrimitive,
+  MakeWithCodec,
   Make,
   Value,
 }
