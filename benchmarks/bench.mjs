@@ -1,4 +1,4 @@
-import { performance } from "node:perf_hooks";
+import { performance, PerformanceObserver } from "node:perf_hooks";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,6 +19,56 @@ import * as JSONSer from "../src/Stdlib__JSONSerializable.res.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WARMUP = 5;
 const RUNS = 11;
+const MEM_RUNS = 3;
+
+let gcCount = 0;
+const gcObserver = new PerformanceObserver((list) => {
+  gcCount += list.getEntries().length;
+});
+gcObserver.observe({ entryTypes: ["gc"] });
+
+function medianNum(arr) {
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+}
+
+function measureAllocMB(fn) {
+  if (!global.gc) return null;
+  const samples = [];
+  for (let i = 0; i < MEM_RUNS; i++) {
+    global.gc();
+    global.gc();
+    const gcBefore = gcCount;
+    const before = process.memoryUsage().heapUsed;
+    const res = fn();
+    const after = process.memoryUsage().heapUsed;
+    if (res === undefined) throw new Error("unexpected undefined result during alloc measurement");
+    if (gcCount === gcBefore) {
+      samples.push(Math.max(0, (after - before) / 1048576));
+    }
+  }
+  if (samples.length === 0) return null;
+  return Number(medianNum(samples).toFixed(2));
+}
+
+function measureRetainedMB(retainFn) {
+  if (!global.gc || !retainFn) return null;
+  const samples = [];
+  for (let i = 0; i < MEM_RUNS; i++) {
+    globalThis.__benchRetain = null;
+    global.gc();
+    global.gc();
+    const before = process.memoryUsage().heapUsed;
+    globalThis.__benchRetain = retainFn();
+    global.gc();
+    global.gc();
+    const after = process.memoryUsage().heapUsed;
+    if (globalThis.__benchRetain == null) throw new Error("unexpected null retained object");
+    samples.push(Math.max(0, (after - before) / 1048576));
+    globalThis.__benchRetain = null;
+  }
+  return Number(medianNum(samples).toFixed(2));
+}
 
 function parseArgs(argv) {
   const opts = { save: null, compare: null, filter: null };
@@ -143,6 +193,7 @@ const benchmarks = [
       const t = Arr.transpose(matrix100);
       return t.length * 10000 + t[99][0];
     },
+    retain: () => Arr.transpose(matrix100),
   },
   {
     name: "Array.zipWith (10k)",
@@ -164,6 +215,7 @@ const benchmarks = [
   {
     name: "List.fromArray + toArray (5k)",
     fn: () => Lst.toArray(Lst.fromArray(ints10k.slice(0, 5000))).length,
+    retain: () => Lst.fromArray(ints10k.slice(0, 5000)),
   },
   {
     name: "List.takeWhile + dropWhile (5k)",
@@ -254,6 +306,11 @@ const benchmarks = [
       for (let i = 0; i < N_MAP; i++) s += MapExt.Key.Int.get(m, ints50k[i]) ?? 0;
       return s;
     },
+    retain: () => {
+      const m = MapExt.Key.Int.make();
+      for (let i = 0; i < N_MAP; i++) MapExt.Key.Int.set(m, ints50k[i], i);
+      return m;
+    },
   },
   {
     name: "Map.Key.Tuple2.IntInt set (50k)",
@@ -261,6 +318,11 @@ const benchmarks = [
       const m = MapExt.Key.Tuple2.IntInt.make();
       for (let i = 0; i < N_MAP; i++) MapExt.Key.Tuple2.IntInt.set(m, pairs50k[i], i);
       return MapExt.Key.Tuple2.IntInt.size(m);
+    },
+    retain: () => {
+      const m = MapExt.Key.Tuple2.IntInt.make();
+      for (let i = 0; i < N_MAP; i++) MapExt.Key.Tuple2.IntInt.set(m, pairs50k[i], i);
+      return m;
     },
   },
   {
@@ -292,6 +354,11 @@ const benchmarks = [
       for (let i = 0; i < N_MAP; i++) s += MapExt.Key.Tuple2.IntString.get(m, intStrings50k[i]) ?? 0;
       return s;
     },
+    retain: () => {
+      const m = MapExt.Key.Tuple2.IntString.make();
+      for (let i = 0; i < N_MAP; i++) MapExt.Key.Tuple2.IntString.set(m, intStrings50k[i], i);
+      return m;
+    },
   },
   {
     name: "Map.Key.Tuple2.IntString forEachWithKey (50k)",
@@ -309,6 +376,11 @@ const benchmarks = [
       let s = 0;
       for (let i = 0; i < N_MAP; i++) s += MapExt.Key.Tuple2.StringInt.get(m, stringInts50k[i]) ?? 0;
       return s;
+    },
+    retain: () => {
+      const m = MapExt.Key.Tuple2.StringInt.make();
+      for (let i = 0; i < N_MAP; i++) MapExt.Key.Tuple2.StringInt.set(m, stringInts50k[i], i);
+      return m;
     },
   },
   {
@@ -328,6 +400,11 @@ const benchmarks = [
       for (let i = 0; i < N_MAP; i++) s += MapExt.Key.Tuple3.IntIntInt.get(m, triples50k[i]) ?? 0;
       return s;
     },
+    retain: () => {
+      const m = MapExt.Key.Tuple3.IntIntInt.make();
+      for (let i = 0; i < N_MAP; i++) MapExt.Key.Tuple3.IntIntInt.set(m, triples50k[i], i);
+      return m;
+    },
   },
   {
     name: "Map.Key.Tuple3.IntIntInt forEachWithKey (50k)",
@@ -346,6 +423,11 @@ const benchmarks = [
       for (let i = 0; i < intArrays20k.length; i++) s += MapExt.Key.$$Array.Int.get(m, intArrays20k[i]) ?? 0;
       return s;
     },
+    retain: () => {
+      const m = MapExt.Key.$$Array.Int.make();
+      for (let i = 0; i < intArrays20k.length; i++) MapExt.Key.$$Array.Int.set(m, intArrays20k[i], i);
+      return m;
+    },
   },
 
   // --- Set ---
@@ -361,6 +443,11 @@ const benchmarks = [
       const s = SetExt.Value.Tuple2.IntInt.make();
       for (let i = 0; i < N_MAP; i++) SetExt.Value.Tuple2.IntInt.add(s, pairs50k[i]);
       return SetExt.Value.Tuple2.IntInt.size(s);
+    },
+    retain: () => {
+      const s = SetExt.Value.Tuple2.IntInt.make();
+      for (let i = 0; i < N_MAP; i++) SetExt.Value.Tuple2.IntInt.add(s, pairs50k[i]);
+      return s;
     },
   },
   {
@@ -426,7 +513,19 @@ for (const b of selected) {
     if (res !== checksum) throw new Error(`Checksum mismatch in ${b.name}: ${res} vs ${checksum}`);
   }
   const st = stats(samples);
-  results[b.name] = { ...st, checksum };
+  const allocMB = measureAllocMB(b.fn);
+  const retainedMB = measureRetainedMB(b.retain);
+  results[b.name] = {
+    ...st,
+    allocMB,
+    ...(retainedMB !== null ? { retainedMB } : {}),
+    checksum,
+  };
+
+  const memStr =
+    allocMB !== null
+      ? `alloc=${allocMB.toFixed(2).padStart(5)}MB${retainedMB !== null ? ` ret=${retainedMB.toFixed(2).padStart(4)}MB` : ""}`
+      : "";
 
   const base = baseline?.results?.[b.name];
   if (base) {
@@ -436,23 +535,34 @@ for (const b of selected) {
     const deltaPct = (((base.medianMs - st.medianMs) / base.medianMs) * 100).toFixed(1);
     const ratio = (base.medianMs / st.medianMs).toFixed(2);
     const sep = st.maxMs < base.minMs ? "FASTER" : st.minMs > base.maxMs ? "SLOWER" : "OVERLAP";
+    const retDelta =
+      retainedMB !== null && base.retainedMB != null
+        ? ` ret:${base.retainedMB.toFixed(2)}->${retainedMB.toFixed(2)}MB`
+        : "";
+    const allocDelta =
+      allocMB !== null && base.allocMB != null
+        ? ` alloc:${base.allocMB.toFixed(2)}->${allocMB.toFixed(2)}MB`
+        : "";
     console.log(
-      `  ${b.name.padEnd(48)} base=${base.medianMs.toFixed(2).padStart(6)}ms  now=${st.medianMs.toFixed(2).padStart(6)}ms [${st.minMs.toFixed(2)}..${st.maxMs.toFixed(2)}]  ${deltaPct.padStart(6)}% (${ratio}x) [${sep}]`
+      `  ${b.name.padEnd(48)} base=${base.medianMs.toFixed(2).padStart(6)}ms  now=${st.medianMs.toFixed(2).padStart(6)}ms  ${deltaPct.padStart(6)}% (${ratio}x) [${sep.padEnd(7)}]${allocDelta}${retDelta}`
     );
   } else {
     console.log(
-      `  ${b.name.padEnd(48)} median=${st.medianMs.toFixed(2).padStart(6)}ms  range=[${st.minMs.toFixed(2)}..${st.maxMs.toFixed(2)}ms]`
+      `  ${b.name.padEnd(48)} median=${st.medianMs.toFixed(2).padStart(6)}ms  [${st.minMs.toFixed(2)}..${st.maxMs.toFixed(2)}ms]  ${memStr}`
     );
   }
 }
 
+gcObserver.disconnect();
+
 if (opts.save) {
   const payload = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     timestamp: new Date().toISOString(),
     nodeVersion: process.version,
     warmup: WARMUP,
     runs: RUNS,
+    memRuns: MEM_RUNS,
     git,
     results,
   };
