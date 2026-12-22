@@ -1623,4 +1623,662 @@ Jest.describe("break", () => {
   });
 });
 
+Jest.describe("makeBy", () => {
+  Jest.test("returns an empty array for length 0", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.makeBy(0, i => (i << 1))), []));
+  Jest.test("returns an empty array for negative length", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.makeBy(-3, i => (i << 1))), []));
+  Jest.test("creates a single-element array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.makeBy(1, i => i + 10 | 0)), [10]));
+  Jest.test("creates an array of multiple elements by index", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.makeBy(4, i => (i << 1))), [
+    0,
+    2,
+    4,
+    6
+  ]));
+});
+
+Jest.describe("tails", () => {
+  Jest.test("returns an array containing only the empty array for empty input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.tails([])), [[]]));
+  Jest.test("returns all suffixes for a single-element array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.tails([1])), [
+    [1],
+    []
+  ]));
+  Jest.test("returns all suffixes for a multi-element array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.tails([
+    1,
+    2,
+    3
+  ])), [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [3],
+    []
+  ]));
+});
+
+Jest.describe("scanl", () => {
+  Jest.test("returns a singleton array with the initial value for empty input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.scanl([], 42, (acc, x) => acc + x | 0)), [42]));
+  Jest.test("returns initial and accumulated value for a single element", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.scanl([5], 10, (acc, x) => acc + x | 0)), [
+    10,
+    15
+  ]));
+  Jest.test("accumulates from left to right for a non-commutative operation", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.scanl([
+    1,
+    2,
+    3,
+    4
+  ], 100, (acc, x) => acc - x | 0)), [
+    100,
+    99,
+    97,
+    94,
+    90
+  ]));
+  Jest.test("handles large input without stack overflow", () => {
+    let input = Stdlib__Array.makeBy(20000, param => 1);
+    let result = Stdlib__Array.scanl(input, 0, (acc, x) => acc + x | 0);
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      result.length,
+      Stdlib__Array.first(result),
+      Stdlib__Array.last(result)
+    ]), [
+      20001,
+      0,
+      20000
+    ]);
+  });
+});
+
+Jest.describe("unfoldr", () => {
+  Jest.test("returns an empty array when generator immediately returns None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.unfoldr(0, param => {})), []));
+  Jest.test("unfolds a single element", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.unfoldr(1, n => {
+    if (n > 0) {
+      return [
+        n,
+        n - 1 | 0
+      ];
+    }
+  })), [1]));
+  Jest.test("unfolds multiple elements in order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.unfoldr(1, n => {
+    if (n <= 4) {
+      return [
+        n * 10 | 0,
+        n + 1 | 0
+      ];
+    }
+  })), [
+    10,
+    20,
+    30,
+    40
+  ]));
+  Jest.test("handles large unfold without stack overflow", () => {
+    let result = Stdlib__Array.unfoldr(0, i => {
+      if (i < 20000) {
+        return [
+          i,
+          i + 1 | 0
+        ];
+      }
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      result.length,
+      Stdlib__Array.first(result),
+      Stdlib__Array.last(result)
+    ]), [
+      20000,
+      0,
+      19999
+    ]);
+  });
+});
+
+Jest.describe("transpose", () => {
+  Jest.test("returns an empty array for empty input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([])), []));
+  Jest.test("returns an empty array for a single empty row", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([[]])), []));
+  Jest.test("returns an empty array for multiple empty rows", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([
+    [],
+    []
+  ])), []));
+  Jest.test("transposes a single row into single-element rows", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([[
+      1,
+      2,
+      3
+    ]])), [
+    [1],
+    [2],
+    [3]
+  ]));
+  Jest.test("transposes a single column into a single row", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([
+    [1],
+    [2],
+    [3]
+  ])), [[
+      1,
+      2,
+      3
+    ]]));
+  Jest.test("transposes a rectangular 2D array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      4,
+      5,
+      6
+    ]
+  ])), [
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      6
+    ]
+  ]));
+  Jest.test("transposes rows with leading empty rows", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([
+    [],
+    [
+      1,
+      2
+    ],
+    [
+      3,
+      4
+    ]
+  ])), [
+    [
+      1,
+      3
+    ],
+    [
+      2,
+      4
+    ]
+  ]));
+  Jest.test("transposes ragged rows with decreasing lengths", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [6]
+  ])), [
+    [
+      1,
+      4,
+      6
+    ],
+    [
+      2,
+      5
+    ],
+    [3]
+  ]));
+  Jest.test("transposes ragged rows with increasing lengths", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.transpose([
+    [1],
+    [
+      2,
+      3
+    ]
+  ])), [
+    [
+      1,
+      2
+    ],
+    [3]
+  ]));
+});
+
+Jest.describe("combinationIf2", () => {
+  Jest.test("returns an empty array when either input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.combinationIf2([], [
+      1,
+      2
+    ], (a, b) => [
+      a,
+      b
+    ]),
+    Stdlib__Array.combinationIf2([
+      1,
+      2
+    ], [], (a, b) => [
+      a,
+      b
+    ])
+  ]), [
+    [],
+    []
+  ]));
+  Jest.test("returns an empty array when predicate always returns None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationIf2([
+    1,
+    2
+  ], [
+    "a",
+    "b"
+  ], (param, param$1) => {})), []));
+  Jest.test("returns filtered pairs in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationIf2([
+    1,
+    2,
+    3
+  ], [
+    10,
+    20
+  ], (a, b) => {
+    if (Stdlib__Int.isOdd(a)) {
+      return [
+        a,
+        b
+      ];
+    }
+  })), [
+    [
+      1,
+      10
+    ],
+    [
+      1,
+      20
+    ],
+    [
+      3,
+      10
+    ],
+    [
+      3,
+      20
+    ]
+  ]));
+});
+
+Jest.describe("combination2", () => {
+  Jest.test("returns an empty array when either input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.combination2([], [
+      1,
+      2
+    ], (a, b) => [
+      a,
+      b
+    ]),
+    Stdlib__Array.combination2([
+      1,
+      2
+    ], [], (a, b) => [
+      a,
+      b
+    ])
+  ]), [
+    [],
+    []
+  ]));
+  Jest.test("returns all pairs in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combination2([
+    1,
+    2
+  ], [
+    "a",
+    "b",
+    "c"
+  ], (a, b) => [
+    a,
+    b
+  ])), [
+    [
+      1,
+      "a"
+    ],
+    [
+      1,
+      "b"
+    ],
+    [
+      1,
+      "c"
+    ],
+    [
+      2,
+      "a"
+    ],
+    [
+      2,
+      "b"
+    ],
+    [
+      2,
+      "c"
+    ]
+  ]));
+});
+
+Jest.describe("combinationIf3", () => {
+  Jest.test("returns an empty array when any input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.combinationIf3([], [1], [1], (a, b, c) => [
+      a,
+      b,
+      c
+    ]),
+    Stdlib__Array.combinationIf3([1], [], [1], (a, b, c) => [
+      a,
+      b,
+      c
+    ]),
+    Stdlib__Array.combinationIf3([1], [1], [], (a, b, c) => [
+      a,
+      b,
+      c
+    ])
+  ]), [
+    [],
+    [],
+    []
+  ]));
+  Jest.test("returns an empty array when predicate always returns None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationIf3([
+    1,
+    2
+  ], [
+    3,
+    4
+  ], [
+    5,
+    6
+  ], (param, param$1, param$2) => {})), []));
+  Jest.test("returns filtered triples in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationIf3([
+    1,
+    2
+  ], [
+    10,
+    20
+  ], [
+    100,
+    200
+  ], (a, b, c) => {
+    if ((a + b | 0) === 12 || (a + b | 0) === 21) {
+      return [
+        a,
+        b,
+        c
+      ];
+    }
+  })), [
+    [
+      1,
+      20,
+      100
+    ],
+    [
+      1,
+      20,
+      200
+    ],
+    [
+      2,
+      10,
+      100
+    ],
+    [
+      2,
+      10,
+      200
+    ]
+  ]));
+});
+
+Jest.describe("combinationArray3", () => {
+  Jest.test("returns an empty array when any input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.combinationArray3([], [1], [1], (a, b, c) => [
+      a,
+      b,
+      c
+    ]),
+    Stdlib__Array.combinationArray3([1], [], [1], (a, b, c) => [
+      a,
+      b,
+      c
+    ]),
+    Stdlib__Array.combinationArray3([1], [1], [], (a, b, c) => [
+      a,
+      b,
+      c
+    ])
+  ]), [
+    [],
+    [],
+    []
+  ]));
+  Jest.test("returns all triples in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationArray3([
+    1,
+    2
+  ], [
+    "a",
+    "b"
+  ], [
+    true,
+    false
+  ], (a, b, c) => [
+    a,
+    b,
+    c
+  ])), [
+    [
+      1,
+      "a",
+      true
+    ],
+    [
+      1,
+      "a",
+      false
+    ],
+    [
+      1,
+      "b",
+      true
+    ],
+    [
+      1,
+      "b",
+      false
+    ],
+    [
+      2,
+      "a",
+      true
+    ],
+    [
+      2,
+      "a",
+      false
+    ],
+    [
+      2,
+      "b",
+      true
+    ],
+    [
+      2,
+      "b",
+      false
+    ]
+  ]));
+});
+
+Jest.describe("combinationIf4", () => {
+  Jest.test("returns an empty array when any input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.combinationIf4([], [1], [1], [1], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ]),
+    Stdlib__Array.combinationIf4([1], [], [1], [1], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ]),
+    Stdlib__Array.combinationIf4([1], [1], [], [1], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ]),
+    Stdlib__Array.combinationIf4([1], [1], [1], [], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ])
+  ]), [
+    [],
+    [],
+    [],
+    []
+  ]));
+  Jest.test("returns an empty array when predicate always returns None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationIf4([1], [2], [3], [4], (param, param$1, param$2, param$3) => {})), []));
+  Jest.test("returns filtered quadruples in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationIf4([
+    1,
+    2
+  ], [
+    10,
+    20
+  ], [100], [
+    1000,
+    2000
+  ], (a, b, c, d) => {
+    if ((a + b | 0) === 21) {
+      return [
+        a,
+        b,
+        c,
+        d
+      ];
+    }
+  })), [
+    [
+      1,
+      20,
+      100,
+      1000
+    ],
+    [
+      1,
+      20,
+      100,
+      2000
+    ]
+  ]));
+});
+
+Jest.describe("combination4", () => {
+  Jest.test("returns an empty array when any input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.combination4([], [1], [1], [1], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ]),
+    Stdlib__Array.combination4([1], [], [1], [1], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ]),
+    Stdlib__Array.combination4([1], [1], [], [1], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ]),
+    Stdlib__Array.combination4([1], [1], [1], [], (a, b, c, d) => [
+      a,
+      b,
+      c,
+      d
+    ])
+  ]), [
+    [],
+    [],
+    [],
+    []
+  ]));
+  Jest.test("returns all quadruples in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combination4([
+    1,
+    2
+  ], [
+    "a",
+    "b"
+  ], [true], [
+    0,
+    1
+  ], (a, b, c, d) => [
+    a,
+    b,
+    c,
+    d
+  ])), [
+    [
+      1,
+      "a",
+      true,
+      0
+    ],
+    [
+      1,
+      "a",
+      true,
+      1
+    ],
+    [
+      1,
+      "b",
+      true,
+      0
+    ],
+    [
+      1,
+      "b",
+      true,
+      1
+    ],
+    [
+      2,
+      "a",
+      true,
+      0
+    ],
+    [
+      2,
+      "a",
+      true,
+      1
+    ],
+    [
+      2,
+      "b",
+      true,
+      0
+    ],
+    [
+      2,
+      "b",
+      true,
+      1
+    ]
+  ]));
+});
+
 /*  Not a pure module */

@@ -25,7 +25,7 @@ let uncons = xs => {
 
 let singleton = Array.make(_, ~length=1)
 
-let makeBy = Belt.Array.makeBy
+let makeBy = (length, f) => Array.fromInitializer(~length, f)
 
 let take = (xs, n) => {
   open Array
@@ -39,34 +39,18 @@ let takeExactly = (xs, n) => {
   n < 0 || n > length(xs) ? None : Some(slice(xs, ~start=0, ~end=n))
 }
 
-// todo: needs tests
-let rec takeWhileAux = (xs, f, acc) => {
-  xs->Array.length == 0
-    ? acc->Array.reverse
-    : {
-        let (h, t) = (xs->headUnsafe, xs->tail)
-        switch f(h) {
-        | true => takeWhileAux(t, f, [h, ...acc])
-        | _ => acc->Array.reverse
-        }
-      }
-}
-
-let takeWhile = (xs, f) => {
-  let rec takeWhileAux = (xs, f, acc) => {
-    switch xs {
-    | [] => acc->Array.toReversed
-    | _ => {
-        let (h, t) = (xs->headUnsafe, xs->tail)
-        switch f(h) {
-        | true => takeWhileAux(t, f, [h, ...acc])
-        | _ => acc->Array.toReversed
-        }
-      }
+let prefixLength = (xs, f) => {
+  let len = Array.length(xs)
+  let rec loop = i => {
+    switch i < len && f(Array.getUnsafe(xs, i)) {
+    | true => loop(i + 1)
+    | false => i
     }
   }
-  takeWhileAux(xs, f, [])
+  loop(0)
 }
+
+let takeWhile = (xs, f) => Array.slice(xs, ~start=0, ~end=prefixLength(xs, f))
 
 let drop = (xs, n) => {
   open Array
@@ -81,37 +65,19 @@ let dropExactly = (xs, n) => {
   n < 0 || n > length(xs) ? None : Some(sliceToEnd(xs, ~start=n))
 }
 
-let dropWhile = (xs, f) => {
-  let rec dropWhileAux = (xs, f) => {
-    switch xs {
-    | [] => []
-    | _ => {
-        let (h, t) = (xs->headUnsafe, xs->tail)
-        switch f(h) {
-        | true => {
-            let t = xs->tail
-            dropWhileAux(t, f)
-          }
-        | _ => xs
-        }
-      }
-    }
-  }
-  dropWhileAux(xs, f)
-}
+let dropWhile = (xs, f) => Array.sliceToEnd(xs, ~start=prefixLength(xs, f))
 
 let span = (xs, predicateFn) => {
-  (takeWhile(xs, predicateFn), dropWhile(xs, predicateFn))
+  let i = prefixLength(xs, predicateFn)
+  (Array.slice(xs, ~start=0, ~end=i), Array.sliceToEnd(xs, ~start=i))
 }
 
 let break = (xs, predicateFn) => {
   span(xs, x => !predicateFn(x))
 }
 
-let rec tails = xs => {
-  open Array
-  xs->length == 0 ? [[]] : concat([xs], tails(tail(xs)))
-}
+let tails = xs =>
+  Array.fromInitializer(~length=Array.length(xs) + 1, i => Array.sliceToEnd(xs, ~start=i))
 
 // let some = (xs, fn) => Belt.Array.someU(xs, fn)
 
@@ -163,20 +129,20 @@ let uniq = xs => uniqBy(xs, TableclothFun.identity)
 //  ["a", "b", "c", "d"]->Array.scanl("foo", (rString, nextChar) => nextChar ++ rString)
 //  -> [ 'foo', 'afoo', 'bafoo', 'cbafoo', 'dcbafoo' ]
 //
-let rec scanl: (array<'b>, 'a, ('a, 'b) => 'a) => array<'a> = (xs, initial, fn) => {
-  open Array
-  concat(
-    [initial],
-    {
-      xs->length == 0
-        ? []
-        : {
-            let h = xs->headUnsafe
-            let tails = xs->tail
-            tails->scanl(fn(initial, h), fn)
-          }
-    },
-  )
+let scanl: (array<'b>, 'a, ('a, 'b) => 'a) => array<'a> = (xs, initial, fn) => {
+  let len = Array.length(xs)
+  let out = Array.make(~length=len + 1, initial)
+  let rec loop = (i, acc) => {
+    switch i < len {
+    | true => {
+        let next = fn(acc, Array.getUnsafe(xs, i))
+        Array.setUnsafe(out, i + 1, next)
+        loop(i + 1, next)
+      }
+    | false => out
+    }
+  }
+  loop(0, initial)
 }
 
 // Array transformations
@@ -214,48 +180,56 @@ let foldr1: (array<'a>, ('a, 'a) => 'a) => 'a = (xs, f) => {
   rest->reduceRight(init, f)
 }
 
-/**
-  https://hackage.haskell.org/package/base-4.19.0.0/docs/Data-List.html#v:unfoldr
-  todo: needs tests
- */
 let unfoldr: ('b, 'b => option<('a, 'b)>) => array<'a> = (initial, f) => {
-  let rec loop = (acc, seed) => {
+  let acc = []
+  let rec loop = seed => {
     switch f(seed) {
     | None => acc
-    | Some((x, y)) => loop([...acc, x], y)
+    | Some((x, y)) => {
+        Array.push(acc, x)
+        loop(y)
+      }
     }
   }
-
-  loop([], initial)
+  loop(initial)
 }
 
 let return = x => [x]
 
-//
-// ref: https://hackage.haskell.org/package/base-4.19.0.0/docs/src/Data.OldList.html#local-6989586621679700075
-// todo: needs tests
-//
-let rec transpose = a => {
-  switch a {
-  | [] => []
+let transpose = a => {
+  let rows = Array.length(a)
+  switch rows {
+  | 0 => []
   | _ => {
-      module A = Array
-      module TA = TableclothArray
-      let h = headUnsafe(a)
-      let xss = tail(a)
-      TA.isEmpty(h)
-        ? transpose(xss)
-        : {
-            let x = headUnsafe(h)
-            let xs = tail(h)
-
-            let (hds, tls) = TA.unzip(
-              A.map(xss, y => {
-                (headUnsafe(y), tail(y))
-              }),
-            )
-            [[x, ...hds], ...transpose([xs, ...tls])]
+      let firstLen = Array.length(Array.getUnsafe(a, 0))
+      let rec scanShape = (r, maxCols, rectangular) => {
+        switch r < rows {
+        | false => (maxCols, rectangular)
+        | true => {
+            let len = Array.length(Array.getUnsafe(a, r))
+            let nextMax = len > maxCols ? len : maxCols
+            scanShape(r + 1, nextMax, rectangular && len == firstLen)
           }
+        }
+      }
+      switch scanShape(1, firstLen, true) {
+      | (0, _) => []
+      | (maxCols, true) =>
+        Array.fromInitializer(~length=maxCols, c =>
+          Array.fromInitializer(~length=rows, r => Array.getUnsafe(Array.getUnsafe(a, r), c))
+        )
+      | (maxCols, false) =>
+        Array.fromInitializer(~length=maxCols, c => {
+          let col = []
+          for r in 0 to rows - 1 {
+            let row = Array.getUnsafe(a, r)
+            if c < Array.length(row) {
+              Array.push(col, Array.getUnsafe(row, c))
+            }
+          }
+          col
+        })
+      }
     }
   }
 }
@@ -285,18 +259,19 @@ let liftM2 = (f, m1, m2) => {
   returns result in array
 */
 let combinationIf2: (array<'a>, array<'b>, ('a, 'b) => option<'r>) => array<'r> = (a, b, f) => {
-  open Array
-  let ret = ref([])
-  a->forEach(x => {
-    b->forEach(y => {
-      switch f(x, y) {
-      | Some(r) => ret := ret.contents->concat([r])
+  let ret = []
+  let lenA = Array.length(a)
+  let lenB = Array.length(b)
+  for i in 0 to lenA - 1 {
+    let x = Array.getUnsafe(a, i)
+    for j in 0 to lenB - 1 {
+      switch f(x, Array.getUnsafe(b, j)) {
+      | Some(r) => Array.push(ret, r)
       | None => ()
       }
-    })
-  })
-
-  ret.contents
+    }
+  }
+  ret
 }
 
 /**
@@ -317,22 +292,23 @@ let combinationIf3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => option<'r>
   c,
   f,
 ) => {
-  open Array
-  let ret = ref([])
-  a->forEach(x => {
-    b->forEach(y => {
-      c->forEach(
-        z => {
-          switch f(x, y, z) {
-          | Some(r) => ret := ret.contents->concat([r])
-          | None => ()
-          }
-        },
-      )
-    })
-  })
-
-  ret.contents
+  let ret = []
+  let lenA = Array.length(a)
+  let lenB = Array.length(b)
+  let lenC = Array.length(c)
+  for i in 0 to lenA - 1 {
+    let x = Array.getUnsafe(a, i)
+    for j in 0 to lenB - 1 {
+      let y = Array.getUnsafe(b, j)
+      for k in 0 to lenC - 1 {
+        switch f(x, y, Array.getUnsafe(c, k)) {
+        | Some(r) => Array.push(ret, r)
+        | None => ()
+        }
+      }
+    }
+  }
+  ret
 }
 
 /**
@@ -359,26 +335,27 @@ let combinationIf4: (
   array<'d>,
   ('a, 'b, 'c, 'd) => option<'e>,
 ) => array<'e> = (a, b, c, d, f) => {
-  open Array
-  let ret = ref([])
-  a->forEach(x => {
-    b->forEach(y => {
-      c->forEach(
-        z => {
-          d->forEach(
-            w => {
-              switch f(x, y, z, w) {
-              | Some(r) => ret := ret.contents->concat([r])
-              | None => ()
-              }
-            },
-          )
-        },
-      )
-    })
-  })
-
-  ret.contents
+  let ret = []
+  let lenA = Array.length(a)
+  let lenB = Array.length(b)
+  let lenC = Array.length(c)
+  let lenD = Array.length(d)
+  for i in 0 to lenA - 1 {
+    let x = Array.getUnsafe(a, i)
+    for j in 0 to lenB - 1 {
+      let y = Array.getUnsafe(b, j)
+      for k in 0 to lenC - 1 {
+        let z = Array.getUnsafe(c, k)
+        for l in 0 to lenD - 1 {
+          switch f(x, y, z, Array.getUnsafe(d, l)) {
+          | Some(r) => Array.push(ret, r)
+          | None => ()
+          }
+        }
+      }
+    }
+  }
+  ret
 }
 
 /**
