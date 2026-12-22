@@ -263,7 +263,9 @@ describe("Serializable.Tuple2IntString", () => {
     expect((
       Serializable.Tuple2IntString.fromString("no-delimiter"),
       Serializable.Tuple2IntString.fromString("abc:hello"),
-    ))->toEqual((None, None))
+      Serializable.Tuple2IntString.fromString("12abc:hello"),
+      Serializable.Tuple2IntString.fromString(" 12:hello"),
+    ))->toEqual((None, None, None, None))
   })
 })
 
@@ -281,7 +283,9 @@ describe("Serializable.Tuple2StringInt", () => {
     expect((
       Serializable.Tuple2StringInt.fromString("no-delimiter"),
       Serializable.Tuple2StringInt.fromString("hello:abc"),
-    ))->toEqual((None, None))
+      Serializable.Tuple2StringInt.fromString("hello:12abc"),
+      Serializable.Tuple2StringInt.fromString("hello:12.5"),
+    ))->toEqual((None, None, None, None))
   })
 })
 
@@ -302,6 +306,8 @@ describe("Serializable.Tuple3IntIntInt", () => {
       Serializable.Tuple3IntIntInt.fromString("1,2"),
       Serializable.Tuple3IntIntInt.fromString("1,abc,3"),
       Serializable.Tuple3IntIntInt.fromString(""),
-    ))->toEqual((None, None, None))
+      Serializable.Tuple3IntIntInt.fromString("1,2,3,4"),
+      Serializable.Tuple3IntIntInt.fromString("1x,2,3"),
+    ))->toEqual((None, None, None, None, None))
   })
 })

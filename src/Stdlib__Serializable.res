@@ -21,6 +21,12 @@ let parseJson = str =>
   | _ => None
   }
 
+let parseIntStrict = s =>
+  switch Int.fromString(s) {
+  | Some(n) if Int.toString(n) == s => Some(n)
+  | _ => None
+  }
+
 module MakeArray = (A: JSONSerializable.S): (S with type t = array<A.t>) => {
   type t = array<A.t>
 
@@ -122,7 +128,7 @@ module Tuple2IntString: S with type t = (int, string) = {
     } else {
       str
       ->String.slice(~start=0, ~end=idx)
-      ->Int.fromString
+      ->parseIntStrict
       ->Option.map(a => (a, String.slice(str, ~start=idx + 1)))
     }
   }
@@ -148,7 +154,7 @@ module Tuple2StringInt: S with type t = (string, int) = {
     } else {
       str
       ->String.slice(~start=idx + 1)
-      ->Int.fromString
+      ->parseIntStrict
       ->Option.map(b => (String.slice(str, ~start=0, ~end=idx), b))
     }
   }
@@ -177,9 +183,9 @@ module Tuple3IntIntInt: S with type t = (int, int, int) = {
         None
       } else {
         switch (
-          str->String.slice(~start=0, ~end=i1)->Int.fromString,
-          str->String.slice(~start=i1 + 1, ~end=i2)->Int.fromString,
-          str->String.slice(~start=i2 + 1)->Int.fromString,
+          str->String.slice(~start=0, ~end=i1)->parseIntStrict,
+          str->String.slice(~start=i1 + 1, ~end=i2)->parseIntStrict,
+          str->String.slice(~start=i2 + 1)->parseIntStrict,
         ) {
         | (Some(a), Some(b), Some(c)) => Some((a, b, c))
         | _ => None

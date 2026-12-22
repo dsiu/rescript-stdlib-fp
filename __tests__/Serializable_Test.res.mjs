@@ -365,8 +365,12 @@ Jest.describe("Serializable.Tuple2IntString", () => {
   });
   Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__Serializable.Tuple2IntString.fromString("no-delimiter"),
-    Stdlib__Serializable.Tuple2IntString.fromString("abc:hello")
+    Stdlib__Serializable.Tuple2IntString.fromString("abc:hello"),
+    Stdlib__Serializable.Tuple2IntString.fromString("12abc:hello"),
+    Stdlib__Serializable.Tuple2IntString.fromString(" 12:hello")
   ]), [
+    undefined,
+    undefined,
     undefined,
     undefined
   ]));
@@ -402,8 +406,12 @@ Jest.describe("Serializable.Tuple2StringInt", () => {
   });
   Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__Serializable.Tuple2StringInt.fromString("no-delimiter"),
-    Stdlib__Serializable.Tuple2StringInt.fromString("hello:abc")
+    Stdlib__Serializable.Tuple2StringInt.fromString("hello:abc"),
+    Stdlib__Serializable.Tuple2StringInt.fromString("hello:12abc"),
+    Stdlib__Serializable.Tuple2StringInt.fromString("hello:12.5")
   ]), [
+    undefined,
+    undefined,
     undefined,
     undefined
   ]));
@@ -445,8 +453,12 @@ Jest.describe("Serializable.Tuple3IntIntInt", () => {
   Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__Serializable.Tuple3IntIntInt.fromString("1,2"),
     Stdlib__Serializable.Tuple3IntIntInt.fromString("1,abc,3"),
-    Stdlib__Serializable.Tuple3IntIntInt.fromString("")
+    Stdlib__Serializable.Tuple3IntIntInt.fromString(""),
+    Stdlib__Serializable.Tuple3IntIntInt.fromString("1,2,3,4"),
+    Stdlib__Serializable.Tuple3IntIntInt.fromString("1x,2,3")
   ]), [
+    undefined,
+    undefined,
     undefined,
     undefined,
     undefined

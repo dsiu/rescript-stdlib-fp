@@ -16,6 +16,13 @@ function parseJson(str) {
   }
 }
 
+function parseIntStrict(s) {
+  let n = Stdlib_Int.fromString(s, undefined);
+  if (n !== undefined && n.toString() === s) {
+    return n;
+  }
+}
+
 function MakeArray(A) {
   let toString = arr => JSON.stringify(arr.map(A.jsonEncode));
   let fromString = str => Stdlib_Option.flatMap(Stdlib_Option.flatMap(parseJson(str), Stdlib_JSON.Decode.array), arr => {
@@ -121,7 +128,7 @@ function fromString(str) {
   if (idx < 0) {
     return;
   } else {
-    return Stdlib_Option.map(Stdlib_Int.fromString(str.slice(0, idx), undefined), a => [
+    return Stdlib_Option.map(parseIntStrict(str.slice(0, idx)), a => [
       a,
       str.slice(idx + 1 | 0)
     ]);
@@ -151,7 +158,7 @@ function fromString$1(str) {
   if (idx < 0) {
     return;
   } else {
-    return Stdlib_Option.map(Stdlib_Int.fromString(str.slice(idx + 1 | 0), undefined), b => [
+    return Stdlib_Option.map(parseIntStrict(str.slice(idx + 1 | 0)), b => [
       str.slice(0, idx),
       b
     ]);
@@ -185,9 +192,9 @@ function fromString$2(str) {
   if (i2 < 0) {
     return;
   }
-  let match = Stdlib_Int.fromString(str.slice(0, i1), undefined);
-  let match$1 = Stdlib_Int.fromString(str.slice(i1 + 1 | 0, i2), undefined);
-  let match$2 = Stdlib_Int.fromString(str.slice(i2 + 1 | 0), undefined);
+  let match = parseIntStrict(str.slice(0, i1));
+  let match$1 = parseIntStrict(str.slice(i1 + 1 | 0, i2));
+  let match$2 = parseIntStrict(str.slice(i2 + 1 | 0));
   if (match !== undefined && match$1 !== undefined && match$2 !== undefined) {
     return [
       match,
@@ -282,6 +289,7 @@ let JSONSerializable;
 export {
   JSONSerializable,
   parseJson,
+  parseIntStrict,
   MakeArray,
   MakeTuple2,
   MakeTuple3,
