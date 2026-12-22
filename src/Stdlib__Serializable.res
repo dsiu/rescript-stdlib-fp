@@ -7,10 +7,23 @@ module type S = {
   let fromStringUnsafe: string => t
 }
 
+module type Codec = {
+  type t
+  type encoded
+  let encode: t => encoded
+  let decodeUnsafe: encoded => t
+}
+
 let parseJson = str =>
   try {
     Some(JSON.parseExn(str))
   } catch {
+  | _ => None
+  }
+
+let parseIntStrict = s =>
+  switch Int.fromString(s) {
+  | Some(n) if Int.toString(n) == s => Some(n)
   | _ => None
   }
 
@@ -83,6 +96,113 @@ module MakeTuple3 = (A: JSONSerializable.S, B: JSONSerializable.S, C: JSONSerial
   }
 
   let fromStringUnsafe = str => str->fromString->Option.getExn
+}
+
+module CodecIntInt: Codec with type t = (int, int) and type encoded = BigInt.t = {
+  type t = (int, int)
+  type encoded = BigInt.t
+
+  let low32Mask = 4294967295n
+
+  let encode = ((a, b)) =>
+    BigInt.bitwiseOr(
+      BigInt.shiftLeft(BigInt.fromInt(a), 32n),
+      BigInt.bitwiseAnd(BigInt.fromInt(b), low32Mask),
+    )
+
+  let decodeUnsafe = k => (
+    Float.toInt(BigInt.toFloat(BigInt.shiftRight(k, 32n))),
+    Float.toInt(BigInt.toFloat(BigInt.bitwiseAnd(k, low32Mask))),
+  )
+}
+
+module Tuple2IntString: S with type t = (int, string) = {
+  type t = (int, string)
+
+  let toString = ((a, b)) => `${Int.toString(a)}:${b}`
+
+  let fromString = str => {
+    let idx = String.indexOf(str, ":")
+    if idx < 0 {
+      None
+    } else {
+      str
+      ->String.slice(~start=0, ~end=idx)
+      ->parseIntStrict
+      ->Option.map(a => (a, String.slice(str, ~start=idx + 1)))
+    }
+  }
+
+  let fromStringUnsafe = str => {
+    let idx = String.indexOf(str, ":")
+    (
+      str->String.slice(~start=0, ~end=idx)->Int.fromString->Option.getExn,
+      String.slice(str, ~start=idx + 1),
+    )
+  }
+}
+
+module Tuple2StringInt: S with type t = (string, int) = {
+  type t = (string, int)
+
+  let toString = ((a, b)) => `${a}:${Int.toString(b)}`
+
+  let fromString = str => {
+    let idx = String.lastIndexOf(str, ":")
+    if idx < 0 {
+      None
+    } else {
+      str
+      ->String.slice(~start=idx + 1)
+      ->parseIntStrict
+      ->Option.map(b => (String.slice(str, ~start=0, ~end=idx), b))
+    }
+  }
+
+  let fromStringUnsafe = str => {
+    let idx = String.lastIndexOf(str, ":")
+    (
+      String.slice(str, ~start=0, ~end=idx),
+      str->String.slice(~start=idx + 1)->Int.fromString->Option.getExn,
+    )
+  }
+}
+
+module Tuple3IntIntInt: S with type t = (int, int, int) = {
+  type t = (int, int, int)
+
+  let toString = ((a, b, c)) => `${Int.toString(a)},${Int.toString(b)},${Int.toString(c)}`
+
+  let fromString = str => {
+    let i1 = String.indexOf(str, ",")
+    if i1 < 0 {
+      None
+    } else {
+      let i2 = String.indexOfFrom(str, ",", i1 + 1)
+      if i2 < 0 {
+        None
+      } else {
+        switch (
+          str->String.slice(~start=0, ~end=i1)->parseIntStrict,
+          str->String.slice(~start=i1 + 1, ~end=i2)->parseIntStrict,
+          str->String.slice(~start=i2 + 1)->parseIntStrict,
+        ) {
+        | (Some(a), Some(b), Some(c)) => Some((a, b, c))
+        | _ => None
+        }
+      }
+    }
+  }
+
+  let fromStringUnsafe = str => {
+    let i1 = String.indexOf(str, ",")
+    let i2 = String.indexOfFrom(str, ",", i1 + 1)
+    (
+      str->String.slice(~start=0, ~end=i1)->Int.fromString->Option.getExn,
+      str->String.slice(~start=i1 + 1, ~end=i2)->Int.fromString->Option.getExn,
+      str->String.slice(~start=i2 + 1)->Int.fromString->Option.getExn,
+    )
+  }
 }
 
 module String = {

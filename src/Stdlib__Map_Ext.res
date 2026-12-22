@@ -63,19 +63,24 @@ module MakeWithPrimitive = (T: T): (S with type key = T.t) => {
   let ignore = Map.ignore
 }
 
-module Make = (Serializable: Serializable.S): (S with type key = Serializable.t) => {
-  type key = Serializable.t
+module MakeWithCodec = (Codec: Serializable.Codec): (S with type key = Codec.t) => {
+  type key = Codec.t
 
-  type t<'k, 'v> = Map.t<string, 'v>
+  type t<'k, 'v> = Map.t<Codec.encoded, 'v>
 
   let make: unit => t<'k, 'v> = Map.make
 
-  let fromArray = arr =>
-    arr
-    ->Array.map(((k, v)) => (k->Serializable.toString, v))
-    ->Map.fromArray
+  let fromArray = arr => {
+    let m = Map.make()
+    arr->Array.forEach(((k, v)) => Map.set(m, Codec.encode(k), v))
+    m
+  }
 
-  let fromIterator = iter => iter->Iterator.toArray->fromArray
+  let fromIterator = iter => {
+    let m = Map.make()
+    iter->Iterator.forEach(((k, v)) => Map.set(m, Codec.encode(k), v))
+    m
+  }
 
   let size: t<'k, 'v> => int = Map.size
   let isEmpty = Map.isEmpty
@@ -83,29 +88,32 @@ module Make = (Serializable: Serializable.S): (S with type key = Serializable.t)
 
   let forEach: (t<'k, 'v>, 'v => unit) => unit = Map.forEach
   let forEachWithKey: (t<'k, 'v>, ('v, key) => unit) => unit = (t, f) =>
-    Map.forEachWithKey(t, (v, k) => f(v, k->Serializable.fromStringUnsafe))
+    Map.forEachWithKey(t, (v, k) => f(v, Codec.decodeUnsafe(k)))
 
-  let get = (t, k) => Map.get(t, k->Serializable.toString)
-  let has = (t, k) => Map.has(t, k->Serializable.toString)
-  let set = (t, k, v) => Map.set(t, k->Serializable.toString, v)
-  let delete = (t, k) => Map.delete(t, k->Serializable.toString)
+  let get = (t, k) => Map.get(t, Codec.encode(k))
+  let has = (t, k) => Map.has(t, Codec.encode(k))
+  let set = (t, k, v) => Map.set(t, Codec.encode(k), v)
+  let delete = (t, k) => Map.delete(t, Codec.encode(k))
 
-  let keys = t => {
-    t
-    ->Map.keys
-    ->Iterator.map(x => x->Serializable.fromStringUnsafe)
-  }
+  let keys = t => t->Map.keys->Iterator.map(Codec.decodeUnsafe)
 
   let values = Map.values
 
-  let entries = t => {
+  let entries = t =>
     t
     ->Map.entries
-    ->Iterator.map(((k, v)) => (k->Serializable.fromStringUnsafe, v))
-  }
+    ->Iterator.map(((k, v)) => (Codec.decodeUnsafe(k), v))
 
   let ignore = Map.ignore
 }
+
+module Make = (Serializable: Serializable.S): (S with type key = Serializable.t) =>
+  MakeWithCodec({
+    type t = Serializable.t
+    type encoded = string
+    let encode = Serializable.toString
+    let decodeUnsafe = Serializable.fromStringUnsafe
+  })
 
 module Key = {
   module Int = MakeWithPrimitive({
@@ -137,22 +145,24 @@ module Key = {
   }
 
   module Tuple2 = {
+    module IntString = Make(Serializable.Tuple2IntString)
+    module StringInt = Make(Serializable.Tuple2StringInt)
+    module IntInt = MakeWithCodec(Serializable.CodecIntInt)
+
     module Make = (A: JSONSerializable.S, B: JSONSerializable.S) => Make(
       Serializable.MakeTuple2(A, B),
     )
 
-    module IntString = Make(JSONSerializable.Int, JSONSerializable.String)
-    module StringInt = Make(JSONSerializable.String, JSONSerializable.Int)
-    module IntInt = Make(JSONSerializable.Int, JSONSerializable.Int)
     module FloatFloat = Make(JSONSerializable.Float, JSONSerializable.Float)
   }
 
   module Tuple3 = {
+    module IntIntInt = Make(Serializable.Tuple3IntIntInt)
+
     module Make = (A: JSONSerializable.S, B: JSONSerializable.S, C: JSONSerializable.S) => Make(
       Serializable.MakeTuple3(A, B, C),
     )
 
-    module IntIntInt = Make(JSONSerializable.Int, JSONSerializable.Int, JSONSerializable.Int)
     module FloatFloatFloat = Make(
       JSONSerializable.Float,
       JSONSerializable.Float,

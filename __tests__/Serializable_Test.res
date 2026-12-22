@@ -212,3 +212,102 @@ describe("Serializable.MakeTuple3", () => {
     ))->toEqual((None, None))
   })
 })
+
+describe("Serializable.CodecIntInt", () => {
+  test("round-trips 32-bit boundary and signed int pairs", () => {
+    let min = Int.Constants.minValue
+    let max = Int.Constants.maxValue
+    let samples = [
+      (0, 0),
+      (1, -1),
+      (-1, 1),
+      (-1, -1),
+      (min, min),
+      (min, max),
+      (max, min),
+      (max, max),
+      (0, min),
+      (min, 0),
+      (123456789, -987654321),
+    ]
+    let decoded = samples->Array.map(p => p->Serializable.CodecIntInt.encode->Serializable.CodecIntInt.decodeUnsafe)
+    expect(decoded)->toEqual(samples)
+  })
+
+  test("distinct pairs produce distinct Map.Key.Tuple2.IntInt and Set.Value.Tuple2.IntInt entries", () => {
+    let min = Int.Constants.minValue
+    let max = Int.Constants.maxValue
+    let samples = [(0, 0), (0, -1), (-1, 0), (-1, -1), (min, max), (max, min), (min, min), (max, max)]
+    let m = StdlibFp.Map.Key.Tuple2.IntInt.fromArray(samples->Array.mapWithIndex((p, i) => (p, i)))
+    let s = StdlibFp.Set.Value.Tuple2.IntInt.fromArray(samples)
+    expect((
+      m->StdlibFp.Map.Key.Tuple2.IntInt.size,
+      m->StdlibFp.Map.Key.Tuple2.IntInt.get((min, max)),
+      s->StdlibFp.Set.Value.Tuple2.IntInt.size,
+      s->StdlibFp.Set.Value.Tuple2.IntInt.has((max, min)),
+    ))->toEqual((8, Some(4), 8, true))
+  })
+})
+
+describe("Serializable.Tuple2IntString", () => {
+  test("round-trips strings containing colons, quotes, and empty string", () => {
+    let samples = [(0, ""), (-42, "a:b:c"), (99, "\"quoted\",\\slash")]
+    let decoded = samples->Array.map(p => {
+      let s = Serializable.Tuple2IntString.toString(p)
+      (Serializable.Tuple2IntString.fromString(s), Serializable.Tuple2IntString.fromStringUnsafe(s))
+    })
+    expect(decoded)->toEqual(samples->Array.map(p => (Some(p), p)))
+  })
+
+  test("fromString returns None on invalid input", () => {
+    expect((
+      Serializable.Tuple2IntString.fromString("no-delimiter"),
+      Serializable.Tuple2IntString.fromString("abc:hello"),
+      Serializable.Tuple2IntString.fromString("12abc:hello"),
+      Serializable.Tuple2IntString.fromString(" 12:hello"),
+    ))->toEqual((None, None, None, None))
+  })
+})
+
+describe("Serializable.Tuple2StringInt", () => {
+  test("round-trips strings containing colons, quotes, and empty string", () => {
+    let samples = [("", 0), ("a:b:c", -42), ("\"quoted\",\\slash", 99)]
+    let decoded = samples->Array.map(p => {
+      let s = Serializable.Tuple2StringInt.toString(p)
+      (Serializable.Tuple2StringInt.fromString(s), Serializable.Tuple2StringInt.fromStringUnsafe(s))
+    })
+    expect(decoded)->toEqual(samples->Array.map(p => (Some(p), p)))
+  })
+
+  test("fromString returns None on invalid input", () => {
+    expect((
+      Serializable.Tuple2StringInt.fromString("no-delimiter"),
+      Serializable.Tuple2StringInt.fromString("hello:abc"),
+      Serializable.Tuple2StringInt.fromString("hello:12abc"),
+      Serializable.Tuple2StringInt.fromString("hello:12.5"),
+    ))->toEqual((None, None, None, None))
+  })
+})
+
+describe("Serializable.Tuple3IntIntInt", () => {
+  test("round-trips signed and boundary int triples", () => {
+    let min = Int.Constants.minValue
+    let max = Int.Constants.maxValue
+    let samples = [(0, 0, 0), (-1, 2, -3), (min, 0, max)]
+    let decoded = samples->Array.map(p => {
+      let s = Serializable.Tuple3IntIntInt.toString(p)
+      (Serializable.Tuple3IntIntInt.fromString(s), Serializable.Tuple3IntIntInt.fromStringUnsafe(s))
+    })
+    expect(decoded)->toEqual(samples->Array.map(p => (Some(p), p)))
+  })
+
+  test("fromString returns None on invalid input", () => {
+    expect((
+      Serializable.Tuple3IntIntInt.fromString("1,2"),
+      Serializable.Tuple3IntIntInt.fromString("1,abc,3"),
+      Serializable.Tuple3IntIntInt.fromString(""),
+      Serializable.Tuple3IntIntInt.fromString("1,2,3,4"),
+      Serializable.Tuple3IntIntInt.fromString("1x,2,3"),
+    ))->toEqual((None, None, None, None, None))
+  })
+})

@@ -48,13 +48,22 @@ function MakeWithPrimitive(T) {
   };
 }
 
-function Make(Serializable) {
+function MakeWithCodec(Codec) {
   let make = prim => new Map();
-  let fromArray = arr => new Map(arr.map(param => [
-    Serializable.toString(param[0]),
-    param[1]
-  ]));
-  let fromIterator = iter => fromArray(iter.toArray());
+  let fromArray = arr => {
+    let m = new Map();
+    arr.forEach(param => {
+      m.set(Codec.encode(param[0]), param[1]);
+    });
+    return m;
+  };
+  let fromIterator = iter => {
+    let m = new Map();
+    iter.forEach(param => {
+      m.set(Codec.encode(param[0]), param[1]);
+    });
+    return m;
+  };
   let size = prim => prim.size;
   let clear = prim => {
     prim.clear();
@@ -63,18 +72,79 @@ function Make(Serializable) {
     prim0.forEach(prim1);
   };
   let forEachWithKey = (t, f) => {
-    t.forEach((v, k) => f(v, Serializable.fromStringUnsafe(k)));
+    t.forEach((v, k) => f(v, Codec.decodeUnsafe(k)));
   };
-  let get = (t, k) => t.get(Serializable.toString(k));
-  let has = (t, k) => t.has(Serializable.toString(k));
+  let get = (t, k) => t.get(Codec.encode(k));
+  let has = (t, k) => t.has(Codec.encode(k));
   let set = (t, k, v) => {
-    t.set(Serializable.toString(k), v);
+    t.set(Codec.encode(k), v);
   };
-  let $$delete = (t, k) => t.delete(Serializable.toString(k));
-  let keys = t => t.keys().map(x => Serializable.fromStringUnsafe(x));
+  let $$delete = (t, k) => t.delete(Codec.encode(k));
+  let keys = t => t.keys().map(Codec.decodeUnsafe);
   let values = prim => prim.values();
   let entries = t => t.entries().map(param => [
-    Serializable.fromStringUnsafe(param[0]),
+    Codec.decodeUnsafe(param[0]),
+    param[1]
+  ]);
+  let ignore = prim => {};
+  return {
+    make: make,
+    fromArray: fromArray,
+    fromIterator: fromIterator,
+    size: size,
+    isEmpty: Stdlib_Map.isEmpty,
+    clear: clear,
+    forEach: forEach,
+    forEachWithKey: forEachWithKey,
+    get: get,
+    has: has,
+    set: set,
+    $$delete: $$delete,
+    keys: keys,
+    values: values,
+    entries: entries,
+    ignore: ignore
+  };
+}
+
+function Make(Serializable) {
+  let encode = Serializable.toString;
+  let decodeUnsafe = Serializable.fromStringUnsafe;
+  let make = prim => new Map();
+  let fromArray = arr => {
+    let m = new Map();
+    arr.forEach(param => {
+      m.set(encode(param[0]), param[1]);
+    });
+    return m;
+  };
+  let fromIterator = iter => {
+    let m = new Map();
+    iter.forEach(param => {
+      m.set(encode(param[0]), param[1]);
+    });
+    return m;
+  };
+  let size = prim => prim.size;
+  let clear = prim => {
+    prim.clear();
+  };
+  let forEach = (prim0, prim1) => {
+    prim0.forEach(prim1);
+  };
+  let forEachWithKey = (t, f) => {
+    t.forEach((v, k) => f(v, decodeUnsafe(k)));
+  };
+  let get = (t, k) => t.get(encode(k));
+  let has = (t, k) => t.has(encode(k));
+  let set = (t, k, v) => {
+    t.set(encode(k), v);
+  };
+  let $$delete = (t, k) => t.delete(encode(k));
+  let keys = t => t.keys().map(decodeUnsafe);
+  let values = prim => prim.values();
+  let entries = t => t.entries().map(param => [
+    decodeUnsafe(param[0]),
     param[1]
   ]);
   let ignore = prim => {};
@@ -495,12 +565,23 @@ let $$Symbol = {
 
 function Make$1(A) {
   let Serializable = Stdlib__Serializable.MakeArray(A);
+  let encode = Serializable.toString;
+  let decodeUnsafe = Serializable.fromStringUnsafe;
   let make = prim => new Map();
-  let fromArray = arr => new Map(arr.map(param => [
-    Serializable.toString(param[0]),
-    param[1]
-  ]));
-  let fromIterator = iter => fromArray(iter.toArray());
+  let fromArray = arr => {
+    let m = new Map();
+    arr.forEach(param => {
+      m.set(encode(param[0]), param[1]);
+    });
+    return m;
+  };
+  let fromIterator = iter => {
+    let m = new Map();
+    iter.forEach(param => {
+      m.set(encode(param[0]), param[1]);
+    });
+    return m;
+  };
   let size = prim => prim.size;
   let clear = prim => {
     prim.clear();
@@ -509,18 +590,18 @@ function Make$1(A) {
     prim0.forEach(prim1);
   };
   let forEachWithKey = (t, f) => {
-    t.forEach((v, k) => f(v, Serializable.fromStringUnsafe(k)));
+    t.forEach((v, k) => f(v, decodeUnsafe(k)));
   };
-  let get = (t, k) => t.get(Serializable.toString(k));
-  let has = (t, k) => t.has(Serializable.toString(k));
+  let get = (t, k) => t.get(encode(k));
+  let has = (t, k) => t.has(encode(k));
   let set = (t, k, v) => {
-    t.set(Serializable.toString(k), v);
+    t.set(encode(k), v);
   };
-  let $$delete = (t, k) => t.delete(Serializable.toString(k));
-  let keys = t => t.keys().map(x => Serializable.fromStringUnsafe(x));
+  let $$delete = (t, k) => t.delete(encode(k));
+  let keys = t => t.keys().map(decodeUnsafe);
   let values = prim => prim.values();
   let entries = t => t.entries().map(param => [
-    Serializable.fromStringUnsafe(param[0]),
+    decodeUnsafe(param[0]),
     param[1]
   ]);
   let ignore = prim => {};
@@ -546,19 +627,28 @@ function Make$1(A) {
 
 let Serializable = Stdlib__Serializable.MakeArray(Stdlib__JSONSerializable.Int);
 
+let encode = Serializable.toString;
+
+let decodeUnsafe = Serializable.fromStringUnsafe;
+
 function make$5(prim) {
   return new Map();
 }
 
 function fromArray$5(arr) {
-  return new Map(arr.map(param => [
-    Serializable.toString(param[0]),
-    param[1]
-  ]));
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(encode(param[0]), param[1]);
+  });
+  return m;
 }
 
 function fromIterator$5(iter) {
-  return fromArray$5(iter.toArray());
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(encode(param[0]), param[1]);
+  });
+  return m;
 }
 
 function size$5(prim) {
@@ -574,27 +664,27 @@ function forEach$5(prim0, prim1) {
 }
 
 function forEachWithKey$5(t, f) {
-  t.forEach((v, k) => f(v, Serializable.fromStringUnsafe(k)));
+  t.forEach((v, k) => f(v, decodeUnsafe(k)));
 }
 
 function get$5(t, k) {
-  return t.get(Serializable.toString(k));
+  return t.get(encode(k));
 }
 
 function has$5(t, k) {
-  return t.has(Serializable.toString(k));
+  return t.has(encode(k));
 }
 
 function set$5(t, k, v) {
-  t.set(Serializable.toString(k), v);
+  t.set(encode(k), v);
 }
 
 function $$delete$5(t, k) {
-  return t.delete(Serializable.toString(k));
+  return t.delete(encode(k));
 }
 
 function keys$5(t) {
-  return t.keys().map(x => Serializable.fromStringUnsafe(x));
+  return t.keys().map(decodeUnsafe);
 }
 
 function values$5(prim) {
@@ -603,7 +693,7 @@ function values$5(prim) {
 
 function entries$5(t) {
   return t.entries().map(param => [
-    Serializable.fromStringUnsafe(param[0]),
+    decodeUnsafe(param[0]),
     param[1]
   ]);
 }
@@ -633,19 +723,28 @@ let Int$1 = {
 
 let Serializable$1 = Stdlib__Serializable.MakeArray(Stdlib__JSONSerializable.$$String);
 
+let encode$1 = Serializable$1.toString;
+
+let decodeUnsafe$1 = Serializable$1.fromStringUnsafe;
+
 function make$6(prim) {
   return new Map();
 }
 
 function fromArray$6(arr) {
-  return new Map(arr.map(param => [
-    Serializable$1.toString(param[0]),
-    param[1]
-  ]));
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(encode$1(param[0]), param[1]);
+  });
+  return m;
 }
 
 function fromIterator$6(iter) {
-  return fromArray$6(iter.toArray());
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(encode$1(param[0]), param[1]);
+  });
+  return m;
 }
 
 function size$6(prim) {
@@ -661,27 +760,27 @@ function forEach$6(prim0, prim1) {
 }
 
 function forEachWithKey$6(t, f) {
-  t.forEach((v, k) => f(v, Serializable$1.fromStringUnsafe(k)));
+  t.forEach((v, k) => f(v, decodeUnsafe$1(k)));
 }
 
 function get$6(t, k) {
-  return t.get(Serializable$1.toString(k));
+  return t.get(encode$1(k));
 }
 
 function has$6(t, k) {
-  return t.has(Serializable$1.toString(k));
+  return t.has(encode$1(k));
 }
 
 function set$6(t, k, v) {
-  t.set(Serializable$1.toString(k), v);
+  t.set(encode$1(k), v);
 }
 
 function $$delete$6(t, k) {
-  return t.delete(Serializable$1.toString(k));
+  return t.delete(encode$1(k));
 }
 
 function keys$6(t) {
-  return t.keys().map(x => Serializable$1.fromStringUnsafe(x));
+  return t.keys().map(decodeUnsafe$1);
 }
 
 function values$6(prim) {
@@ -690,7 +789,7 @@ function values$6(prim) {
 
 function entries$6(t) {
   return t.entries().map(param => [
-    Serializable$1.fromStringUnsafe(param[0]),
+    decodeUnsafe$1(param[0]),
     param[1]
   ]);
 }
@@ -720,19 +819,28 @@ let $$String$1 = {
 
 let Serializable$2 = Stdlib__Serializable.MakeArray(Stdlib__JSONSerializable.Float);
 
+let encode$2 = Serializable$2.toString;
+
+let decodeUnsafe$2 = Serializable$2.fromStringUnsafe;
+
 function make$7(prim) {
   return new Map();
 }
 
 function fromArray$7(arr) {
-  return new Map(arr.map(param => [
-    Serializable$2.toString(param[0]),
-    param[1]
-  ]));
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(encode$2(param[0]), param[1]);
+  });
+  return m;
 }
 
 function fromIterator$7(iter) {
-  return fromArray$7(iter.toArray());
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(encode$2(param[0]), param[1]);
+  });
+  return m;
 }
 
 function size$7(prim) {
@@ -748,27 +856,27 @@ function forEach$7(prim0, prim1) {
 }
 
 function forEachWithKey$7(t, f) {
-  t.forEach((v, k) => f(v, Serializable$2.fromStringUnsafe(k)));
+  t.forEach((v, k) => f(v, decodeUnsafe$2(k)));
 }
 
 function get$7(t, k) {
-  return t.get(Serializable$2.toString(k));
+  return t.get(encode$2(k));
 }
 
 function has$7(t, k) {
-  return t.has(Serializable$2.toString(k));
+  return t.has(encode$2(k));
 }
 
 function set$7(t, k, v) {
-  t.set(Serializable$2.toString(k), v);
+  t.set(encode$2(k), v);
 }
 
 function $$delete$7(t, k) {
-  return t.delete(Serializable$2.toString(k));
+  return t.delete(encode$2(k));
 }
 
 function keys$7(t) {
-  return t.keys().map(x => Serializable$2.fromStringUnsafe(x));
+  return t.keys().map(decodeUnsafe$2);
 }
 
 function values$7(prim) {
@@ -777,7 +885,7 @@ function values$7(prim) {
 
 function entries$7(t) {
   return t.entries().map(param => [
-    Serializable$2.fromStringUnsafe(param[0]),
+    decodeUnsafe$2(param[0]),
     param[1]
   ]);
 }
@@ -812,74 +920,28 @@ let $$Array = {
   Float: Float$1
 };
 
-function Make$2(A) {
-  return B => {
-    let Serializable = Stdlib__Serializable.MakeTuple2(A)(B);
-    let make = prim => new Map();
-    let fromArray = arr => new Map(arr.map(param => [
-      Serializable.toString(param[0]),
-      param[1]
-    ]));
-    let fromIterator = iter => fromArray(iter.toArray());
-    let size = prim => prim.size;
-    let clear = prim => {
-      prim.clear();
-    };
-    let forEach = (prim0, prim1) => {
-      prim0.forEach(prim1);
-    };
-    let forEachWithKey = (t, f) => {
-      t.forEach((v, k) => f(v, Serializable.fromStringUnsafe(k)));
-    };
-    let get = (t, k) => t.get(Serializable.toString(k));
-    let has = (t, k) => t.has(Serializable.toString(k));
-    let set = (t, k, v) => {
-      t.set(Serializable.toString(k), v);
-    };
-    let $$delete = (t, k) => t.delete(Serializable.toString(k));
-    let keys = t => t.keys().map(x => Serializable.fromStringUnsafe(x));
-    let values = prim => prim.values();
-    let entries = t => t.entries().map(param => [
-      Serializable.fromStringUnsafe(param[0]),
-      param[1]
-    ]);
-    let ignore = prim => {};
-    return {
-      make: make,
-      fromArray: fromArray,
-      fromIterator: fromIterator,
-      size: size,
-      isEmpty: Stdlib_Map.isEmpty,
-      clear: clear,
-      forEach: forEach,
-      forEachWithKey: forEachWithKey,
-      get: get,
-      has: has,
-      set: set,
-      $$delete: $$delete,
-      keys: keys,
-      values: values,
-      entries: entries,
-      ignore: ignore
-    };
-  };
-}
+let encode$3 = Stdlib__Serializable.Tuple2IntString.toString;
 
-let Serializable$3 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Int)(Stdlib__JSONSerializable.$$String);
+let decodeUnsafe$3 = Stdlib__Serializable.Tuple2IntString.fromStringUnsafe;
 
 function make$8(prim) {
   return new Map();
 }
 
 function fromArray$8(arr) {
-  return new Map(arr.map(param => [
-    Serializable$3.toString(param[0]),
-    param[1]
-  ]));
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(encode$3(param[0]), param[1]);
+  });
+  return m;
 }
 
 function fromIterator$8(iter) {
-  return fromArray$8(iter.toArray());
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(encode$3(param[0]), param[1]);
+  });
+  return m;
 }
 
 function size$8(prim) {
@@ -895,27 +957,27 @@ function forEach$8(prim0, prim1) {
 }
 
 function forEachWithKey$8(t, f) {
-  t.forEach((v, k) => f(v, Serializable$3.fromStringUnsafe(k)));
+  t.forEach((v, k) => f(v, decodeUnsafe$3(k)));
 }
 
 function get$8(t, k) {
-  return t.get(Serializable$3.toString(k));
+  return t.get(encode$3(k));
 }
 
 function has$8(t, k) {
-  return t.has(Serializable$3.toString(k));
+  return t.has(encode$3(k));
 }
 
 function set$8(t, k, v) {
-  t.set(Serializable$3.toString(k), v);
+  t.set(encode$3(k), v);
 }
 
 function $$delete$8(t, k) {
-  return t.delete(Serializable$3.toString(k));
+  return t.delete(encode$3(k));
 }
 
 function keys$8(t) {
-  return t.keys().map(x => Serializable$3.fromStringUnsafe(x));
+  return t.keys().map(decodeUnsafe$3);
 }
 
 function values$8(prim) {
@@ -924,7 +986,7 @@ function values$8(prim) {
 
 function entries$8(t) {
   return t.entries().map(param => [
-    Serializable$3.fromStringUnsafe(param[0]),
+    decodeUnsafe$3(param[0]),
     param[1]
   ]);
 }
@@ -952,21 +1014,28 @@ let IntString = {
   ignore: ignore$8
 };
 
-let Serializable$4 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.$$String)(Stdlib__JSONSerializable.Int);
+let encode$4 = Stdlib__Serializable.Tuple2StringInt.toString;
+
+let decodeUnsafe$4 = Stdlib__Serializable.Tuple2StringInt.fromStringUnsafe;
 
 function make$9(prim) {
   return new Map();
 }
 
 function fromArray$9(arr) {
-  return new Map(arr.map(param => [
-    Serializable$4.toString(param[0]),
-    param[1]
-  ]));
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(encode$4(param[0]), param[1]);
+  });
+  return m;
 }
 
 function fromIterator$9(iter) {
-  return fromArray$9(iter.toArray());
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(encode$4(param[0]), param[1]);
+  });
+  return m;
 }
 
 function size$9(prim) {
@@ -982,27 +1051,27 @@ function forEach$9(prim0, prim1) {
 }
 
 function forEachWithKey$9(t, f) {
-  t.forEach((v, k) => f(v, Serializable$4.fromStringUnsafe(k)));
+  t.forEach((v, k) => f(v, decodeUnsafe$4(k)));
 }
 
 function get$9(t, k) {
-  return t.get(Serializable$4.toString(k));
+  return t.get(encode$4(k));
 }
 
 function has$9(t, k) {
-  return t.has(Serializable$4.toString(k));
+  return t.has(encode$4(k));
 }
 
 function set$9(t, k, v) {
-  t.set(Serializable$4.toString(k), v);
+  t.set(encode$4(k), v);
 }
 
 function $$delete$9(t, k) {
-  return t.delete(Serializable$4.toString(k));
+  return t.delete(encode$4(k));
 }
 
 function keys$9(t) {
-  return t.keys().map(x => Serializable$4.fromStringUnsafe(x));
+  return t.keys().map(decodeUnsafe$4);
 }
 
 function values$9(prim) {
@@ -1011,7 +1080,7 @@ function values$9(prim) {
 
 function entries$9(t) {
   return t.entries().map(param => [
-    Serializable$4.fromStringUnsafe(param[0]),
+    decodeUnsafe$4(param[0]),
     param[1]
   ]);
 }
@@ -1039,21 +1108,24 @@ let StringInt = {
   ignore: ignore$9
 };
 
-let Serializable$5 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Int)(Stdlib__JSONSerializable.Int);
-
 function make$10(prim) {
   return new Map();
 }
 
 function fromArray$10(arr) {
-  return new Map(arr.map(param => [
-    Serializable$5.toString(param[0]),
-    param[1]
-  ]));
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(Stdlib__Serializable.CodecIntInt.encode(param[0]), param[1]);
+  });
+  return m;
 }
 
 function fromIterator$10(iter) {
-  return fromArray$10(iter.toArray());
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(Stdlib__Serializable.CodecIntInt.encode(param[0]), param[1]);
+  });
+  return m;
 }
 
 function size$10(prim) {
@@ -1069,27 +1141,27 @@ function forEach$10(prim0, prim1) {
 }
 
 function forEachWithKey$10(t, f) {
-  t.forEach((v, k) => f(v, Serializable$5.fromStringUnsafe(k)));
+  t.forEach((v, k) => f(v, Stdlib__Serializable.CodecIntInt.decodeUnsafe(k)));
 }
 
 function get$10(t, k) {
-  return t.get(Serializable$5.toString(k));
+  return t.get(Stdlib__Serializable.CodecIntInt.encode(k));
 }
 
 function has$10(t, k) {
-  return t.has(Serializable$5.toString(k));
+  return t.has(Stdlib__Serializable.CodecIntInt.encode(k));
 }
 
 function set$10(t, k, v) {
-  t.set(Serializable$5.toString(k), v);
+  t.set(Stdlib__Serializable.CodecIntInt.encode(k), v);
 }
 
 function $$delete$10(t, k) {
-  return t.delete(Serializable$5.toString(k));
+  return t.delete(Stdlib__Serializable.CodecIntInt.encode(k));
 }
 
 function keys$10(t) {
-  return t.keys().map(x => Serializable$5.fromStringUnsafe(x));
+  return t.keys().map(Stdlib__Serializable.CodecIntInt.decodeUnsafe);
 }
 
 function values$10(prim) {
@@ -1098,7 +1170,7 @@ function values$10(prim) {
 
 function entries$10(t) {
   return t.entries().map(param => [
-    Serializable$5.fromStringUnsafe(param[0]),
+    Stdlib__Serializable.CodecIntInt.decodeUnsafe(param[0]),
     param[1]
   ]);
 }
@@ -1126,21 +1198,94 @@ let IntInt = {
   ignore: ignore$10
 };
 
-let Serializable$6 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Float)(Stdlib__JSONSerializable.Float);
+function Make$2(A) {
+  return B => {
+    let Serializable = Stdlib__Serializable.MakeTuple2(A)(B);
+    let encode = Serializable.toString;
+    let decodeUnsafe = Serializable.fromStringUnsafe;
+    let make = prim => new Map();
+    let fromArray = arr => {
+      let m = new Map();
+      arr.forEach(param => {
+        m.set(encode(param[0]), param[1]);
+      });
+      return m;
+    };
+    let fromIterator = iter => {
+      let m = new Map();
+      iter.forEach(param => {
+        m.set(encode(param[0]), param[1]);
+      });
+      return m;
+    };
+    let size = prim => prim.size;
+    let clear = prim => {
+      prim.clear();
+    };
+    let forEach = (prim0, prim1) => {
+      prim0.forEach(prim1);
+    };
+    let forEachWithKey = (t, f) => {
+      t.forEach((v, k) => f(v, decodeUnsafe(k)));
+    };
+    let get = (t, k) => t.get(encode(k));
+    let has = (t, k) => t.has(encode(k));
+    let set = (t, k, v) => {
+      t.set(encode(k), v);
+    };
+    let $$delete = (t, k) => t.delete(encode(k));
+    let keys = t => t.keys().map(decodeUnsafe);
+    let values = prim => prim.values();
+    let entries = t => t.entries().map(param => [
+      decodeUnsafe(param[0]),
+      param[1]
+    ]);
+    let ignore = prim => {};
+    return {
+      make: make,
+      fromArray: fromArray,
+      fromIterator: fromIterator,
+      size: size,
+      isEmpty: Stdlib_Map.isEmpty,
+      clear: clear,
+      forEach: forEach,
+      forEachWithKey: forEachWithKey,
+      get: get,
+      has: has,
+      set: set,
+      $$delete: $$delete,
+      keys: keys,
+      values: values,
+      entries: entries,
+      ignore: ignore
+    };
+  };
+}
+
+let Serializable$3 = Stdlib__Serializable.MakeTuple2(Stdlib__JSONSerializable.Float)(Stdlib__JSONSerializable.Float);
+
+let encode$5 = Serializable$3.toString;
+
+let decodeUnsafe$5 = Serializable$3.fromStringUnsafe;
 
 function make$11(prim) {
   return new Map();
 }
 
 function fromArray$11(arr) {
-  return new Map(arr.map(param => [
-    Serializable$6.toString(param[0]),
-    param[1]
-  ]));
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(encode$5(param[0]), param[1]);
+  });
+  return m;
 }
 
 function fromIterator$11(iter) {
-  return fromArray$11(iter.toArray());
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(encode$5(param[0]), param[1]);
+  });
+  return m;
 }
 
 function size$11(prim) {
@@ -1156,27 +1301,27 @@ function forEach$11(prim0, prim1) {
 }
 
 function forEachWithKey$11(t, f) {
-  t.forEach((v, k) => f(v, Serializable$6.fromStringUnsafe(k)));
+  t.forEach((v, k) => f(v, decodeUnsafe$5(k)));
 }
 
 function get$11(t, k) {
-  return t.get(Serializable$6.toString(k));
+  return t.get(encode$5(k));
 }
 
 function has$11(t, k) {
-  return t.has(Serializable$6.toString(k));
+  return t.has(encode$5(k));
 }
 
 function set$11(t, k, v) {
-  t.set(Serializable$6.toString(k), v);
+  t.set(encode$5(k), v);
 }
 
 function $$delete$11(t, k) {
-  return t.delete(Serializable$6.toString(k));
+  return t.delete(encode$5(k));
 }
 
 function keys$11(t) {
-  return t.keys().map(x => Serializable$6.fromStringUnsafe(x));
+  return t.keys().map(decodeUnsafe$5);
 }
 
 function values$11(prim) {
@@ -1185,7 +1330,7 @@ function values$11(prim) {
 
 function entries$11(t) {
   return t.entries().map(param => [
-    Serializable$6.fromStringUnsafe(param[0]),
+    decodeUnsafe$5(param[0]),
     param[1]
   ]);
 }
@@ -1214,22 +1359,127 @@ let FloatFloat = {
 };
 
 let Tuple2 = {
-  Make: Make$2,
   IntString: IntString,
   StringInt: StringInt,
   IntInt: IntInt,
+  Make: Make$2,
   FloatFloat: FloatFloat
+};
+
+let encode$6 = Stdlib__Serializable.Tuple3IntIntInt.toString;
+
+let decodeUnsafe$6 = Stdlib__Serializable.Tuple3IntIntInt.fromStringUnsafe;
+
+function make$12(prim) {
+  return new Map();
+}
+
+function fromArray$12(arr) {
+  let m = new Map();
+  arr.forEach(param => {
+    m.set(encode$6(param[0]), param[1]);
+  });
+  return m;
+}
+
+function fromIterator$12(iter) {
+  let m = new Map();
+  iter.forEach(param => {
+    m.set(encode$6(param[0]), param[1]);
+  });
+  return m;
+}
+
+function size$12(prim) {
+  return prim.size;
+}
+
+function clear$12(prim) {
+  prim.clear();
+}
+
+function forEach$12(prim0, prim1) {
+  prim0.forEach(prim1);
+}
+
+function forEachWithKey$12(t, f) {
+  t.forEach((v, k) => f(v, decodeUnsafe$6(k)));
+}
+
+function get$12(t, k) {
+  return t.get(encode$6(k));
+}
+
+function has$12(t, k) {
+  return t.has(encode$6(k));
+}
+
+function set$12(t, k, v) {
+  t.set(encode$6(k), v);
+}
+
+function $$delete$12(t, k) {
+  return t.delete(encode$6(k));
+}
+
+function keys$12(t) {
+  return t.keys().map(decodeUnsafe$6);
+}
+
+function values$12(prim) {
+  return prim.values();
+}
+
+function entries$12(t) {
+  return t.entries().map(param => [
+    decodeUnsafe$6(param[0]),
+    param[1]
+  ]);
+}
+
+function ignore$12(prim) {
+  
+}
+
+let IntIntInt = {
+  make: make$12,
+  fromArray: fromArray$12,
+  fromIterator: fromIterator$12,
+  size: size$12,
+  isEmpty: Stdlib_Map.isEmpty,
+  clear: clear$12,
+  forEach: forEach$12,
+  forEachWithKey: forEachWithKey$12,
+  get: get$12,
+  has: has$12,
+  set: set$12,
+  $$delete: $$delete$12,
+  keys: keys$12,
+  values: values$12,
+  entries: entries$12,
+  ignore: ignore$12
 };
 
 function Make$3(A) {
   return B => (C => {
     let Serializable = Stdlib__Serializable.MakeTuple3(A)(B)(C);
+    let encode = Serializable.toString;
+    let decodeUnsafe = Serializable.fromStringUnsafe;
     let make = prim => new Map();
-    let fromArray = arr => new Map(arr.map(param => [
-      Serializable.toString(param[0]),
-      param[1]
-    ]));
-    let fromIterator = iter => fromArray(iter.toArray());
+    let fromArray = arr => {
+      let m = new Map();
+      arr.forEach(param => {
+        m.set(encode(param[0]), param[1]);
+      });
+      return m;
+    };
+    let fromIterator = iter => {
+      let m = new Map();
+      iter.forEach(param => {
+        m.set(encode(param[0]), param[1]);
+      });
+      return m;
+    };
     let size = prim => prim.size;
     let clear = prim => {
       prim.clear();
@@ -1238,18 +1488,18 @@ function Make$3(A) {
       prim0.forEach(prim1);
     };
     let forEachWithKey = (t, f) => {
-      t.forEach((v, k) => f(v, Serializable.fromStringUnsafe(k)));
+      t.forEach((v, k) => f(v, decodeUnsafe(k)));
     };
-    let get = (t, k) => t.get(Serializable.toString(k));
-    let has = (t, k) => t.has(Serializable.toString(k));
+    let get = (t, k) => t.get(encode(k));
+    let has = (t, k) => t.has(encode(k));
     let set = (t, k, v) => {
-      t.set(Serializable.toString(k), v);
+      t.set(encode(k), v);
     };
-    let $$delete = (t, k) => t.delete(Serializable.toString(k));
-    let keys = t => t.keys().map(x => Serializable.fromStringUnsafe(x));
+    let $$delete = (t, k) => t.delete(encode(k));
+    let keys = t => t.keys().map(decodeUnsafe);
     let values = prim => prim.values();
     let entries = t => t.entries().map(param => [
-      Serializable.fromStringUnsafe(param[0]),
+      decodeUnsafe(param[0]),
       param[1]
     ]);
     let ignore = prim => {};
@@ -1274,65 +1524,25 @@ function Make$3(A) {
   });
 }
 
-let IntIntInt = (C => {
-  let Serializable = Stdlib__Serializable.MakeTuple3(Stdlib__JSONSerializable.Int)(Stdlib__JSONSerializable.Int)(C);
-  let make = prim => new Map();
-  let fromArray = arr => new Map(arr.map(param => [
-    Serializable.toString(param[0]),
-    param[1]
-  ]));
-  let fromIterator = iter => fromArray(iter.toArray());
-  let size = prim => prim.size;
-  let clear = prim => {
-    prim.clear();
-  };
-  let forEach = (prim0, prim1) => {
-    prim0.forEach(prim1);
-  };
-  let forEachWithKey = (t, f) => {
-    t.forEach((v, k) => f(v, Serializable.fromStringUnsafe(k)));
-  };
-  let get = (t, k) => t.get(Serializable.toString(k));
-  let has = (t, k) => t.has(Serializable.toString(k));
-  let set = (t, k, v) => {
-    t.set(Serializable.toString(k), v);
-  };
-  let $$delete = (t, k) => t.delete(Serializable.toString(k));
-  let keys = t => t.keys().map(x => Serializable.fromStringUnsafe(x));
-  let values = prim => prim.values();
-  let entries = t => t.entries().map(param => [
-    Serializable.fromStringUnsafe(param[0]),
-    param[1]
-  ]);
-  let ignore = prim => {};
-  return {
-    make: make,
-    fromArray: fromArray,
-    fromIterator: fromIterator,
-    size: size,
-    isEmpty: Stdlib_Map.isEmpty,
-    clear: clear,
-    forEach: forEach,
-    forEachWithKey: forEachWithKey,
-    get: get,
-    has: has,
-    set: set,
-    $$delete: $$delete,
-    keys: keys,
-    values: values,
-    entries: entries,
-    ignore: ignore
-  };
-})(Stdlib__JSONSerializable.Int);
-
 let FloatFloatFloat = (C => {
   let Serializable = Stdlib__Serializable.MakeTuple3(Stdlib__JSONSerializable.Float)(Stdlib__JSONSerializable.Float)(C);
+  let encode = Serializable.toString;
+  let decodeUnsafe = Serializable.fromStringUnsafe;
   let make = prim => new Map();
-  let fromArray = arr => new Map(arr.map(param => [
-    Serializable.toString(param[0]),
-    param[1]
-  ]));
-  let fromIterator = iter => fromArray(iter.toArray());
+  let fromArray = arr => {
+    let m = new Map();
+    arr.forEach(param => {
+      m.set(encode(param[0]), param[1]);
+    });
+    return m;
+  };
+  let fromIterator = iter => {
+    let m = new Map();
+    iter.forEach(param => {
+      m.set(encode(param[0]), param[1]);
+    });
+    return m;
+  };
   let size = prim => prim.size;
   let clear = prim => {
     prim.clear();
@@ -1341,18 +1551,18 @@ let FloatFloatFloat = (C => {
     prim0.forEach(prim1);
   };
   let forEachWithKey = (t, f) => {
-    t.forEach((v, k) => f(v, Serializable.fromStringUnsafe(k)));
+    t.forEach((v, k) => f(v, decodeUnsafe(k)));
   };
-  let get = (t, k) => t.get(Serializable.toString(k));
-  let has = (t, k) => t.has(Serializable.toString(k));
+  let get = (t, k) => t.get(encode(k));
+  let has = (t, k) => t.has(encode(k));
   let set = (t, k, v) => {
-    t.set(Serializable.toString(k), v);
+    t.set(encode(k), v);
   };
-  let $$delete = (t, k) => t.delete(Serializable.toString(k));
-  let keys = t => t.keys().map(x => Serializable.fromStringUnsafe(x));
+  let $$delete = (t, k) => t.delete(encode(k));
+  let keys = t => t.keys().map(decodeUnsafe);
   let values = prim => prim.values();
   let entries = t => t.entries().map(param => [
-    Serializable.fromStringUnsafe(param[0]),
+    decodeUnsafe(param[0]),
     param[1]
   ]);
   let ignore = prim => {};
@@ -1377,8 +1587,8 @@ let FloatFloatFloat = (C => {
 })(Stdlib__JSONSerializable.Float);
 
 let Tuple3 = {
-  Make: Make$3,
   IntIntInt: IntIntInt,
+  Make: Make$3,
   FloatFloatFloat: FloatFloatFloat
 };
 
@@ -1393,14 +1603,15 @@ let Key = {
   Tuple3: Tuple3
 };
 
-let Serializable$7;
+let Serializable$4;
 
 let JSONSerializable;
 
 export {
-  Serializable$7 as Serializable,
+  Serializable$4 as Serializable,
   JSONSerializable,
   MakeWithPrimitive,
+  MakeWithCodec,
   Make,
   Key,
 }

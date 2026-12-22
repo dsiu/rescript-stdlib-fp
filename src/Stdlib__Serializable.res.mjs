@@ -16,6 +16,13 @@ function parseJson(str) {
   }
 }
 
+function parseIntStrict(s) {
+  let n = Stdlib_Int.fromString(s, undefined);
+  if (n !== undefined && n.toString() === s) {
+    return n;
+  }
+}
+
 function MakeArray(A) {
   let toString = arr => JSON.stringify(arr.map(A.jsonEncode));
   let fromString = str => Stdlib_Option.flatMap(Stdlib_Option.flatMap(parseJson(str), Stdlib_JSON.Decode.array), arr => {
@@ -96,68 +103,185 @@ function MakeTuple3(A) {
   });
 }
 
-function toString(s) {
-  return s;
+function encode(param) {
+  return (BigInt(param[0]) << 32n) | BigInt(param[1]) & 4294967295n;
 }
 
-function fromString(s) {
-  return Primitive_option.some(s);
+function decodeUnsafe(k) {
+  return [
+    Number((k >> 32n)) | 0,
+    Number(k & 4294967295n) | 0
+  ];
 }
 
-function fromStringUnsafe(s) {
-  return s;
+let CodecIntInt = {
+  encode: encode,
+  decodeUnsafe: decodeUnsafe
+};
+
+function toString(param) {
+  return param[0].toString() + `:` + param[1];
 }
 
-let $$String = {
+function fromString(str) {
+  let idx = str.indexOf(":");
+  if (idx < 0) {
+    return;
+  } else {
+    return Stdlib_Option.map(parseIntStrict(str.slice(0, idx)), a => [
+      a,
+      str.slice(idx + 1 | 0)
+    ]);
+  }
+}
+
+function fromStringUnsafe(str) {
+  let idx = str.indexOf(":");
+  return [
+    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(0, idx), undefined), undefined),
+    str.slice(idx + 1 | 0)
+  ];
+}
+
+let Tuple2IntString = {
   toString: toString,
   fromString: fromString,
   fromStringUnsafe: fromStringUnsafe
 };
 
-function toString$1(n) {
-  return n.toString();
+function toString$1(param) {
+  return param[0] + `:` + param[1].toString();
 }
 
-function fromString$1(s) {
-  return Stdlib_Int.fromString(s, undefined);
+function fromString$1(str) {
+  let idx = str.lastIndexOf(":");
+  if (idx < 0) {
+    return;
+  } else {
+    return Stdlib_Option.map(parseIntStrict(str.slice(idx + 1 | 0)), b => [
+      str.slice(0, idx),
+      b
+    ]);
+  }
 }
 
-function fromStringUnsafe$1(s) {
-  return Stdlib_Option.getExn(Stdlib_Int.fromString(s, undefined), undefined);
+function fromStringUnsafe$1(str) {
+  let idx = str.lastIndexOf(":");
+  return [
+    str.slice(0, idx),
+    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(idx + 1 | 0), undefined), undefined)
+  ];
 }
 
-let Int = {
+let Tuple2StringInt = {
   toString: toString$1,
   fromString: fromString$1,
   fromStringUnsafe: fromStringUnsafe$1
 };
 
-function toString$2(n) {
+function toString$2(param) {
+  return param[0].toString() + `,` + param[1].toString() + `,` + param[2].toString();
+}
+
+function fromString$2(str) {
+  let i1 = str.indexOf(",");
+  if (i1 < 0) {
+    return;
+  }
+  let i2 = str.indexOf(",", i1 + 1 | 0);
+  if (i2 < 0) {
+    return;
+  }
+  let match = parseIntStrict(str.slice(0, i1));
+  let match$1 = parseIntStrict(str.slice(i1 + 1 | 0, i2));
+  let match$2 = parseIntStrict(str.slice(i2 + 1 | 0));
+  if (match !== undefined && match$1 !== undefined && match$2 !== undefined) {
+    return [
+      match,
+      match$1,
+      match$2
+    ];
+  }
+}
+
+function fromStringUnsafe$2(str) {
+  let i1 = str.indexOf(",");
+  let i2 = str.indexOf(",", i1 + 1 | 0);
+  return [
+    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(0, i1), undefined), undefined),
+    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(i1 + 1 | 0, i2), undefined), undefined),
+    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(i2 + 1 | 0), undefined), undefined)
+  ];
+}
+
+let Tuple3IntIntInt = {
+  toString: toString$2,
+  fromString: fromString$2,
+  fromStringUnsafe: fromStringUnsafe$2
+};
+
+function toString$3(s) {
+  return s;
+}
+
+function fromString$3(s) {
+  return Primitive_option.some(s);
+}
+
+function fromStringUnsafe$3(s) {
+  return s;
+}
+
+let $$String = {
+  toString: toString$3,
+  fromString: fromString$3,
+  fromStringUnsafe: fromStringUnsafe$3
+};
+
+function toString$4(n) {
   return n.toString();
 }
 
-function fromStringUnsafe$2(s) {
+function fromString$4(s) {
+  return Stdlib_Int.fromString(s, undefined);
+}
+
+function fromStringUnsafe$4(s) {
+  return Stdlib_Option.getExn(Stdlib_Int.fromString(s, undefined), undefined);
+}
+
+let Int = {
+  toString: toString$4,
+  fromString: fromString$4,
+  fromStringUnsafe: fromStringUnsafe$4
+};
+
+function toString$5(n) {
+  return n.toString();
+}
+
+function fromStringUnsafe$5(s) {
   return Stdlib_Option.getExn(Stdlib_Float.fromString(s), undefined);
 }
 
 let Float = {
-  toString: toString$2,
+  toString: toString$5,
   fromString: Stdlib_Float.fromString,
-  fromStringUnsafe: fromStringUnsafe$2
+  fromStringUnsafe: fromStringUnsafe$5
 };
 
-function toString$3(n) {
+function toString$6(n) {
   return n.toString();
 }
 
-function fromStringUnsafe$3(prim) {
+function fromStringUnsafe$6(prim) {
   return BigInt(prim);
 }
 
 let $$BigInt$1 = {
-  toString: toString$3,
+  toString: toString$6,
   fromString: Stdlib_BigInt.fromString,
-  fromStringUnsafe: fromStringUnsafe$3
+  fromStringUnsafe: fromStringUnsafe$6
 };
 
 let JSONSerializable;
@@ -165,9 +289,14 @@ let JSONSerializable;
 export {
   JSONSerializable,
   parseJson,
+  parseIntStrict,
   MakeArray,
   MakeTuple2,
   MakeTuple3,
+  CodecIntInt,
+  Tuple2IntString,
+  Tuple2StringInt,
+  Tuple3IntIntInt,
   $$String,
   Int,
   Float,
