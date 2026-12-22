@@ -729,3 +729,36 @@ describe("compare", () => {
     )->toEqual(Ordering.equal)
   )
 })
+
+describe("combinationIf2", () => {
+  test("returns empty list when either input is empty", () =>
+    expect((
+      combinationIf2(list{}, list{1, 2}, (a, b) => Some((a, b))),
+      combinationIf2(list{1, 2}, list{}, (a, b) => Some((a, b))),
+    ))->toEqual((list{}, list{}))
+  )
+  test("keeps only Some results in Cartesian order", () =>
+    expect(
+      combinationIf2(list{1, 2, 3}, list{10, 20}, (a, b) =>
+        Int.isEven(a) ? None : Some(a + b)
+      ),
+    )->toEqual(list{11, 21, 13, 23})
+  )
+})
+
+describe("combination2", () => {
+  test("returns empty list when either input is empty", () =>
+    expect((
+      combination2(list{}, list{"a", "b"}, (a, b) => (a, b)),
+      combination2(list{1, 2}, list{}, (a, b) => (a, b)),
+    ))->toEqual((list{}, list{}))
+  )
+  test("combines all pairs in Cartesian order", () =>
+    expect(combination2(list{1, 2}, list{"a", "b"}, (a, b) => (a, b)))->toEqual(list{
+      (1, "a"),
+      (1, "b"),
+      (2, "a"),
+      (2, "b"),
+    })
+  )
+})

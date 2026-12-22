@@ -328,4 +328,18 @@ Jest.describe("fold", () => {
   });
 });
 
+Jest.describe("unlines", () => {
+  Jest.test("returns empty string for empty array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.unlines([])), ""));
+  Jest.test("appends newline to a single line", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.unlines(["hello"])), "hello\n"));
+  Jest.test("joins multiple lines with trailing newlines", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.unlines([
+    "hello",
+    "world"
+  ])), "hello\nworld\n"));
+  Jest.test("preserves empty lines", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.unlines([
+    "a",
+    "",
+    "b"
+  ])), "a\n\nb\n"));
+});
+
 /*  Not a pure module */

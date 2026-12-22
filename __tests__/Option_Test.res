@@ -8,11 +8,6 @@ describe("unwrapUnsafe", () => {
     expect(Option.unwrapUnsafe(Some(1)))->toEqual(1)
   )
   test("raises for a None", () => toThrow(expect(() => ignore(Option.unwrapUnsafe(None)))))
-
-  // FIXME
-  // (
-  // Invalid_argument("Option.unwrapUnsafe called with None"),
-  //)
 })
 describe("and_", () => {
   test("returns second argument", () => expect(Option.and_(Some(1), Some(15)))->toEqual(Some(15)))

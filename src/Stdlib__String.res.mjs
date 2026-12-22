@@ -56,6 +56,8 @@ let first = Stdlib__String_Ext.first;
 
 let last = Stdlib__String_Ext.last;
 
+let unlines = Stdlib__String_Ext.unlines;
+
 export {
   charCodeAt,
   indexOfOpt,
@@ -83,5 +85,6 @@ export {
   words,
   first,
   last,
+  unlines,
 }
 /* TableclothString Not a pure module */
