@@ -34,6 +34,10 @@ Jest.test("compose", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Functi
 
 Jest.test("composeRight", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeRight(increment, double, 1)), 3));
 
+Jest.test("composeRight heterogeneous types", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeRight(n => n.toString(), prim => prim.length, "hello")), "5"));
+
+Jest.test("composeRight heterogeneous partial application", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeRight(Stdlib__Int.isEven, prim => prim.length, "abcd")), true));
+
 Jest.test("tap", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.tap(Stdlib__Function.tap([
   1,
   3,

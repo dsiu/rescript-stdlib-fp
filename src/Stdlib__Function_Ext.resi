@@ -85,12 +85,12 @@ let compose: ('a => 'b, 'b => 'c, 'a) => 'c
 /**
   `composeRight(f, g, x)` composes `f` and `g` right-to-left, computing `f(g(x))`.
 
-  @param {'a => 'a} f - The outer function to apply second.
-  @param {'a => 'a} g - The inner function to apply first.
+  @param {'b => 'c} f - The outer function to apply second.
+  @param {'a => 'b} g - The inner function to apply first.
   @param {'a} x - The input value.
-  @return {'a} - The result of `f(g(x))`.
+  @return {'c} - The result of `f(g(x))`.
 */
-let composeRight: ('a => 'a, 'a => 'a, 'a) => 'a
+let composeRight: ('b => 'c, 'a => 'b, 'a) => 'c
 
 /**
   `compose3(f, g, h, x)` composes three functions left-to-right, computing `h(g(f(x)))`.
