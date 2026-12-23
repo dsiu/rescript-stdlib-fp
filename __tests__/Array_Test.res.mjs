@@ -704,6 +704,33 @@ Jest.describe("sliding", () => {
     4,
     5
   ], 7)), []));
+  Jest.test("size <= 0 or step <= 0 returns empty array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.sliding(undefined, [
+      1,
+      2,
+      3
+    ], 0),
+    Stdlib__Array.sliding(undefined, [
+      1,
+      2,
+      3
+    ], -1),
+    Stdlib__Array.sliding(0, [
+      1,
+      2,
+      3
+    ], 2),
+    Stdlib__Array.sliding(-2, [
+      1,
+      2,
+      3
+    ], 2)
+  ]), [
+    [],
+    [],
+    [],
+    []
+  ]));
 });
 
 Jest.describe("joinWith", () => {
@@ -1028,6 +1055,21 @@ Jest.describe("chunksOf", () => {
     ]
   ]));
   Jest.test("Split an empty array into equally sized chunks", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.chunksOf([], 2)), []));
+  Jest.test("size <= 0 returns empty array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.chunksOf([
+      1,
+      2,
+      3
+    ], 0),
+    Stdlib__Array.chunksOf([
+      1,
+      2,
+      3
+    ], -2)
+  ]), [
+    [],
+    []
+  ]));
 });
 
 Jest.describe("slice", () => {

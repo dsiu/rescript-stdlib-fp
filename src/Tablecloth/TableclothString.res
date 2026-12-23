@@ -124,12 +124,11 @@ let reverse = s => {
 }
 
 let toArray = (t: string): array<char> =>
-  Js.Array.map(
-    characterString => Belt.Option.getExn(TableclothChar.fromString(characterString)),
-    Js.Array.from(Js.String.castToArrayLike(t)),
+  Array.fromInitializer(~length=String.length(t), i =>
+    t->String.charCodeAt(i)->Option.getUnsafe->Char.unsafe_chr
   )
 
-let toList = (s: string): list<char> => Belt.List.fromArray(toArray(s))
+let toList = (s: string): list<char> => List.fromArray(toArray(s))
 
 //let slice = (~to_=?, t: string, ~from): string =>
 //  Js.String.slice(~from, ~to_=Belt.Option.getWithDefault(to_, String.length(t)), t)
@@ -137,7 +136,7 @@ let toList = (s: string): list<char> => Belt.List.fromArray(toArray(s))
 let insertAt = (t, ~index, ~value) =>
   String.slice(~start=0, ~end=index, t) ++ (value ++ String.sliceToEnd(~start=index, t))
 
-let forEach = (t, f) => Js.Array.forEach(a => f(a), toArray(t))
+let forEach = (t, f) => Array.forEach(toArray(t), f)
 
 //let forEach = (t, ~f) => {
 //  t->toArray->Array.forEach(a => f(a))

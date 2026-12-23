@@ -1264,6 +1264,77 @@ Jest.describe("sliding", () => {
       }
     }
   }, 7)), /* [] */0));
+  Jest.test("size <= 0 or step <= 0 returns empty list", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__List.sliding(undefined, {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }, 0),
+    Stdlib__List.sliding(undefined, {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }, -1),
+    Stdlib__List.sliding(0, {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }, 2),
+    Stdlib__List.sliding(-2, {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }, 2)
+  ]), [
+    /* [] */0,
+    /* [] */0,
+    /* [] */0,
+    /* [] */0
+  ]));
+  Jest.test("handles 20,000 elements without stack overflow", () => {
+    let windows = Stdlib__List.sliding(undefined, Stdlib__List.range(undefined, 20000), 2);
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__List.length(windows),
+      Stdlib__List.head(windows),
+      Stdlib__List.last(windows)
+    ]), [
+      19999,
+      {
+        hd: 0,
+        tl: {
+          hd: 1,
+          tl: /* [] */0
+        }
+      },
+      {
+        hd: 19998,
+        tl: {
+          hd: 19999,
+          tl: /* [] */0
+        }
+      }
+    ]);
+  });
 });
 
 Jest.describe("groupWhile", () => {
@@ -3061,6 +3132,31 @@ Jest.describe("chunksOf", () => {
       tl: /* [] */0
     }
   }));
+  Jest.test("size <= 0 returns empty list", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__List.chunksOf({
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }, 0),
+    Stdlib__List.chunksOf({
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }, -2)
+  ]), [
+    /* [] */0,
+    /* [] */0
+  ]));
 });
 
 Jest.describe("initialize", () => {
@@ -3506,6 +3602,239 @@ Jest.describe("combination2", () => {
       }
     }
   }));
+});
+
+Jest.describe("transpose", () => {
+  Jest.test("empty and all-empty inputs return empty list", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__List.transpose(/* [] */0),
+    Stdlib__List.transpose({
+      hd: /* [] */0,
+      tl: {
+        hd: /* [] */0,
+        tl: /* [] */0
+      }
+    })
+  ]), [
+    /* [] */0,
+    /* [] */0
+  ]));
+  Jest.test("transposes rectangular matrix", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.transpose({
+    hd: {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    },
+    tl: {
+      hd: {
+        hd: 4,
+        tl: {
+          hd: 5,
+          tl: {
+            hd: 6,
+            tl: /* [] */0
+          }
+        }
+      },
+      tl: /* [] */0
+    }
+  })), {
+    hd: {
+      hd: 1,
+      tl: {
+        hd: 4,
+        tl: /* [] */0
+      }
+    },
+    tl: {
+      hd: {
+        hd: 2,
+        tl: {
+          hd: 5,
+          tl: /* [] */0
+        }
+      },
+      tl: {
+        hd: {
+          hd: 3,
+          tl: {
+            hd: 6,
+            tl: /* [] */0
+          }
+        },
+        tl: /* [] */0
+      }
+    }
+  }));
+  Jest.test("handles jagged lists and embedded empty rows", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__List.transpose({
+      hd: {
+        hd: 1,
+        tl: {
+          hd: 2,
+          tl: /* [] */0
+        }
+      },
+      tl: {
+        hd: {
+          hd: 3,
+          tl: /* [] */0
+        },
+        tl: {
+          hd: {
+            hd: 4,
+            tl: {
+              hd: 5,
+              tl: {
+                hd: 6,
+                tl: /* [] */0
+              }
+            }
+          },
+          tl: /* [] */0
+        }
+      }
+    }),
+    Stdlib__List.transpose({
+      hd: {
+        hd: 1,
+        tl: /* [] */0
+      },
+      tl: {
+        hd: /* [] */0,
+        tl: {
+          hd: {
+            hd: 2,
+            tl: {
+              hd: 3,
+              tl: /* [] */0
+            }
+          },
+          tl: /* [] */0
+        }
+      }
+    })
+  ]), [
+    {
+      hd: {
+        hd: 1,
+        tl: {
+          hd: 3,
+          tl: {
+            hd: 4,
+            tl: /* [] */0
+          }
+        }
+      },
+      tl: {
+        hd: {
+          hd: 2,
+          tl: {
+            hd: 5,
+            tl: /* [] */0
+          }
+        },
+        tl: {
+          hd: {
+            hd: 6,
+            tl: /* [] */0
+          },
+          tl: /* [] */0
+        }
+      }
+    },
+    {
+      hd: {
+        hd: 1,
+        tl: {
+          hd: 2,
+          tl: /* [] */0
+        }
+      },
+      tl: {
+        hd: {
+          hd: 3,
+          tl: /* [] */0
+        },
+        tl: /* [] */0
+      }
+    }
+  ]));
+  Jest.test("handles 20,000 columns without stack overflow", () => {
+    let transposed = Stdlib__List.transpose({
+      hd: Stdlib__List.range(undefined, 20000),
+      tl: {
+        hd: Stdlib__List.range(undefined, 20000),
+        tl: /* [] */0
+      }
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__List.length(transposed),
+      Stdlib__List.head(transposed),
+      Stdlib__List.last(transposed)
+    ]), [
+      20000,
+      {
+        hd: 0,
+        tl: {
+          hd: 0,
+          tl: /* [] */0
+        }
+      },
+      {
+        hd: 19999,
+        tl: {
+          hd: 19999,
+          tl: /* [] */0
+        }
+      }
+    ]);
+  });
+});
+
+Jest.describe("unfold", () => {
+  Jest.test("returns empty list when predicate holds immediately", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(x => x >= 0, x => [
+    x,
+    x + 1 | 0
+  ], 0)), /* [] */0));
+  Jest.test("generates elements in order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(x => x > 5, x => [
+    x,
+    x + 1 | 0
+  ], 1)), {
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: {
+        hd: 3,
+        tl: {
+          hd: 4,
+          tl: {
+            hd: 5,
+            tl: /* [] */0
+          }
+        }
+      }
+    }
+  }));
+  Jest.test("handles 25,000 elements without stack overflow", () => {
+    let result = Stdlib__List.unfold(x => x >= 25000, x => [
+      x,
+      x + 1 | 0
+    ], 0);
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__List.length(result),
+      Stdlib__List.head(result),
+      Stdlib__List.last(result)
+    ]), [
+      25000,
+      0,
+      24999
+    ]);
+  });
 });
 
 /*  Not a pure module */

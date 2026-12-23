@@ -24,30 +24,63 @@ function foldRight0(xs, f) {
   return Stdlib_List.reduceReverse(rest, init, f);
 }
 
-function transpose(_a) {
+function transpose(a) {
+  let extractColumn = (_rows, _hds, _tls) => {
+    while (true) {
+      let tls = _tls;
+      let hds = _hds;
+      let rows = _rows;
+      if (rows === 0) {
+        return [
+          Stdlib_List.reverse(hds),
+          Stdlib_List.reverse(tls)
+        ];
+      }
+      let match = rows.hd;
+      if (match !== 0) {
+        let xs = match.tl;
+        let x = match.hd;
+        if (xs !== 0) {
+          _tls = {
+            hd: xs,
+            tl: tls
+          };
+          _hds = {
+            hd: x,
+            tl: hds
+          };
+          _rows = rows.tl;
+          continue;
+        }
+        _hds = {
+          hd: x,
+          tl: hds
+        };
+        _rows = rows.tl;
+        continue;
+      }
+      _rows = rows.tl;
+      continue;
+    };
+  };
+  let _rows = a;
+  let _acc = /* [] */0;
   while (true) {
-    let a = _a;
-    if (a === 0) {
-      return /* [] */0;
+    let acc = _acc;
+    let rows = _rows;
+    if (rows === 0) {
+      return Stdlib_List.reverse(acc);
     }
-    let match = a.hd;
-    if (match !== 0) {
-      let match$1 = Stdlib_List.unzip(Stdlib_List.map(a.tl, y => [
-        Stdlib_List.headExn(y),
-        Stdlib_List.tailExn(y)
-      ]));
-      return {
-        hd: {
-          hd: match.hd,
-          tl: match$1[0]
-        },
-        tl: transpose({
-          hd: match.tl,
-          tl: match$1[1]
-        })
-      };
+    let match = extractColumn(rows, /* [] */0, /* [] */0);
+    let col = match[0];
+    if (col === 0) {
+      return Stdlib_List.reverse(acc);
     }
-    _a = a.tl;
+    _acc = {
+      hd: col,
+      tl: acc
+    };
+    _rows = match[1];
     continue;
   };
 }
@@ -71,13 +104,21 @@ function combination2(a, b, f) {
 }
 
 function unfold(p, g, b) {
-  if (p(b)) {
-    return /* [] */0;
-  }
-  let match = g(b);
-  return {
-    hd: match[0],
-    tl: unfold(p, g, match[1])
+  let _acc = /* [] */0;
+  let _seed = b;
+  while (true) {
+    let seed = _seed;
+    let acc = _acc;
+    if (p(seed)) {
+      return Stdlib_List.reverse(acc);
+    }
+    let match = g(seed);
+    _seed = match[1];
+    _acc = {
+      hd: match[0],
+      tl: acc
+    };
+    continue;
   };
 }
 

@@ -179,29 +179,33 @@ function isEmpty(t) {
 
 function sliding(stepOpt, t, size) {
   let step = stepOpt !== undefined ? stepOpt : 1;
-  let loop = t => {
-    if (t === /* [] */0) {
-      return /* [] */0;
+  if (size <= 0 || step <= 0) {
+    return /* [] */0;
+  }
+  let _acc = /* [] */0;
+  let _remaining = t;
+  while (true) {
+    let remaining = _remaining;
+    let acc = _acc;
+    if (remaining === 0) {
+      return Stdlib_List.reverse(acc);
     }
-    let sample = Belt_List.take(t, size);
-    let rest = Belt_List.drop(t, step);
-    if (sample !== undefined) {
-      if (rest !== undefined) {
-        return {
-          hd: sample,
-          tl: loop(rest)
-        };
-      } else {
-        return {
-          hd: sample,
-          tl: /* [] */0
-        };
-      }
-    } else {
-      return /* [] */0;
+    let window = Stdlib_List.take(remaining, size);
+    if (window === undefined) {
+      return Stdlib_List.reverse(acc);
     }
+    let nextAcc = {
+      hd: window,
+      tl: acc
+    };
+    let rest = Stdlib_List.drop(remaining, step);
+    if (rest === undefined) {
+      return Stdlib_List.reverse(nextAcc);
+    }
+    _remaining = rest;
+    _acc = nextAcc;
+    continue;
   };
-  return loop(t);
 }
 
 function chunksOf(t, size) {

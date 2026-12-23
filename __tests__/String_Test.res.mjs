@@ -155,6 +155,14 @@ Jest.test("toArray", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String
   /* 'd' */100
 ]));
 
+Jest.test("toArray handles non-Latin-1 Unicode and emoji without throwing", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__String.fromArray(Stdlib__String.toArray("a€中")),
+  Stdlib__String.fromArray(Stdlib__String.toArray("a🚀b"))
+]), [
+  "a€中",
+  "a🚀b"
+]));
+
 Jest.test("toList", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.toList("Standard")), {
   hd: /* 'S' */83,
   tl: {
@@ -180,6 +188,14 @@ Jest.test("toList", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.
     }
   }
 }));
+
+Jest.test("toList handles non-Latin-1 Unicode and emoji without throwing", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__String.fromList(Stdlib__String.toList("a€中")),
+  Stdlib__String.fromList(Stdlib__String.toList("a🚀b"))
+]), [
+  "a€中",
+  "a🚀b"
+]));
 
 Jest.describe("capitalize", () => {
   Jest.test("should convert the first character to uppercase", () => {
@@ -310,6 +326,20 @@ Jest.describe("forEach", () => {
       /* 'H' */72
     ]);
   });
+  Jest.test("should handle non-Latin-1 Unicode and emoji without throwing", () => {
+    let codes = {
+      contents: []
+    };
+    Stdlib__String.forEach("a€🚀", ch => {
+      codes.contents = codes.contents.concat([Stdlib__Char.toCode(ch)]);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect(codes.contents), [
+      97,
+      8364,
+      55357,
+      56960
+    ]);
+  });
 });
 
 Jest.describe("fold", () => {
@@ -325,6 +355,10 @@ Jest.describe("fold", () => {
     let largeString = Stdlib__String.initialize(10000, extra => Stdlib__Function.constant(/* 'a' */97, extra));
     let result = Stdlib__String.fold(largeString, 0, (acc, ch) => acc + Stdlib__Char.toCode(ch) | 0);
     return Jest.Expect.toEqual(Jest.Expect.expect(result), 970000);
+  });
+  Jest.test("should handle non-Latin-1 Unicode and emoji without throwing", () => {
+    let result = Stdlib__String.fold("a€🚀", 0, (acc, ch) => acc + Stdlib__Char.toCode(ch) | 0);
+    return Jest.Expect.toEqual(Jest.Expect.expect(result), 120778);
   });
 });
 

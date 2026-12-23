@@ -134,7 +134,7 @@ function zip(a, b) {
 function sliding(stepOpt, a, size) {
   let step = stepOpt !== undefined ? stepOpt : 1;
   let n = a.length;
-  if (size > n) {
+  if (size <= 0 || step <= 0 || size > n) {
     return [];
   } else {
     return Stdlib_Array.fromInitializer(1 + Primitive_int.div(n - size | 0, step) | 0, i => Stdlib_Array.fromInitializer(size, j => Stdlib_Option.getExn(a[(i * step | 0) + j | 0], undefined)));

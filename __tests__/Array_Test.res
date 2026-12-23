@@ -275,6 +275,14 @@ describe("sliding", () => {
     expect(sliding([1, 2, 3, 4, 5], ~size=2, ~step=3))->toEqual([[1, 2], [4, 5]])
   )
   test("step 7", () => expect(sliding([1, 2, 3, 4, 5], ~size=7))->toEqual([]))
+  test("size <= 0 or step <= 0 returns empty array", () =>
+    expect((
+      sliding([1, 2, 3], ~size=0),
+      sliding([1, 2, 3], ~size=-1),
+      sliding([1, 2, 3], ~size=2, ~step=0),
+      sliding([1, 2, 3], ~size=2, ~step=-2),
+    ))->toEqual(([], [], [], []))
+  )
 })
 
 describe("joinWith", () => {
@@ -459,6 +467,9 @@ describe("chunksOf", () => {
   )
   test("Split an empty array into equally sized chunks", () =>
     expect(chunksOf(~size=2, []))->toEqual([])
+  )
+  test("size <= 0 returns empty array", () =>
+    expect((chunksOf(~size=0, [1, 2, 3]), chunksOf(~size=-2, [1, 2, 3])))->toEqual(([], []))
   )
 })
 
