@@ -204,8 +204,6 @@ let join = TableclothList.join;
 
 let groupBy = TableclothList.groupBy;
 
-let L = Stdlib__List_Ext.L;
-
 let listToOption = Stdlib__List_Ext.listToOption;
 
 let foldLeft0 = Stdlib__List_Ext.foldLeft0;
@@ -323,7 +321,6 @@ export {
   groupWhile,
   join,
   groupBy,
-  L,
   listToOption,
   foldLeft0,
   foldRight0,

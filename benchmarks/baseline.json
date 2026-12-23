@@ -1,273 +1,273 @@
 {
   "schemaVersion": 2,
-  "timestamp": "2026-12-22T06:52:15.845Z",
+  "timestamp": "2026-12-23T05:56:18.935Z",
   "nodeVersion": "v26.13.1",
   "warmup": 5,
   "runs": 11,
   "memRuns": 3,
   "git": {
-    "branch": "rescript-v12",
-    "commit": "e0aac10"
+    "branch": "chore/cleanup-tests-and-baseline",
+    "commit": "dd5f9a9"
   },
   "results": {
     "Array.scanl (1k)": {
-      "minMs": 0.287,
-      "medianMs": 0.29,
-      "maxMs": 0.463,
-      "allocMB": 7.87,
+      "minMs": 0.004,
+      "medianMs": 0.008,
+      "maxMs": 0.038,
+      "allocMB": 0.01,
       "checksum": 499500
     },
     "Array.span (10k)": {
-      "minMs": 24.21,
-      "medianMs": 25.051,
-      "maxMs": 25.917,
-      "allocMB": 41.86,
+      "minMs": 0.007,
+      "medianMs": 0.01,
+      "maxMs": 0.099,
+      "allocMB": 0.08,
       "checksum": 500005000
     },
     "Array.uniq (2k, 200 unique)": {
       "minMs": 0.179,
-      "medianMs": 0.195,
-      "maxMs": 0.274,
+      "medianMs": 0.184,
+      "maxMs": 0.273,
       "allocMB": 0,
       "checksum": 200
     },
     "Array.transpose (100x100)": {
-      "minMs": 0.547,
-      "medianMs": 0.769,
-      "maxMs": 0.836,
-      "allocMB": 5.62,
-      "retainedMB": 0.17,
+      "minMs": 0.035,
+      "medianMs": 0.078,
+      "maxMs": 0.144,
+      "allocMB": 0.09,
+      "retainedMB": 0.08,
       "checksum": 1000099
     },
     "Array.zipWith (10k)": {
-      "minMs": 0.011,
-      "medianMs": 0.013,
-      "maxMs": 0.188,
+      "minMs": 0.013,
+      "medianMs": 0.014,
+      "maxMs": 0.177,
       "allocMB": 0.08,
       "checksum": 19998
     },
     "Array.combination2 (50x50)": {
-      "minMs": 1.137,
-      "medianMs": 1.189,
-      "maxMs": 1.237,
-      "allocMB": 24.75,
+      "minMs": 0.008,
+      "medianMs": 0.01,
+      "maxMs": 0.141,
+      "allocMB": 0.07,
       "checksum": 2500
     },
     "Array.chunksOf (10k, size 7)": {
-      "minMs": 0.086,
-      "medianMs": 0.128,
-      "maxMs": 0.236,
+      "minMs": 0.064,
+      "medianMs": 0.135,
+      "maxMs": 0.217,
       "allocMB": 0.28,
       "checksum": 1428
     },
     "List.fromArray + toArray (5k)": {
       "minMs": 0.029,
-      "medianMs": 0.045,
-      "maxMs": 0.168,
+      "medianMs": 0.04,
+      "maxMs": 0.195,
       "allocMB": 0.29,
       "retainedMB": 0.19,
       "checksum": 5000
     },
     "List.takeWhile + dropWhile (5k)": {
-      "minMs": 0.028,
-      "medianMs": 0.032,
-      "maxMs": 0.164,
+      "minMs": 0.034,
+      "medianMs": 0.037,
+      "maxMs": 0.198,
       "allocMB": 0.19,
       "checksum": 5000
     },
     "List.transpose (50x50)": {
-      "minMs": 0.038,
-      "medianMs": 0.044,
-      "maxMs": 0.123,
+      "minMs": 0.041,
+      "medianMs": 0.058,
+      "maxMs": 0.107,
       "allocMB": 0.44,
       "checksum": 50
     },
     "String.words + reverse (2k words)": {
-      "minMs": 0.135,
-      "medianMs": 0.146,
-      "maxMs": 0.168,
+      "minMs": 0.141,
+      "medianMs": 0.147,
+      "maxMs": 0.152,
       "allocMB": 0.36,
       "checksum": 14389
     },
     "Math.gcd + lcm Int (50k)": {
-      "minMs": 0.237,
-      "medianMs": 0.933,
-      "maxMs": 2.021,
+      "minMs": 0.233,
+      "medianMs": 0.877,
+      "maxMs": 1.99,
       "allocMB": 0,
       "checksum": 7548982956
     },
     "Math.BigInt.gcd + lcm (20k)": {
       "minMs": 0.379,
-      "medianMs": 0.391,
-      "maxMs": 0.673,
+      "medianMs": 0.389,
+      "maxMs": 0.686,
       "allocMB": 3.82,
       "checksum": 200059993
     },
     "Function.compose + applyWhen (50k)": {
-      "minMs": 0.072,
-      "medianMs": 0.085,
-      "maxMs": 0.255,
+      "minMs": 0.071,
+      "medianMs": 0.087,
+      "maxMs": 0.231,
       "allocMB": 0,
       "checksum": 1874975000
     },
     "Option.all (10k)": {
       "minMs": 0.019,
-      "medianMs": 0.022,
-      "maxMs": 0.242,
+      "medianMs": 0.023,
+      "maxMs": 0.212,
       "allocMB": 0.23,
       "checksum": 10000
     },
     "Result.all (10k)": {
-      "minMs": 0.024,
-      "medianMs": 0.026,
-      "maxMs": 0.233,
+      "minMs": 0.026,
+      "medianMs": 0.028,
+      "maxMs": 0.216,
       "allocMB": 0.23,
       "checksum": 10000
     },
     "Serializable.MakeTuple2(Int,String) (20k)": {
-      "minMs": 2.161,
-      "medianMs": 2.265,
-      "maxMs": 3.1,
+      "minMs": 2.232,
+      "medianMs": 2.347,
+      "maxMs": 3.193,
       "allocMB": 5.04,
       "checksum": -299772200
     },
     "Serializable.MakeArray(Int) (10k)": {
-      "minMs": 1.644,
-      "medianMs": 1.999,
-      "maxMs": 2.383,
+      "minMs": 1.666,
+      "medianMs": 2.006,
+      "maxMs": 2.589,
       "allocMB": 3.13,
       "checksum": 535000
     },
     "Map.Key.Int set+get (50k)": {
-      "minMs": 1.999,
-      "medianMs": 2.424,
-      "maxMs": 3.182,
+      "minMs": 2.026,
+      "medianMs": 2.389,
+      "maxMs": 3.169,
       "allocMB": 3.5,
       "retainedMB": 1.75,
       "checksum": 1249975000
     },
     "Map.Key.Tuple2.IntInt set (50k)": {
-      "minMs": 3.291,
-      "medianMs": 3.463,
-      "maxMs": 4.278,
+      "minMs": 2.999,
+      "medianMs": 3.434,
+      "maxMs": 4.306,
       "allocMB": 8.46,
       "retainedMB": 2.9,
       "checksum": 50000
     },
     "Map.Key.Tuple2.IntInt get (50k)": {
-      "minMs": 2.345,
-      "medianMs": 2.514,
-      "maxMs": 3.678,
+      "minMs": 2.08,
+      "medianMs": 2.458,
+      "maxMs": 4.122,
       "allocMB": 4.95,
       "checksum": 1249975000
     },
     "Map.Key.Tuple2.IntInt forEachWithKey (50k)": {
-      "minMs": 1.241,
-      "medianMs": 2.334,
-      "maxMs": 2.677,
-      "allocMB": 6.44,
+      "minMs": 1.21,
+      "medianMs": 2.349,
+      "maxMs": 2.64,
+      "allocMB": 6.41,
       "checksum": 1249925000
     },
     "Map.Key.Tuple2.IntInt fromIterator (50k)": {
-      "minMs": 4.269,
-      "medianMs": 4.396,
-      "maxMs": 4.591,
+      "minMs": 4.021,
+      "medianMs": 4.247,
+      "maxMs": 4.607,
       "allocMB": 10.48,
       "checksum": 50000
     },
     "Map.Key.Tuple2.IntString set+get (50k)": {
-      "minMs": 9.562,
-      "medianMs": 10.145,
-      "maxMs": 11.894,
+      "minMs": 8.337,
+      "medianMs": 9.066,
+      "maxMs": 9.893,
       "allocMB": 14.9,
       "retainedMB": 1.75,
       "checksum": 1249975000
     },
     "Map.Key.Tuple2.IntString forEachWithKey (50k)": {
-      "minMs": 1.987,
-      "medianMs": 2.672,
-      "maxMs": 2.985,
+      "minMs": 2.026,
+      "medianMs": 2.595,
+      "maxMs": 2.996,
       "allocMB": 2.67,
       "checksum": 1250544500
     },
     "Map.Key.Tuple2.StringInt set+get (50k)": {
-      "minMs": 10.434,
-      "medianMs": 10.938,
-      "maxMs": 13.091,
+      "minMs": 9.386,
+      "medianMs": 10.642,
+      "maxMs": 12.894,
       "allocMB": 15.67,
       "retainedMB": 1.75,
       "checksum": 1249975000
     },
     "Map.Key.Tuple2.StringInt forEachWithKey (50k)": {
-      "minMs": 2.305,
-      "medianMs": 3.028,
-      "maxMs": 3.319,
+      "minMs": 2.286,
+      "medianMs": 2.973,
+      "maxMs": 3.299,
       "allocMB": 2.67,
       "checksum": 1250544500
     },
     "Map.Key.Tuple3.IntIntInt set+get (50k)": {
-      "minMs": 10.117,
-      "medianMs": 11.655,
-      "maxMs": 13.291,
+      "minMs": 9.556,
+      "medianMs": 9.944,
+      "maxMs": 11.257,
       "allocMB": 12.79,
       "retainedMB": 1.75,
       "checksum": 1249975000
     },
     "Map.Key.Tuple3.IntIntInt forEachWithKey (50k)": {
-      "minMs": 3.425,
-      "medianMs": 3.986,
-      "maxMs": 4.444,
+      "minMs": 3.206,
+      "medianMs": 3.776,
+      "maxMs": 4.206,
       "allocMB": 2.06,
       "checksum": 1250025000
     },
     "Map.Key.Array.Int set+get (20k)": {
-      "minMs": 5.412,
-      "medianMs": 6.348,
-      "maxMs": 6.783,
+      "minMs": 4.343,
+      "medianMs": 5.108,
+      "maxMs": 6.093,
       "allocMB": 6.02,
       "retainedMB": 0.88,
       "checksum": 199990000
     },
     "Set.Value.Int union+intersection (25k)": {
-      "minMs": 1.067,
-      "medianMs": 1.22,
-      "maxMs": 1.239,
+      "minMs": 1.093,
+      "medianMs": 1.16,
+      "maxMs": 1.245,
       "allocMB": 2.5,
       "checksum": 50000
     },
     "Set.Value.Tuple2.IntInt add (50k)": {
-      "minMs": 3.139,
-      "medianMs": 3.435,
-      "maxMs": 4.167,
+      "minMs": 3.225,
+      "medianMs": 3.485,
+      "maxMs": 4.038,
       "allocMB": 7.46,
       "retainedMB": 2.4,
       "checksum": 50000
     },
     "Set.Value.Tuple2.IntInt has (50k)": {
-      "minMs": 2.402,
-      "medianMs": 2.562,
-      "maxMs": 3.471,
+      "minMs": 2.235,
+      "medianMs": 2.333,
+      "maxMs": 3.905,
       "allocMB": 4.95,
       "checksum": 50000
     },
     "Set.Value.Tuple2.IntInt fromIterator (50k)": {
-      "minMs": 3.868,
-      "medianMs": 4.109,
-      "maxMs": 4.467,
+      "minMs": 3.83,
+      "medianMs": 4.015,
+      "maxMs": 4.445,
       "allocMB": 9.37,
       "checksum": 50000
     },
     "Set.Value.Tuple2.IntInt union+intersection (25k)": {
-      "minMs": 2.442,
-      "medianMs": 2.591,
-      "maxMs": 2.651,
+      "minMs": 2.415,
+      "medianMs": 2.468,
+      "maxMs": 2.514,
       "allocMB": 2.5,
       "checksum": 50000
     },
     "E2E Grid BFS 100x100 (Map+Set Tuple2.IntInt)": {
-      "minMs": 2.145,
-      "medianMs": 2.48,
-      "maxMs": 3.565,
+      "minMs": 2.368,
+      "medianMs": 2.446,
+      "maxMs": 3.582,
       "allocMB": 10.15,
       "checksum": 10198
     }
