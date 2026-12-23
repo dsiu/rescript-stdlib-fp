@@ -49,7 +49,7 @@ Jest.describe("isLowercase", () => {
 Jest.describe("isUppercase", () => {
   Jest.test("returns true for any uppercase character", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Char.isUppercase(/* 'A' */65)), true));
   Jest.test("returns false for all other characters", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Char.isUppercase(/* '7' */55)), false));
-  Jest.test("returns false for non-ASCII characters", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Char.isLowercase(/* '\237' */237)), false));
+  Jest.test("returns false for non-ASCII characters", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Char.isUppercase(/* '\237' */237)), false));
 });
 
 Jest.describe("isLetter", () => {

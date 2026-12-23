@@ -245,7 +245,9 @@ const benchmarks = [
     name: "Math.BigInt.gcd + lcm (20k)",
     fn: () => {
       let s = 0n;
-      for (let i = 1n; i <= 20_000n; i++) s += MathExt.$$BigInt.gcd(i * 12n, i * 18n);
+      for (let i = 1n; i <= 20_000n; i++) {
+        s += MathExt.$$BigInt.gcd(i * 12n, i * 18n) + MathExt.$$BigInt.lcm((i % 97n) + 1n, (i % 53n) + 1n);
+      }
       return Number(s % 1_000_000_007n);
     },
   },

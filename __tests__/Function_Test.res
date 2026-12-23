@@ -43,3 +43,31 @@ test("uncurry3", () => {
   let curriedAdder = (a, b, c) => a + b + c
   expect(Fun.uncurry3(curriedAdder, (3, 4, 5)))->toEqual(12)
 })
+
+test("id", () => expect((Fun.id(42), Fun.id("abc")))->toEqual((42, "abc")))
+test("coerce", () => expect((Fun.coerce(42), Fun.coerce("abc")))->toEqual((42, "abc")))
+test("eq", () => {
+  let arr = [1, 2]
+  expect((Fun.eq(1, 1), Fun.eq(1, 2), Fun.eq(arr, arr), Fun.eq([1, 2], [1, 2])))->toEqual((
+    true,
+    false,
+    true,
+    false,
+  ))
+})
+test("const", () => expect(Fun.const("keep", 999))->toEqual("keep"))
+test("complement", () =>
+  expect((Fun.complement(Int.isEven, 4), Fun.complement(Int.isEven, 5)))->toEqual((false, true))
+)
+test("on", () => expect(Fun.on(\"+", String.length, "ab", "cde"))->toEqual(5))
+test("applyWhen", () =>
+  expect((Fun.applyWhen(true, increment, 10), Fun.applyWhen(false, increment, 10)))->toEqual((
+    11,
+    10,
+  ))
+)
+test("composeU", () => expect(Fun.composeU(increment, double, 1))->toEqual(4))
+test("compose3", () => expect(Fun.compose3(increment, double, Int.toString(_), 3))->toEqual("8"))
+test("compose4", () =>
+  expect(Fun.compose4(increment, double, Int.toString(_), String.length, 49))->toEqual(3)
+)

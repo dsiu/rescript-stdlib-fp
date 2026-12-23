@@ -150,3 +150,24 @@ describe("compare", () => {
     expect(Option.compare(None, None, Int.compare))->toEqual(Ordering.equal)
   )
 })
+
+describe("fromMaybe", () => {
+  test("returns unwrapped value for Some and default for None", () =>
+    expect((Option.fromMaybe(Some(42), 0), Option.fromMaybe(None, 0)))->toEqual((42, 0))
+  )
+})
+
+describe("arrayToMayBe", () => {
+  test("returns None for empty array and Some first element for non-empty array", () =>
+    expect((Option.arrayToMayBe([]), Option.arrayToMayBe([10, 20])))->toEqual((None, Some(10)))
+  )
+})
+
+describe("listToMayBe", () => {
+  test("returns None for empty list and Some head for non-empty list", () =>
+    expect((Option.listToMayBe(list{}), Option.listToMayBe(list{10, 20})))->toEqual((
+      None,
+      Some(10),
+    ))
+  )
+})

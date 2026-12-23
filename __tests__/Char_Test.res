@@ -53,7 +53,7 @@ describe("isLowercase", () => {
 describe("isUppercase", () => {
   test("returns true for any uppercase character", () => expect(isUppercase('A'))->toEqual(true))
   test("returns false for all other characters", () => expect(isUppercase('7'))->toEqual(false))
-  test("returns false for non-ASCII characters", () => expect(isLowercase('\237'))->toEqual(false))
+  test("returns false for non-ASCII characters", () => expect(isUppercase('\237'))->toEqual(false))
 })
 describe("isLetter", () => {
   test("returns true for any ASCII alphabet character", () => expect(isLetter('A'))->toEqual(true))

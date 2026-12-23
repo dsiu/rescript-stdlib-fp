@@ -66,36 +66,33 @@ describe("toIndexedList", () => {
 })
 
 describe("clone", () => {
-  test("returns an int array", () => {
+  test("returns a shallow copy of an int array", () => {
     let numbers = [1, 2, 3]
     let otherNumbers = clone(numbers)
     numbers[1] = 9
-    expect(otherNumbers)->toEqual([1, 2, 3])
+    expect((numbers, otherNumbers))->toEqual(([1, 9, 3], [1, 2, 3]))
   })
-  test("returns an array of int arrays", () => {
+  test("creates a shallow copy that shares nested arrays", () => {
     let numberGrid = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
-
     let numberGridCopy = clone(numberGrid)
-
     numberGrid->Array.getUnsafe(1)->Array.setUnsafe(1, 0)
-
-    numberGridCopy->Array.getUnsafe(1)->Array.setUnsafe(1, 9)
-
-    expect(numberGridCopy)->toEqual([[1, 2, 3], [4, 9, 6], [7, 8, 9]])
+    numberGridCopy[0] = [0, 0, 0]
+    expect((numberGrid, numberGridCopy))->toEqual((
+      [[1, 2, 3], [4, 0, 6], [7, 8, 9]],
+      [[0, 0, 0], [4, 0, 6], [7, 8, 9]],
+    ))
   })
 })
 describe("getUnsafe", () => {
   test("returns element for an in-bounds index", () =>
     expect(["cat", "dog", "eel"]->getUnsafe(2))->toEqual("eel")
   )
-  testAll("throws for an out of bounds index", list{-1, 3, 5}, index =>
-    //    toThrow(expect(() => [0, 1, 2]->getUnsafe(index)))
+  testAll("returns undefined for an out of bounds index", list{-1, 3, 5}, index =>
     expect([0, 1, 2]->getUnsafe(index))->toEqual(%raw(`undefined`))
   )
-  test("throws for an empty array", () => {
-    //    expect(() => []->getUnsafe(0))->toThrow
+  test("returns undefined for an empty array", () =>
     expect([]->getUnsafe(0))->toEqual(%raw(`undefined`))
-  })
+  )
 })
 describe("get", () => {
   test("returns Some for an in-bounds index", () =>
@@ -111,10 +108,10 @@ describe("setUnsafe", () => {
     expect(numbers)->toEqual([0, 2, 3])
   })
 
-  testAll("throws for an out of bound index", list{-1, 3, 5}, index => {
+  test("extends the array when setting past the end", () => {
     let numbers = [0, 1, 2]
-    //    expect(() => numbers->setUnsafe(index, 5))->toThrow
-    expect(numbers->setUnsafe(index, 5))->toEqual(%raw(`undefined`))
+    numbers->setUnsafe(3, 5)
+    expect((Array.length(numbers), numbers[3]))->toEqual((4, Some(5)))
   })
 })
 describe("set", () => {
@@ -1084,4 +1081,95 @@ describe("foldr1", () => {
   test("concatenates strings from right to left", () => {
     expect(foldr1(["a", "b", "c"], (acc, x) => acc ++ x))->toEqual("cba")
   })
+})
+
+describe("valuesIter", () => {
+  test("yields all elements in order", () =>
+    expect((Array.fromIterator(valuesIter([])), Array.fromIterator(valuesIter([1, 2, 3]))))->toEqual((
+      [],
+      [1, 2, 3],
+    ))
+  )
+})
+
+describe("headUnsafe", () => {
+  test("returns the first element of a non-empty array", () =>
+    expect(headUnsafe([10, 20, 30]))->toEqual(10)
+  )
+})
+
+describe("lastUnsafe", () => {
+  test("returns the last element of a non-empty array", () =>
+    expect(lastUnsafe([10, 20, 30]))->toEqual(30)
+  )
+})
+
+describe("tail", () => {
+  test("returns empty array for empty or single-element array", () =>
+    expect((tail([]), tail([1])))->toEqual(([], []))
+  )
+  test("returns all elements after the first", () => expect(tail([1, 2, 3]))->toEqual([2, 3]))
+})
+
+describe("init", () => {
+  test("returns None for an empty array", () => expect(init([]))->toEqual(None))
+  test("returns Some empty array for a single-element array", () =>
+    expect(init([1]))->toEqual(Some([]))
+  )
+  test("returns all elements except the last", () =>
+    expect(init([1, 2, 3]))->toEqual(Some([1, 2]))
+  )
+})
+
+describe("uncons", () => {
+  test("returns None for an empty array", () => expect(uncons([]))->toEqual(None))
+  test("splits head and tail for a non-empty array", () =>
+    expect((uncons([1]), uncons([1, 2, 3])))->toEqual((Some((1, [])), Some((1, [2, 3]))))
+  )
+})
+
+describe("uniqBy", () => {
+  test("returns empty array for empty input", () =>
+    expect(uniqBy([], Fun.identity))->toEqual([])
+  )
+  test("keeps first occurrence per key in order", () =>
+    expect(uniqBy(["a", "bb", "c", "dd", "eee"], String.length))->toEqual(["a", "bb", "eee"])
+  )
+})
+
+describe("uniq", () => {
+  test("returns empty array for empty input", () => expect(uniq([]))->toEqual([]))
+  test("removes duplicate elements preserving first occurrence order", () =>
+    expect(uniq([1, 2, 1, 3, 2, 4]))->toEqual([1, 2, 3, 4])
+  )
+})
+
+describe("arrayToOption", () => {
+  test("returns None for empty array and Some first element for non-empty array", () =>
+    expect((arrayToOption([]), arrayToOption([10, 20])))->toEqual((None, Some(10)))
+  )
+})
+
+describe("return", () => {
+  test("wraps a value in a single-element array", () =>
+    expect((return(42), return("hi")))->toEqual(([42], ["hi"]))
+  )
+})
+
+describe("zipWith", () => {
+  test("returns empty array when either input is empty", () =>
+    expect((zipWith([], [1, 2], \"+"), zipWith([1, 2], [], \"+")))->toEqual(([], []))
+  )
+  test("combines pairs up to the shorter array", () =>
+    expect(zipWith([1, 2, 3], [10, 20], \"+"))->toEqual([11, 22])
+  )
+})
+
+describe("liftM2", () => {
+  test("returns empty array when either input is empty", () =>
+    expect((liftM2(\"+", [], [1, 2]), liftM2(\"+", [1, 2], [])))->toEqual(([], []))
+  )
+  test("applies binary function to all pairs in Cartesian order", () =>
+    expect(liftM2(\"+", [1, 2], [10, 20]))->toEqual([11, 21, 12, 22])
+  )
 })

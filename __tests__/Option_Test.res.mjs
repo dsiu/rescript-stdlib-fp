@@ -111,4 +111,37 @@ Jest.describe("compare", () => {
   Jest.test("returns comparative value -1, 0, or 1", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.compare(undefined, undefined, Primitive_int.compare)), 0));
 });
 
+Jest.describe("fromMaybe", () => Jest.test("returns unwrapped value for Some and default for None", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Option.fromMaybe(42, 0),
+  Stdlib__Option.fromMaybe(undefined, 0)
+]), [
+  42,
+  0
+])));
+
+Jest.describe("arrayToMayBe", () => Jest.test("returns None for empty array and Some first element for non-empty array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Option.arrayToMayBe([]),
+  Stdlib__Option.arrayToMayBe([
+    10,
+    20
+  ])
+]), [
+  undefined,
+  10
+])));
+
+Jest.describe("listToMayBe", () => Jest.test("returns None for empty list and Some head for non-empty list", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Option.listToMayBe(/* [] */0),
+  Stdlib__Option.listToMayBe({
+    hd: 10,
+    tl: {
+      hd: 20,
+      tl: /* [] */0
+    }
+  })
+]), [
+  undefined,
+  10
+])));
+
 /*  Not a pure module */

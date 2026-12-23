@@ -6,6 +6,7 @@ import * as Stdlib__Int from "../src/Stdlib__Int.res.mjs";
 import * as Stdlib__List from "../src/Stdlib__List.res.mjs";
 import * as Stdlib__Result from "../src/Stdlib__Result.res.mjs";
 import * as Stdlib__String from "../src/Stdlib__String.res.mjs";
+import * as Primitive_exceptions from "@rescript/runtime/lib/es6/Primitive_exceptions.js";
 
 Jest.describe("ok", () => {
   Jest.test("returns ok type", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.ok(Stdlib__String.reverse("desserts"))), {
@@ -194,10 +195,510 @@ Jest.describe("or_", () => {
     TAG: "Error",
     _0: "Robin"
   }));
-  Jest.describe("unwrapLazy", () => Jest.test("returns forced default arg if error", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.unwrapLazy({
+});
+
+Jest.describe("orElse", () => Jest.test("returns Ok when one argument is Ok and the other is Error", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.orElse({
+    TAG: "Ok",
+    _0: "Boar"
+  }, {
     TAG: "Error",
     _0: "Periwinkle"
-  }, Stdlib_Lazy.from_val("Gecko"))), "Gecko")));
+  }),
+  Stdlib__Result.orElse({
+    TAG: "Error",
+    _0: "Periwinkle"
+  }, {
+    TAG: "Ok",
+    _0: "Gecko"
+  })
+]), [
+  {
+    TAG: "Ok",
+    _0: "Boar"
+  },
+  {
+    TAG: "Ok",
+    _0: "Gecko"
+  }
+])));
+
+Jest.describe("attempt", () => {
+  let TestFailure = /* @__PURE__ */Primitive_exceptions.create("TestFailure");
+  Jest.test("wraps returned value in Ok", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.attempt(() => 3)), {
+    TAG: "Ok",
+    _0: 3
+  }));
+  Jest.test("catches raised exception as Error", () => {
+    let match = Stdlib__Result.attempt(() => {
+      throw {
+        RE_EXN_ID: TestFailure,
+        Error: new Error()
+      };
+    });
+    let tmp;
+    tmp = match.TAG === "Ok" ? false : match._0.RE_EXN_ID === TestFailure;
+    return Jest.Expect.toEqual(Jest.Expect.expect(tmp), true);
+  });
 });
+
+Jest.describe("both", () => {
+  Jest.test("combines two Ok values into a tuple", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.both({
+    TAG: "Ok",
+    _0: "Badger"
+  }, {
+    TAG: "Ok",
+    _0: "Rhino"
+  })), {
+    TAG: "Ok",
+    _0: [
+      "Badger",
+      "Rhino"
+    ]
+  }));
+  Jest.test("returns the first Error", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Result.both({
+      TAG: "Error",
+      _0: "first"
+    }, {
+      TAG: "Ok",
+      _0: "Rhino"
+    }),
+    Stdlib__Result.both({
+      TAG: "Ok",
+      _0: "Badger"
+    }, {
+      TAG: "Error",
+      _0: "second"
+    }),
+    Stdlib__Result.both({
+      TAG: "Error",
+      _0: "first"
+    }, {
+      TAG: "Error",
+      _0: "second"
+    })
+  ]), [
+    {
+      TAG: "Error",
+      _0: "first"
+    },
+    {
+      TAG: "Error",
+      _0: "second"
+    },
+    {
+      TAG: "Error",
+      _0: "first"
+    }
+  ]));
+});
+
+Jest.describe("flatten", () => Jest.test("collapses nested Result values", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.flatten({
+    TAG: "Ok",
+    _0: {
+      TAG: "Ok",
+      _0: 2
+    }
+  }),
+  Stdlib__Result.flatten({
+    TAG: "Ok",
+    _0: {
+      TAG: "Error",
+      _0: "inner"
+    }
+  }),
+  Stdlib__Result.flatten({
+    TAG: "Error",
+    _0: "outer"
+  })
+]), [
+  {
+    TAG: "Ok",
+    _0: 2
+  },
+  {
+    TAG: "Error",
+    _0: "inner"
+  },
+  {
+    TAG: "Error",
+    _0: "outer"
+  }
+])));
+
+Jest.describe("unwrap", () => Jest.test("returns Ok value or fallback default", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.unwrap({
+    TAG: "Ok",
+    _0: 12
+  }, 0),
+  Stdlib__Result.unwrap({
+    TAG: "Error",
+    _0: "bad"
+  }, 0)
+]), [
+  12,
+  0
+])));
+
+Jest.describe("unwrapLazy", () => {
+  Jest.test("returns Ok value without forcing default", () => {
+    let forced = {
+      contents: false
+    };
+    let $$default = Stdlib_Lazy.from_fun(() => {
+      forced.contents = true;
+      return "Gecko";
+    });
+    let result = Stdlib__Result.unwrapLazy({
+      TAG: "Ok",
+      _0: "Boar"
+    }, $$default);
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      result,
+      forced.contents
+    ]), [
+      "Boar",
+      false
+    ]);
+  });
+  Jest.test("returns forced default arg if error", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.unwrapLazy({
+    TAG: "Error",
+    _0: "Periwinkle"
+  }, Stdlib_Lazy.from_val("Gecko"))), "Gecko"));
+});
+
+Jest.describe("unwrapUnsafe", () => {
+  Jest.test("returns wrapped value for Ok", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.unwrapUnsafe({
+    TAG: "Ok",
+    _0: 12
+  })), 12));
+  Jest.test("throws for Error", () => Jest.Expect.toThrow(Jest.Expect.expect(() => {
+    Stdlib__Result.unwrapUnsafe({
+      TAG: "Error",
+      _0: "bad"
+    });
+  })));
+});
+
+Jest.describe("unwrapError", () => Jest.test("returns Error value or default for Ok", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.unwrapError({
+    TAG: "Error",
+    _0: "Swallow"
+  }, "Ladybird"),
+  Stdlib__Result.unwrapError({
+    TAG: "Ok",
+    _0: 5
+  }, "Ladybird")
+]), [
+  "Swallow",
+  "Ladybird"
+])));
+
+Jest.describe("map2", () => {
+  Jest.test("combines two Ok values with f", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.map2({
+    TAG: "Ok",
+    _0: 7
+  }, {
+    TAG: "Ok",
+    _0: 3
+  }, Stdlib__Int.add)), {
+    TAG: "Ok",
+    _0: 10
+  }));
+  Jest.test("returns the first Error", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Result.map2({
+      TAG: "Error",
+      _0: "A"
+    }, {
+      TAG: "Ok",
+      _0: 3
+    }, Stdlib__Int.add),
+    Stdlib__Result.map2({
+      TAG: "Ok",
+      _0: 7
+    }, {
+      TAG: "Error",
+      _0: "B"
+    }, Stdlib__Int.add),
+    Stdlib__Result.map2({
+      TAG: "Error",
+      _0: "A"
+    }, {
+      TAG: "Error",
+      _0: "B"
+    }, Stdlib__Int.add)
+  ]), [
+    {
+      TAG: "Error",
+      _0: "A"
+    },
+    {
+      TAG: "Error",
+      _0: "B"
+    },
+    {
+      TAG: "Error",
+      _0: "A"
+    }
+  ]));
+});
+
+Jest.describe("values", () => Jest.test("unwraps all Ok values or returns the first Error", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.values(/* [] */0),
+  Stdlib__Result.values({
+    hd: {
+      TAG: "Ok",
+      _0: 1
+    },
+    tl: {
+      hd: {
+        TAG: "Ok",
+        _0: 2
+      },
+      tl: {
+        hd: {
+          TAG: "Ok",
+          _0: 3
+        },
+        tl: /* [] */0
+      }
+    }
+  }),
+  Stdlib__Result.values({
+    hd: {
+      TAG: "Ok",
+      _0: 1
+    },
+    tl: {
+      hd: {
+        TAG: "Error",
+        _0: "two"
+      },
+      tl: {
+        hd: {
+          TAG: "Ok",
+          _0: 3
+        },
+        tl: {
+          hd: {
+            TAG: "Error",
+            _0: "four"
+          },
+          tl: /* [] */0
+        }
+      }
+    }
+  })
+]), [
+  {
+    TAG: "Ok",
+    _0: /* [] */0
+  },
+  {
+    TAG: "Ok",
+    _0: {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }
+  },
+  {
+    TAG: "Error",
+    _0: "two"
+  }
+])));
+
+Jest.describe("combine", () => Jest.test("combines a list of Ok values or returns the first Error", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.combine(/* [] */0),
+  Stdlib__Result.combine({
+    hd: {
+      TAG: "Ok",
+      _0: 1
+    },
+    tl: {
+      hd: {
+        TAG: "Ok",
+        _0: 2
+      },
+      tl: {
+        hd: {
+          TAG: "Ok",
+          _0: 3
+        },
+        tl: /* [] */0
+      }
+    }
+  }),
+  Stdlib__Result.combine({
+    hd: {
+      TAG: "Ok",
+      _0: 1
+    },
+    tl: {
+      hd: {
+        TAG: "Error",
+        _0: "two"
+      },
+      tl: {
+        hd: {
+          TAG: "Ok",
+          _0: 3
+        },
+        tl: {
+          hd: {
+            TAG: "Error",
+            _0: "four"
+          },
+          tl: /* [] */0
+        }
+      }
+    }
+  })
+]), [
+  {
+    TAG: "Ok",
+    _0: /* [] */0
+  },
+  {
+    TAG: "Ok",
+    _0: {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    }
+  },
+  {
+    TAG: "Error",
+    _0: "two"
+  }
+])));
+
+Jest.describe("map", () => Jest.test("transforms Ok and leaves Error untouched", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.map({
+    TAG: "Ok",
+    _0: 3
+  }, x => x + 1 | 0),
+  Stdlib__Result.map({
+    TAG: "Error",
+    _0: "three"
+  }, x => x + 1 | 0)
+]), [
+  {
+    TAG: "Ok",
+    _0: 4
+  },
+  {
+    TAG: "Error",
+    _0: "three"
+  }
+])));
+
+Jest.describe("mapError", () => Jest.test("transforms Error and leaves Ok untouched", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.mapError({
+    TAG: "Ok",
+    _0: 3
+  }, Stdlib__String.reverse),
+  Stdlib__Result.mapError({
+    TAG: "Error",
+    _0: "bad"
+  }, Stdlib__String.reverse)
+]), [
+  {
+    TAG: "Ok",
+    _0: 3
+  },
+  {
+    TAG: "Error",
+    _0: "dab"
+  }
+])));
+
+Jest.describe("andThen", () => Jest.test("chains fallible computations and short-circuits on Error", () => {
+  let doublePositive = x => {
+    if (x > 0) {
+      return {
+        TAG: "Ok",
+        _0: (x << 1)
+      };
+    } else {
+      return {
+        TAG: "Error",
+        _0: "non-positive"
+      };
+    }
+  };
+  return Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Result.andThen({
+      TAG: "Ok",
+      _0: 4
+    }, doublePositive),
+    Stdlib__Result.andThen({
+      TAG: "Ok",
+      _0: -1
+    }, doublePositive),
+    Stdlib__Result.andThen({
+      TAG: "Error",
+      _0: "initial"
+    }, doublePositive)
+  ]), [
+    {
+      TAG: "Ok",
+      _0: 8
+    },
+    {
+      TAG: "Error",
+      _0: "non-positive"
+    },
+    {
+      TAG: "Error",
+      _0: "initial"
+    }
+  ]);
+}));
+
+Jest.describe("tap", () => Jest.test("runs side effect only for Ok", () => {
+  let seen = {
+    contents: []
+  };
+  Stdlib__Result.tap({
+    TAG: "Ok",
+    _0: "Dog"
+  }, v => {
+    seen.contents.push(v);
+  });
+  Stdlib__Result.tap({
+    TAG: "Error",
+    _0: "nope"
+  }, v => {
+    seen.contents.push(v);
+  });
+  return Jest.Expect.toEqual(Jest.Expect.expect(seen.contents), ["Dog"]);
+}));
+
+Jest.describe("toOption", () => Jest.test("converts Ok to Some and Error to None", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Result.toOption({
+    TAG: "Ok",
+    _0: 42
+  }),
+  Stdlib__Result.toOption({
+    TAG: "Error",
+    _0: "missing"
+  })
+]), [
+  42,
+  undefined
+])));
 
 /*  Not a pure module */

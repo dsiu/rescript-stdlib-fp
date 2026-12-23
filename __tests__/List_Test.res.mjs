@@ -2231,7 +2231,7 @@ Jest.describe("all", () => {
       tl: /* [] */0
     }
   }, Stdlib__Int.isEven)), true));
-  Jest.test("from odd list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.any({
+  Jest.test("from odd list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.all({
     hd: 1,
     tl: {
       hd: 3,
@@ -3604,6 +3604,54 @@ Jest.describe("combination2", () => {
   }));
 });
 
+Jest.describe("listToOption", () => {
+  Jest.test("returns None for empty list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.listToOption(/* [] */0)), undefined));
+  Jest.test("returns Some head for non-empty list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.listToOption({
+    hd: 10,
+    tl: {
+      hd: 20,
+      tl: {
+        hd: 30,
+        tl: /* [] */0
+      }
+    }
+  })), 10));
+});
+
+Jest.describe("foldLeft0", () => {
+  Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldLeft0({
+    hd: 42,
+    tl: /* [] */0
+  }, (prim0, prim1) => prim0 - prim1 | 0)), 42));
+  Jest.test("folds from left to right using the first element as initial accumulator", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldLeft0({
+    hd: 10,
+    tl: {
+      hd: 3,
+      tl: {
+        hd: 2,
+        tl: /* [] */0
+      }
+    }
+  }, (prim0, prim1) => prim0 - prim1 | 0)), 5));
+});
+
+Jest.describe("foldRight0", () => {
+  Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
+    hd: "a",
+    tl: /* [] */0
+  }, (acc, x) => acc + x)), "a"));
+  Jest.test("folds from right to left using the last element as initial accumulator", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
+    hd: "a",
+    tl: {
+      hd: "b",
+      tl: {
+        hd: "c",
+        tl: /* [] */0
+      }
+    }
+  }, (acc, x) => acc + x)), "cba"));
+});
+
 Jest.describe("transpose", () => {
   Jest.test("empty and all-empty inputs return empty list", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__List.transpose(/* [] */0),
@@ -3669,6 +3717,37 @@ Jest.describe("transpose", () => {
         tl: /* [] */0
       }
     }
+  }));
+  Jest.test("transposes single-element rows into a single row", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.transpose({
+    hd: {
+      hd: 1,
+      tl: /* [] */0
+    },
+    tl: {
+      hd: {
+        hd: 2,
+        tl: /* [] */0
+      },
+      tl: {
+        hd: {
+          hd: 3,
+          tl: /* [] */0
+        },
+        tl: /* [] */0
+      }
+    }
+  })), {
+    hd: {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    },
+    tl: /* [] */0
   }));
   Jest.test("handles jagged lists and embedded empty rows", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__List.transpose({
@@ -3796,6 +3875,50 @@ Jest.describe("transpose", () => {
   });
 });
 
+Jest.describe("zipWith", () => {
+  Jest.test("returns empty list when either input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__List.zipWith(/* [] */0, {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: /* [] */0
+      }
+    }, (prim0, prim1) => prim0 + prim1 | 0),
+    Stdlib__List.zipWith({
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: /* [] */0
+      }
+    }, /* [] */0, (prim0, prim1) => prim0 + prim1 | 0)
+  ]), [
+    /* [] */0,
+    /* [] */0
+  ]));
+  Jest.test("combines elements up to the shorter list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.zipWith({
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: {
+        hd: 3,
+        tl: /* [] */0
+      }
+    }
+  }, {
+    hd: 10,
+    tl: {
+      hd: 20,
+      tl: /* [] */0
+    }
+  }, (prim0, prim1) => prim0 + prim1 | 0)), {
+    hd: 11,
+    tl: {
+      hd: 22,
+      tl: /* [] */0
+    }
+  }));
+});
+
 Jest.describe("unfold", () => {
   Jest.test("returns empty list when predicate holds immediately", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(x => x >= 0, x => [
     x,
@@ -3816,6 +3939,22 @@ Jest.describe("unfold", () => {
             hd: 5,
             tl: /* [] */0
           }
+        }
+      }
+    }
+  }));
+  Jest.test("generates mapped elements until predicate returns true", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(n => n > 4, n => [
+    n * 10 | 0,
+    n + 1 | 0
+  ], 1)), {
+    hd: 10,
+    tl: {
+      hd: 20,
+      tl: {
+        hd: 30,
+        tl: {
+          hd: 40,
+          tl: /* [] */0
         }
       }
     }

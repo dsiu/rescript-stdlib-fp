@@ -126,7 +126,7 @@ Jest.describe("toIndexedList", () => {
 });
 
 Jest.describe("clone", () => {
-  Jest.test("returns an int array", () => {
+  Jest.test("returns a shallow copy of an int array", () => {
     let numbers = [
       1,
       2,
@@ -134,13 +134,23 @@ Jest.describe("clone", () => {
     ];
     let otherNumbers = Stdlib__Array.clone(numbers);
     numbers[1] = 9;
-    return Jest.Expect.toEqual(Jest.Expect.expect(otherNumbers), [
-      1,
-      2,
-      3
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      numbers,
+      otherNumbers
+    ]), [
+      [
+        1,
+        9,
+        3
+      ],
+      [
+        1,
+        2,
+        3
+      ]
     ]);
   });
-  Jest.test("returns an array of int arrays", () => {
+  Jest.test("creates a shallow copy that shares nested arrays", () => {
     let numberGrid = [
       [
         1,
@@ -160,22 +170,48 @@ Jest.describe("clone", () => {
     ];
     let numberGridCopy = Stdlib__Array.clone(numberGrid);
     Stdlib__Array.setUnsafe(Stdlib__Array.getUnsafe(numberGrid, 1), 1, 0);
-    Stdlib__Array.setUnsafe(Stdlib__Array.getUnsafe(numberGridCopy, 1), 1, 9);
-    return Jest.Expect.toEqual(Jest.Expect.expect(numberGridCopy), [
+    numberGridCopy[0] = [
+      0,
+      0,
+      0
+    ];
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      numberGrid,
+      numberGridCopy
+    ]), [
       [
-        1,
-        2,
-        3
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          0,
+          6
+        ],
+        [
+          7,
+          8,
+          9
+        ]
       ],
       [
-        4,
-        9,
-        6
-      ],
-      [
-        7,
-        8,
-        9
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          6
+        ],
+        [
+          7,
+          8,
+          9
+        ]
       ]
     ]);
   });
@@ -187,7 +223,7 @@ Jest.describe("getUnsafe", () => {
     "dog",
     "eel"
   ], 2)), "eel"));
-  Jest.testAll("throws for an out of bounds index", {
+  Jest.testAll("returns undefined for an out of bounds index", {
     hd: -1,
     tl: {
       hd: 3,
@@ -201,7 +237,7 @@ Jest.describe("getUnsafe", () => {
     1,
     2
   ], index)), undefined));
-  Jest.test("throws for an empty array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.getUnsafe([], 0)), undefined));
+  Jest.test("returns undefined for an empty array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.getUnsafe([], 0)), undefined));
 });
 
 Jest.describe("get", () => {
@@ -228,22 +264,20 @@ Jest.describe("setUnsafe", () => {
       3
     ]);
   });
-  Jest.testAll("throws for an out of bound index", {
-    hd: -1,
-    tl: {
-      hd: 3,
-      tl: {
-        hd: 5,
-        tl: /* [] */0
-      }
-    }
-  }, index => {
+  Jest.test("extends the array when setting past the end", () => {
     let numbers = [
       0,
       1,
       2
     ];
-    return Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.setUnsafe(numbers, index, 5)), undefined);
+    Stdlib__Array.setUnsafe(numbers, 3, 5);
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      numbers.length,
+      numbers[3]
+    ]), [
+      4,
+      5
+    ]);
   });
 });
 
@@ -2351,6 +2385,195 @@ Jest.describe("foldr1", () => {
     "b",
     "c"
   ], (acc, x) => acc + x)), "cba"));
+});
+
+Jest.describe("valuesIter", () => Jest.test("yields all elements in order", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Array.from(Stdlib__Array.valuesIter([])),
+  Array.from(Stdlib__Array.valuesIter([
+    1,
+    2,
+    3
+  ]))
+]), [
+  [],
+  [
+    1,
+    2,
+    3
+  ]
+])));
+
+Jest.describe("headUnsafe", () => Jest.test("returns the first element of a non-empty array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.headUnsafe([
+  10,
+  20,
+  30
+])), 10)));
+
+Jest.describe("lastUnsafe", () => Jest.test("returns the last element of a non-empty array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.lastUnsafe([
+  10,
+  20,
+  30
+])), 30)));
+
+Jest.describe("tail", () => {
+  Jest.test("returns empty array for empty or single-element array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.tail([]),
+    Stdlib__Array.tail([1])
+  ]), [
+    [],
+    []
+  ]));
+  Jest.test("returns all elements after the first", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.tail([
+    1,
+    2,
+    3
+  ])), [
+    2,
+    3
+  ]));
+});
+
+Jest.describe("init", () => {
+  Jest.test("returns None for an empty array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.init([])), undefined));
+  Jest.test("returns Some empty array for a single-element array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.init([1])), []));
+  Jest.test("returns all elements except the last", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.init([
+    1,
+    2,
+    3
+  ])), [
+    1,
+    2
+  ]));
+});
+
+Jest.describe("uncons", () => {
+  Jest.test("returns None for an empty array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.uncons([])), undefined));
+  Jest.test("splits head and tail for a non-empty array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.uncons([1]),
+    Stdlib__Array.uncons([
+      1,
+      2,
+      3
+    ])
+  ]), [
+    [
+      1,
+      []
+    ],
+    [
+      1,
+      [
+        2,
+        3
+      ]
+    ]
+  ]));
+});
+
+Jest.describe("uniqBy", () => {
+  Jest.test("returns empty array for empty input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.uniqBy([], prim => prim)), []));
+  Jest.test("keeps first occurrence per key in order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.uniqBy([
+    "a",
+    "bb",
+    "c",
+    "dd",
+    "eee"
+  ], prim => prim.length)), [
+    "a",
+    "bb",
+    "eee"
+  ]));
+});
+
+Jest.describe("uniq", () => {
+  Jest.test("returns empty array for empty input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.uniq([])), []));
+  Jest.test("removes duplicate elements preserving first occurrence order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.uniq([
+    1,
+    2,
+    1,
+    3,
+    2,
+    4
+  ])), [
+    1,
+    2,
+    3,
+    4
+  ]));
+});
+
+Jest.describe("arrayToOption", () => Jest.test("returns None for empty array and Some first element for non-empty array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Array.arrayToOption([]),
+  Stdlib__Array.arrayToOption([
+    10,
+    20
+  ])
+]), [
+  undefined,
+  10
+])));
+
+Jest.describe("return", () => Jest.test("wraps a value in a single-element array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Array.$$return(42),
+  Stdlib__Array.$$return("hi")
+]), [
+  [42],
+  ["hi"]
+])));
+
+Jest.describe("zipWith", () => {
+  Jest.test("returns empty array when either input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.zipWith([], [
+      1,
+      2
+    ], (prim0, prim1) => prim0 + prim1 | 0),
+    Stdlib__Array.zipWith([
+      1,
+      2
+    ], [], (prim0, prim1) => prim0 + prim1 | 0)
+  ]), [
+    [],
+    []
+  ]));
+  Jest.test("combines pairs up to the shorter array", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.zipWith([
+    1,
+    2,
+    3
+  ], [
+    10,
+    20
+  ], (prim0, prim1) => prim0 + prim1 | 0)), [
+    11,
+    22
+  ]));
+});
+
+Jest.describe("liftM2", () => {
+  Jest.test("returns empty array when either input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Array.liftM2((prim0, prim1) => prim0 + prim1 | 0, [], [
+      1,
+      2
+    ]),
+    Stdlib__Array.liftM2((prim0, prim1) => prim0 + prim1 | 0, [
+      1,
+      2
+    ], [])
+  ]), [
+    [],
+    []
+  ]));
+  Jest.test("applies binary function to all pairs in Cartesian order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.liftM2((prim0, prim1) => prim0 + prim1 | 0, [
+    1,
+    2
+  ], [
+    10,
+    20
+  ])), [
+    11,
+    21,
+    12,
+    22
+  ]));
 });
 
 /*  Not a pure module */

@@ -376,6 +376,20 @@ Jest.describe("unlines", () => {
   ])), "a\n\nb\n"));
 });
 
+Jest.describe("words", () => Jest.test("splits a space-separated string into words", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__String.words("hello world fp"),
+  Stdlib__String.words("single"),
+  Stdlib__String.words("")
+]), [
+  [
+    "hello",
+    "world",
+    "fp"
+  ],
+  ["single"],
+  [""]
+])));
+
 Jest.describe("first", () => {
   Jest.test("returns empty string for empty string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.first("")), ""));
   Jest.test("returns the character for a single-character string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.first("a")), "a"));
