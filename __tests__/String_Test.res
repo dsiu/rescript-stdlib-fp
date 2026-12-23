@@ -285,6 +285,16 @@ describe("unlines", () => {
   test("preserves empty lines", () => expect(unlines(["a", "", "b"]))->toEqual("a\n\nb\n"))
 })
 
+describe("words", () => {
+  test("splits a space-separated string into words", () =>
+    expect((words("hello world fp"), words("single"), words("")))->toEqual((
+      ["hello", "world", "fp"],
+      ["single"],
+      [""],
+    ))
+  )
+})
+
 describe("first", () => {
   test("returns empty string for empty string", () => expect(first(""))->toEqual(""))
   test("returns the character for a single-character string", () => expect(first("a"))->toEqual("a"))

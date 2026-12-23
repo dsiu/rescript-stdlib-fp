@@ -74,6 +74,72 @@ Jest.test("uncurry3", () => {
   ])), 12);
 });
 
+Jest.test("id", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Function.id(42),
+  Stdlib__Function.id("abc")
+]), [
+  42,
+  "abc"
+]));
+
+Jest.test("coerce", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Function.coerce(42),
+  Stdlib__Function.coerce("abc")
+]), [
+  42,
+  "abc"
+]));
+
+Jest.test("eq", () => {
+  let arr = [
+    1,
+    2
+  ];
+  return Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Function.eq(1, 1),
+    Stdlib__Function.eq(1, 2),
+    Stdlib__Function.eq(arr, arr),
+    Stdlib__Function.eq([
+      1,
+      2
+    ], [
+      1,
+      2
+    ])
+  ]), [
+    true,
+    false,
+    true,
+    false
+  ]);
+});
+
+Jest.test("const", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.$$const("keep", 999)), "keep"));
+
+Jest.test("complement", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Function.complement(Stdlib__Int.isEven, 4),
+  Stdlib__Function.complement(Stdlib__Int.isEven, 5)
+]), [
+  false,
+  true
+]));
+
+Jest.test("on", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.on((prim0, prim1) => prim0 + prim1 | 0, prim => prim.length, "ab", "cde")), 5));
+
+Jest.test("applyWhen", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Function.applyWhen(true, increment, 10),
+  Stdlib__Function.applyWhen(false, increment, 10)
+]), [
+  11,
+  10
+]));
+
+Jest.test("composeU", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeU(increment, double, 1)), 4));
+
+Jest.test("compose3", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.compose3(increment, double, __x => __x.toString(), 3)), "8"));
+
+Jest.test("compose4", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.compose4(increment, double, __x => __x.toString(), prim => prim.length, 49)), 3));
+
 export {
   increment,
   double,

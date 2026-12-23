@@ -477,7 +477,7 @@ describe("all", () => {
   test("from empty list", () => expect(all(list{}, Int.isEven))->toEqual(true))
   test("from even list", () => expect(all(list{2, 3}, Int.isEven))->toEqual(false))
   test("from all even list", () => expect(all(list{2, 4}, Int.isEven))->toEqual(true))
-  test("from odd list", () => expect(any(list{1, 3}, Int.isEven))->toEqual(false))
+  test("from odd list", () => expect(all(list{1, 3}, Int.isEven))->toEqual(false))
 })
 
 describe("count", () => {
@@ -805,6 +805,31 @@ describe("combination2", () => {
   )
 })
 
+describe("listToOption", () => {
+  test("returns None for empty list", () => expect(listToOption(list{}))->toEqual(None))
+  test("returns Some head for non-empty list", () =>
+    expect(listToOption(list{10, 20, 30}))->toEqual(Some(10))
+  )
+})
+
+describe("foldLeft0", () => {
+  test("returns the sole element for a singleton list", () =>
+    expect(foldLeft0(list{42}, \"-"))->toEqual(42)
+  )
+  test("folds from left to right using the first element as initial accumulator", () =>
+    expect(foldLeft0(list{10, 3, 2}, \"-"))->toEqual(5)
+  )
+})
+
+describe("foldRight0", () => {
+  test("returns the sole element for a singleton list", () =>
+    expect(foldRight0(list{"a"}, (acc, x) => acc ++ x))->toEqual("a")
+  )
+  test("folds from right to left using the last element as initial accumulator", () =>
+    expect(foldRight0(list{"a", "b", "c"}, (acc, x) => acc ++ x))->toEqual("cba")
+  )
+})
+
 describe("transpose", () => {
   test("empty and all-empty inputs return empty list", () =>
     expect((transpose(list{}), transpose(list{list{}, list{}})))->toEqual((list{}, list{}))
@@ -815,6 +840,9 @@ describe("transpose", () => {
       list{2, 5},
       list{3, 6},
     })
+  )
+  test("transposes single-element rows into a single row", () =>
+    expect(transpose(list{list{1}, list{2}, list{3}}))->toEqual(list{list{1, 2, 3}})
   )
   test("handles jagged lists and embedded empty rows", () =>
     expect((
@@ -832,12 +860,27 @@ describe("transpose", () => {
   })
 })
 
+describe("zipWith", () => {
+  test("returns empty list when either input is empty", () =>
+    expect((zipWith(list{}, list{1, 2}, \"+"), zipWith(list{1, 2}, list{}, \"+")))->toEqual((
+      list{},
+      list{},
+    ))
+  )
+  test("combines elements up to the shorter list", () =>
+    expect(zipWith(list{1, 2, 3}, list{10, 20}, \"+"))->toEqual(list{11, 22})
+  )
+})
+
 describe("unfold", () => {
   test("returns empty list when predicate holds immediately", () =>
     expect(unfold(x => x >= 0, x => (x, x + 1), 0))->toEqual(list{})
   )
   test("generates elements in order", () =>
     expect(unfold(x => x > 5, x => (x, x + 1), 1))->toEqual(list{1, 2, 3, 4, 5})
+  )
+  test("generates mapped elements until predicate returns true", () =>
+    expect(unfold(n => n > 4, n => (n * 10, n + 1), 1))->toEqual(list{10, 20, 30, 40})
   )
   test("handles 25,000 elements without stack overflow", () => {
     let result = unfold(x => x >= 25000, x => (x, x + 1), 0)
