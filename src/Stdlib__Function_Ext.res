@@ -44,7 +44,7 @@ let compose: ('a => 'b, 'b => 'c, 'a) => 'c = (f, g, x) => g(f(x))
 /**
   composeRight(f,g,x) = f(g(x))
   */
-let composeRight: ('a => 'b, 'b => 'c, 'a) => 'c = (f, g, x) => compose(g, f, x)
+let composeRight: ('b => 'c, 'a => 'b, 'a) => 'c = (f, g, x) => compose(g, f, x)
 
 let compose3 = (f, g, h, x) => h(g(f(x)))
 let compose4 = (f, g, h, i, x) => i(h(g(f(x))))

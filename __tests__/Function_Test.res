@@ -18,6 +18,12 @@ let increment = x => x + 1
 let double = x => x * 2
 test("compose", () => expect(Fun.compose(increment, double, ...)(1))->toEqual(4))
 test("composeRight", () => expect(Fun.composeRight(increment, double, ...)(1))->toEqual(3))
+test("composeRight heterogeneous types", () =>
+  expect(Function.composeRight(n => Int.toString(n), String.length, "hello"))->toEqual("5")
+)
+test("composeRight heterogeneous partial application", () =>
+  expect(Function.composeRight(Int.isEven, String.length, ...)("abcd"))->toEqual(true)
+)
 test("tap", () =>
   expect(
     Fun.tap(
