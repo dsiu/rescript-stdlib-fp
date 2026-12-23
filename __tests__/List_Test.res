@@ -256,6 +256,22 @@ describe("sliding", () => {
     expect(sliding(list{1, 2, 3, 4, 5}, ~size=2, ~step=3))->toEqual(list{list{1, 2}, list{4, 5}})
   )
   test("step 7", () => expect(sliding(list{1, 2, 3, 4, 5}, ~size=7))->toEqual(list{}))
+  test("size <= 0 or step <= 0 returns empty list", () =>
+    expect((
+      sliding(list{1, 2, 3}, ~size=0),
+      sliding(list{1, 2, 3}, ~size=-1),
+      sliding(list{1, 2, 3}, ~size=2, ~step=0),
+      sliding(list{1, 2, 3}, ~size=2, ~step=-2),
+    ))->toEqual((list{}, list{}, list{}, list{}))
+  )
+  test("handles 20,000 elements without stack overflow", () => {
+    let windows = sliding(range(20000), ~size=2)
+    expect((length(windows), head(windows), last(windows)))->toEqual((
+      19999,
+      Some(list{0, 1}),
+      Some(list{19998, 19999}),
+    ))
+  })
 })
 
 describe("groupWhile", () => {
@@ -682,6 +698,12 @@ describe("chunksOf", () => {
       chunksOf(~size=2, list{"#FFBA49", "#9984D4", "#20A39E", "#EF5B5B", "#23001E"}),
     )->toEqual(list{list{"#FFBA49", "#9984D4"}, list{"#20A39E", "#EF5B5B"}})
   )
+  test("size <= 0 returns empty list", () =>
+    expect((chunksOf(~size=0, list{1, 2, 3}), chunksOf(~size=-2, list{1, 2, 3})))->toEqual((
+      list{},
+      list{},
+    ))
+  )
 })
 
 describe("initialize", () => {
@@ -781,4 +803,44 @@ describe("combination2", () => {
       (2, "b"),
     })
   )
+})
+
+describe("transpose", () => {
+  test("empty and all-empty inputs return empty list", () =>
+    expect((transpose(list{}), transpose(list{list{}, list{}})))->toEqual((list{}, list{}))
+  )
+  test("transposes rectangular matrix", () =>
+    expect(transpose(list{list{1, 2, 3}, list{4, 5, 6}}))->toEqual(list{
+      list{1, 4},
+      list{2, 5},
+      list{3, 6},
+    })
+  )
+  test("handles jagged lists and embedded empty rows", () =>
+    expect((
+      transpose(list{list{1, 2}, list{3}, list{4, 5, 6}}),
+      transpose(list{list{1}, list{}, list{2, 3}}),
+    ))->toEqual((list{list{1, 3, 4}, list{2, 5}, list{6}}, list{list{1, 2}, list{3}}))
+  )
+  test("handles 20,000 columns without stack overflow", () => {
+    let transposed = transpose(list{range(20000), range(20000)})
+    expect((length(transposed), head(transposed), last(transposed)))->toEqual((
+      20000,
+      Some(list{0, 0}),
+      Some(list{19999, 19999}),
+    ))
+  })
+})
+
+describe("unfold", () => {
+  test("returns empty list when predicate holds immediately", () =>
+    expect(unfold(x => x >= 0, x => (x, x + 1), 0))->toEqual(list{})
+  )
+  test("generates elements in order", () =>
+    expect(unfold(x => x > 5, x => (x, x + 1), 1))->toEqual(list{1, 2, 3, 4, 5})
+  )
+  test("handles 25,000 elements without stack overflow", () => {
+    let result = unfold(x => x >= 25000, x => (x, x + 1), 0)
+    expect((length(result), head(result), last(result)))->toEqual((25000, Some(0), Some(24999)))
+  })
 })

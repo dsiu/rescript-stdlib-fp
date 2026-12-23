@@ -45,19 +45,27 @@ let foldRight0: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) => {
 // ref: https://hackage.haskell.org/package/base-4.19.0.0/docs/src/Data.OldList.html#local-6989586621679700075
 // todo: needs tests
 //
-let rec transpose = a => {
-  switch a {
-  | list{} => list{}
-  | list{list{}, ...xss} => transpose(xss)
-  | list{list{x, ...xs}, ...xss} => {
-      let (hds, tls) = L.unzip(
-        L.map(xss, y => {
-          (headExn(y), tailExn(y))
-        }),
-      )
-      list{list{x, ...hds}, ...transpose(list{xs, ...tls})}
+let transpose = a => {
+  let rec extractColumn = (rows, hds, tls) =>
+    switch rows {
+    | list{} => (L.reverse(hds), L.reverse(tls))
+    | list{list{}, ...rest} => extractColumn(rest, hds, tls)
+    | list{list{x}, ...rest} => extractColumn(rest, list{x, ...hds}, tls)
+    | list{list{x, ...xs}, ...rest} => extractColumn(rest, list{x, ...hds}, list{xs, ...tls})
     }
-  }
+
+  let rec loop = (rows, acc) =>
+    switch rows {
+    | list{} => L.reverse(acc)
+    | _ =>
+      let (col, nextRows) = extractColumn(rows, list{}, list{})
+      switch col {
+      | list{} => L.reverse(acc)
+      | _ => loop(nextRows, list{col, ...acc})
+      }
+    }
+
+  loop(a, list{})
 }
 
 let zipWith = TableclothList.map2
@@ -91,14 +99,17 @@ let combination2: (list<'a>, list<'b>, ('a, 'b) => 'c) => list<'c> = (a, b, f) =
 // ref: https://thealmarty.com/2018/12/18/using-unfolds-to-iterate-in-haskell-and-ocaml/
 
 // The unfold function takes in a predicate (p) and a function (g) which takes an input (b).
-let rec unfold = (p, g, b) =>
-  if p(b) {
-    list{}
-  } else {
-    switch g(b) {
-    | (a, b') => list{a, ...unfold(p, g, b')}
+let unfold = (p, g, b) => {
+  let rec loop = (acc, seed) =>
+    if p(seed) {
+      L.reverse(acc)
+    } else {
+      let (a, nextSeed) = g(seed)
+      loop(list{a, ...acc}, nextSeed)
     }
-  }
+
+  loop(list{}, b)
+}
 
 // The iterate function takes in a function (f), and uses the unfold function with p and g passed. b
 // is to be passed.

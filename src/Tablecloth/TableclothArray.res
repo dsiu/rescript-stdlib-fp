@@ -114,7 +114,7 @@ let zip = (a, b) => map2(a, b, (a, b) => (a, b))
 
 let sliding = (~step=1, a, ~size) => {
   let n = Array.length(a)
-  if size > n {
+  if size <= 0 || step <= 0 || size > n {
     []
   } else {
     initialize(1 + (n - size) / step, i => initialize(size, j => a[i * step + j]->Option.getExn))

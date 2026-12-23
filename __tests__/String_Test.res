@@ -100,8 +100,20 @@ describe("insertAt", () => {
 test("toArray", () =>
   expect(String.toArray("Standard"))->toEqual(['S', 't', 'a', 'n', 'd', 'a', 'r', 'd'])
 )
+test("toArray handles non-Latin-1 Unicode and emoji without throwing", () =>
+  expect((fromArray(String.toArray("a€中")), fromArray(String.toArray("a🚀b"))))->toEqual((
+    "a€中",
+    "a🚀b",
+  ))
+)
 test("toList", () =>
   expect(String.toList("Standard"))->toEqual(list{'S', 't', 'a', 'n', 'd', 'a', 'r', 'd'})
+)
+test("toList handles non-Latin-1 Unicode and emoji without throwing", () =>
+  expect((fromList(String.toList("a€中")), fromList(String.toList("a🚀b"))))->toEqual((
+    "a€中",
+    "a🚀b",
+  ))
 )
 
 describe("capitalize", () => {
@@ -233,6 +245,12 @@ describe("forEach", () => {
     forEach("Hello", f)
     expect(result.contents)->toEqual(['o', 'l', 'l', 'e', 'H'])
   })
+
+  test("should handle non-Latin-1 Unicode and emoji without throwing", () => {
+    let codes = ref([])
+    forEach("a€🚀", ch => codes := Array.concat(codes.contents, [Char.toCode(ch)]))
+    expect(codes.contents)->toEqual([97, 8364, 55357, 56960])
+  })
 })
 
 describe("fold", () => {
@@ -250,6 +268,11 @@ describe("fold", () => {
     let largeString = initialize(10000, ~f=Fn.constant('a', ...))
     let result = largeString->fold(~initial=0, ~f=(acc, ch) => acc + Char.toCode(ch))
     expect(result)->toEqual(970000) // 97 (a) * 10000 = 970000
+  })
+
+  test("should handle non-Latin-1 Unicode and emoji without throwing", () => {
+    let result = "a€🚀"->fold(~initial=0, ~f=(acc, ch) => acc + Char.toCode(ch))
+    expect(result)->toEqual(97 + 8364 + 55357 + 56960)
   })
 })
 

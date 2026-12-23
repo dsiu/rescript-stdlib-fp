@@ -185,22 +185,27 @@ let rec dropWhile = (t, ~f) =>
 
 let isEmpty = t => t == list{}
 
-let sliding = (~step=1, t, ~size) => {
-  let rec loop = t =>
-    if isEmpty(t) {
-      list{}
-    } else {
-      let sample = Belt.List.take(t, size)
-      let rest = Belt.List.drop(t, step)
-      switch (sample, rest) {
-      | (None, _) => list{}
-      | (Some(x), None) => list{x}
-      | (Some(x), Some(xs)) => list{x, ...loop(xs)}
+let sliding = (~step=1, t, ~size) =>
+  if size <= 0 || step <= 0 {
+    list{}
+  } else {
+    let rec loop = (acc, remaining) =>
+      switch remaining {
+      | list{} => reverse(acc)
+      | _ =>
+        switch L.take(remaining, size) {
+        | None => reverse(acc)
+        | Some(window) =>
+          let nextAcc = list{window, ...acc}
+          switch L.drop(remaining, step) {
+          | None => reverse(nextAcc)
+          | Some(rest) => loop(nextAcc, rest)
+          }
+        }
       }
-    }
 
-  loop(t)
-}
+    loop(list{}, t)
+  }
 
 let chunksOf = (t, ~size) => sliding(t, ~step=size, ~size)
 
