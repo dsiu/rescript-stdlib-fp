@@ -341,7 +341,7 @@ let groupi = (l, ~break) => {
   }
 }
 
-let groupWhile = (l, ~f) => groupi(l, ~break=(_, x, y) => f(x, y))
+let groupWhile = (l, ~f) => groupi(l, ~break=(_, x, y) => !f(x, y))
 
 let insertAt = (t, ~index, ~value) => {
   switch splitAt(t, index) {
