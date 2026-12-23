@@ -64,7 +64,7 @@ describe("negate", () => {
   test("negative number", () => expect(Int.negate(-7))->toEqual(7))
   test("zero", () => expect(Int.negate(0))->toEqual(-0))
 })
-describe("modulo", () =>
+describe("modulo", () => {
   test("documentation examples", () =>
     expect(Array.map([-4, -3, -2, -1, 0, 1, 2, 3, 4], a => Int.modulo(a, ~by=3)))->toEqual([
       2,
@@ -78,7 +78,39 @@ describe("modulo", () =>
       1,
     ])
   )
-)
+  test("by 4 across negative and positive values", () =>
+    expect(
+      Array.map([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], a => Int.modulo(a, ~by=4)),
+    )->toEqual([3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1])
+  )
+  test("by 5 with negative values", () =>
+    expect(Array.map([-6, -5, -4, -3, -2, -1], a => Int.modulo(a, ~by=5)))->toEqual([
+      4,
+      0,
+      1,
+      2,
+      3,
+      4,
+    ])
+  )
+  test("negative divisor returns result in [0, abs(by) - 1]", () =>
+    expect(
+      Array.map([-5, -4, -3, -1, 0, 1, 3, 4, 5], a => Int.modulo(a, ~by=-4)),
+    )->toEqual([3, 0, 1, 3, 0, 1, 3, 0, 1])
+  )
+  test("large negative dividend does not overflow", () =>
+    expect(Int.modulo(-1_500_000_000, ~by=7))->toEqual(5)
+  )
+  test("minValue does not overflow", () =>
+    expect((
+      Int.modulo(Int.Constants.minValue, ~by=3),
+      Int.modulo(Int.Constants.minValue, ~by=4),
+      Int.modulo(Int.Constants.minValue, ~by=5),
+      Int.modulo(Int.Constants.minValue, ~by=Int.Constants.maxValue),
+    ))->toEqual((1, 0, 2, Int.Constants.maxValue - 1))
+  )
+  test("division by zero", () => toThrow(expect(() => Int.modulo(3, ~by=0))))
+})
 describe("remainder", () =>
   test("documentation examples", () =>
     expect(Array.map([-4, -2, -1, 0, 1, 2, 3, 4], a => Int.remainder(a, ~by=3)))->toEqual([

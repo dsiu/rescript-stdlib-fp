@@ -51,14 +51,11 @@ let negate = \"~-"
 let remainder = (n, ~by) => mod(n, by)
 
 let modulo = (n, ~by) =>
-  mod(
-    if n <= 0 {
-      abs(n) * 2
-    } else {
-      n
-    },
-    by,
-  )
+  switch mod(n, by) {
+  | 0 => 0
+  | r if r < 0 => r + abs(by)
+  | r => r
+  }
 
 // use RescriptCore.Math.Int.max instead
 //let maximum = (a, b) => Js.Math.max_int(a, b)

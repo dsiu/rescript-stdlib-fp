@@ -41,27 +41,103 @@ Jest.describe("negate", () => {
   Jest.test("zero", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Int.negate(0)), 0));
 });
 
-Jest.describe("modulo", () => Jest.test("documentation examples", () => Jest.Expect.toEqual(Jest.Expect.expect([
-  -4,
-  -3,
-  -2,
-  -1,
-  0,
-  1,
-  2,
-  3,
-  4
-].map(a => Stdlib__Int.modulo(a, 3))), [
-  2,
-  0,
-  1,
-  2,
-  0,
-  1,
-  2,
-  0,
-  1
-])));
+Jest.describe("modulo", () => {
+  Jest.test("documentation examples", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    -4,
+    -3,
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4
+  ].map(a => Stdlib__Int.modulo(a, 3))), [
+    2,
+    0,
+    1,
+    2,
+    0,
+    1,
+    2,
+    0,
+    1
+  ]));
+  Jest.test("by 4 across negative and positive values", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    -5,
+    -4,
+    -3,
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ].map(a => Stdlib__Int.modulo(a, 4))), [
+    3,
+    0,
+    1,
+    2,
+    3,
+    0,
+    1,
+    2,
+    3,
+    0,
+    1
+  ]));
+  Jest.test("by 5 with negative values", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    -6,
+    -5,
+    -4,
+    -3,
+    -2,
+    -1
+  ].map(a => Stdlib__Int.modulo(a, 5))), [
+    4,
+    0,
+    1,
+    2,
+    3,
+    4
+  ]));
+  Jest.test("negative divisor returns result in [0, abs(by) - 1]", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    -5,
+    -4,
+    -3,
+    -1,
+    0,
+    1,
+    3,
+    4,
+    5
+  ].map(a => Stdlib__Int.modulo(a, -4))), [
+    3,
+    0,
+    1,
+    3,
+    0,
+    1,
+    3,
+    0,
+    1
+  ]));
+  Jest.test("large negative dividend does not overflow", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Int.modulo(-1500000000, 7)), 5));
+  Jest.test("minValue does not overflow", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Int.modulo(Stdlib_Int.Constants.minValue, 3),
+    Stdlib__Int.modulo(Stdlib_Int.Constants.minValue, 4),
+    Stdlib__Int.modulo(Stdlib_Int.Constants.minValue, 5),
+    Stdlib__Int.modulo(Stdlib_Int.Constants.minValue, Stdlib_Int.Constants.maxValue)
+  ]), [
+    1,
+    0,
+    2,
+    Stdlib_Int.Constants.maxValue - 1 | 0
+  ]));
+  Jest.test("division by zero", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Int.modulo(3, 0))));
+});
 
 Jest.describe("remainder", () => Jest.test("documentation examples", () => Jest.Expect.toEqual(Jest.Expect.expect([
   -4,
