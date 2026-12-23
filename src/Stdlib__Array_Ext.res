@@ -160,24 +160,40 @@ let arrayToOption = Array.get(_, 0)
 
 /**
   http://zvon.org/other/haskell/Outputprelude/foldl1_f.html
-  todo: needs tests
 */
 let foldl1: (array<'a>, ('a, 'a) => 'a) => 'a = (xs, f) => {
-  open Array
-  let init = xs->getUnsafe(0)
-  let rest = xs->tail
-  rest->reduce(init, f)
+  let len = Array.length(xs)
+  switch len {
+  | 0 => JsError.throwWithMessage("Array.foldl1: empty array")
+  | _ => {
+      let rec loop = (i, acc) => {
+        switch i < len {
+        | true => loop(i + 1, f(acc, Array.getUnsafe(xs, i)))
+        | false => acc
+        }
+      }
+      loop(1, Array.getUnsafe(xs, 0))
+    }
+  }
 }
+
 /**
   http://zvon.org/other/haskell/Outputprelude/foldr1_f.html
-  todo: needs tests
 */
 let foldr1: (array<'a>, ('a, 'a) => 'a) => 'a = (xs, f) => {
-  open Array
-  let end = xs->length - 1
-  let init = xs->getUnsafe(end)
-  let rest = xs->slice(~start=0, ~end)
-  rest->reduceRight(init, f)
+  let len = Array.length(xs)
+  switch len {
+  | 0 => JsError.throwWithMessage("Array.foldr1: empty array")
+  | _ => {
+      let rec loop = (i, acc) => {
+        switch i >= 0 {
+        | true => loop(i - 1, f(acc, Array.getUnsafe(xs, i)))
+        | false => acc
+        }
+      }
+      loop(len - 2, Array.getUnsafe(xs, len - 1))
+    }
+  }
 }
 
 let unfoldr: ('b, 'b => option<('a, 'b)>) => array<'a> = (initial, f) => {

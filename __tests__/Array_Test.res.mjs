@@ -2281,4 +2281,34 @@ Jest.describe("combination4", () => {
   ]));
 });
 
+Jest.describe("foldl1", () => {
+  Jest.test("throws an error for an empty array", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Array.foldl1([], (acc, x) => acc + x | 0))));
+  Jest.test("returns the sole element for a single-element array without invoking f", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldl1([42], (param, param$1) => 0)), 42));
+  Jest.test("folds from left to right for a non-commutative operation", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldl1([
+    10,
+    3,
+    2
+  ], (acc, x) => acc - x | 0)), 5));
+  Jest.test("concatenates strings from left to right", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldl1([
+    "a",
+    "b",
+    "c"
+  ], (acc, x) => acc + x)), "abc"));
+});
+
+Jest.describe("foldr1", () => {
+  Jest.test("throws an error for an empty array", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Array.foldr1([], (acc, x) => acc + x | 0))));
+  Jest.test("returns the sole element for a single-element array without invoking f", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([42], (param, param$1) => 0)), 42));
+  Jest.test("folds from right to left for a non-commutative operation", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([
+    2,
+    3,
+    10
+  ], (acc, x) => acc - x | 0)), 5));
+  Jest.test("concatenates strings from right to left", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([
+    "a",
+    "b",
+    "c"
+  ], (acc, x) => acc + x)), "cba"));
+});
+
 /*  Not a pure module */

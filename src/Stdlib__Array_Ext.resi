@@ -190,8 +190,9 @@ let arrayToOption: array<'a> => option<'a>
 
 /**
   `foldl1(xs, f)` folds an array from the left, using the first element as the initial value.
+  Throws a JS `Error` if the array is empty.
 
-  @param {array<'a>} xs - The array to fold.
+  @param {array<'a>} xs - The non-empty array to fold.
   @param {('a, 'a) => 'a} f - The function to apply.
   @return {'a} - The result of the fold.
 */
@@ -199,8 +200,9 @@ let foldl1: (array<'a>, ('a, 'a) => 'a) => 'a
 
 /**
   `foldr1(xs, f)` folds an array from the right, using the last element as the initial value.
+  Throws a JS `Error` if the array is empty.
 
-  @param {array<'a>} xs - The array to fold.
+  @param {array<'a>} xs - The non-empty array to fold.
   @param {('a, 'a) => 'a} f - The function to apply.
   @return {'a} - The result of the fold.
 */

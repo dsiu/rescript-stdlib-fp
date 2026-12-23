@@ -1038,3 +1038,39 @@ describe("combination4", () => {
     ])
   })
 })
+
+describe("foldl1", () => {
+  test("throws an error for an empty array", () => {
+    expect(() => foldl1([], (acc, x) => acc + x))->toThrow
+  })
+
+  test("returns the sole element for a single-element array without invoking f", () => {
+    expect(foldl1([42], (_, _) => 0))->toEqual(42)
+  })
+
+  test("folds from left to right for a non-commutative operation", () => {
+    expect(foldl1([10, 3, 2], (acc, x) => acc - x))->toEqual(5)
+  })
+
+  test("concatenates strings from left to right", () => {
+    expect(foldl1(["a", "b", "c"], (acc, x) => acc ++ x))->toEqual("abc")
+  })
+})
+
+describe("foldr1", () => {
+  test("throws an error for an empty array", () => {
+    expect(() => foldr1([], (acc, x) => acc + x))->toThrow
+  })
+
+  test("returns the sole element for a single-element array without invoking f", () => {
+    expect(foldr1([42], (_, _) => 0))->toEqual(42)
+  })
+
+  test("folds from right to left for a non-commutative operation", () => {
+    expect(foldr1([2, 3, 10], (acc, x) => acc - x))->toEqual(5)
+  })
+
+  test("concatenates strings from right to left", () => {
+    expect(foldr1(["a", "b", "c"], (acc, x) => acc ++ x))->toEqual("cba")
+  })
+})

@@ -261,3 +261,15 @@ describe("unlines", () => {
   )
   test("preserves empty lines", () => expect(unlines(["a", "", "b"]))->toEqual("a\n\nb\n"))
 })
+
+describe("first", () => {
+  test("returns empty string for empty string", () => expect(first(""))->toEqual(""))
+  test("returns the character for a single-character string", () => expect(first("a"))->toEqual("a"))
+  test("returns the first character of a string", () => expect(first("hello"))->toEqual("h"))
+})
+
+describe("last", () => {
+  test("returns empty string for empty string", () => expect(last(""))->toEqual(""))
+  test("returns the character for a single-character string", () => expect(last("a"))->toEqual("a"))
+  test("returns the last character of a string", () => expect(last("hello"))->toEqual("o"))
+})
