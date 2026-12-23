@@ -14,6 +14,7 @@ module ArrayFloat = Stdlib__Set_Ext.Value.Array.Float
 module SetTuple2IntString = Stdlib__Set_Ext.Value.Tuple2.IntString
 module SetTuple2FloatFloat = Stdlib__Set_Ext.Value.Tuple2.FloatFloat
 module SetTuple3IntIntInt = Stdlib__Set_Ext.Value.Tuple3.IntIntInt
+module SetTuple3FloatFloatFloat = Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat
 
 describe("PrimInt", () => {
   let s = PrimInt.make()
@@ -1164,6 +1165,34 @@ describe("ArrayFloat", () => {
   test("ignore discards the set", () => {
     expect(sf->ArrayFloat.ignore)->toBe()
   })
+
+  test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = Float.Constants.nan
+    let posInf = Float.Constants.positiveInfinity
+    let negInf = Float.Constants.negativeInfinity
+
+    let s = ArrayFloat.fromArray([[nan, 1.0], [posInf, 1.0], [negInf, 1.0]])
+    let forEachVals = []
+    s->ArrayFloat.forEach(v => forEachVals->Array.push(v))
+
+    expect((
+      s->ArrayFloat.size,
+      s->ArrayFloat.has([nan, 1.0]),
+      s->ArrayFloat.has([posInf, 1.0]),
+      s->ArrayFloat.has([negInf, 1.0]),
+      s->ArrayFloat.values->Iterator.toArray,
+      s->ArrayFloat.toArray,
+      forEachVals,
+    ))->toEqual((
+      3,
+      true,
+      true,
+      true,
+      [[nan, 1.0], [posInf, 1.0], [negInf, 1.0]],
+      [[nan, 1.0], [posInf, 1.0], [negInf, 1.0]],
+      [[nan, 1.0], [posInf, 1.0], [negInf, 1.0]],
+    ))
+  })
 })
 
 describe("SetTuple2IntString", () => {
@@ -1399,6 +1428,34 @@ describe("SetTuple2FloatFloat", () => {
   test("ignore discards the set", () => {
     expect(stff->SetTuple2FloatFloat.ignore)->toBe()
   })
+
+  test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = Float.Constants.nan
+    let posInf = Float.Constants.positiveInfinity
+    let negInf = Float.Constants.negativeInfinity
+
+    let s = SetTuple2FloatFloat.fromArray([(nan, 1.0), (posInf, 1.0), (negInf, 1.0)])
+    let forEachVals = []
+    s->SetTuple2FloatFloat.forEach(v => forEachVals->Array.push(v))
+
+    expect((
+      s->SetTuple2FloatFloat.size,
+      s->SetTuple2FloatFloat.has((nan, 1.0)),
+      s->SetTuple2FloatFloat.has((posInf, 1.0)),
+      s->SetTuple2FloatFloat.has((negInf, 1.0)),
+      s->SetTuple2FloatFloat.values->Iterator.toArray,
+      s->SetTuple2FloatFloat.toArray,
+      forEachVals,
+    ))->toEqual((
+      3,
+      true,
+      true,
+      true,
+      [(nan, 1.0), (posInf, 1.0), (negInf, 1.0)],
+      [(nan, 1.0), (posInf, 1.0), (negInf, 1.0)],
+      [(nan, 1.0), (posInf, 1.0), (negInf, 1.0)],
+    ))
+  })
 })
 
 describe("SetTuple3IntIntInt", () => {
@@ -1514,5 +1571,39 @@ describe("SetTuple3IntIntInt", () => {
 
   test("ignore discards the set", () => {
     expect(stiii->SetTuple3IntIntInt.ignore)->toBe()
+  })
+})
+
+describe("SetTuple3FloatFloatFloat", () => {
+  test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = Float.Constants.nan
+    let posInf = Float.Constants.positiveInfinity
+    let negInf = Float.Constants.negativeInfinity
+
+    let s = SetTuple3FloatFloatFloat.fromArray([
+      (nan, 1.0, 2.0),
+      (posInf, 1.0, 2.0),
+      (negInf, 1.0, 2.0),
+    ])
+    let forEachVals = []
+    s->SetTuple3FloatFloatFloat.forEach(v => forEachVals->Array.push(v))
+
+    expect((
+      s->SetTuple3FloatFloatFloat.size,
+      s->SetTuple3FloatFloatFloat.has((nan, 1.0, 2.0)),
+      s->SetTuple3FloatFloatFloat.has((posInf, 1.0, 2.0)),
+      s->SetTuple3FloatFloatFloat.has((negInf, 1.0, 2.0)),
+      s->SetTuple3FloatFloatFloat.values->Iterator.toArray,
+      s->SetTuple3FloatFloatFloat.toArray,
+      forEachVals,
+    ))->toEqual((
+      3,
+      true,
+      true,
+      true,
+      [(nan, 1.0, 2.0), (posInf, 1.0, 2.0), (negInf, 1.0, 2.0)],
+      [(nan, 1.0, 2.0), (posInf, 1.0, 2.0), (negInf, 1.0, 2.0)],
+      [(nan, 1.0, 2.0), (posInf, 1.0, 2.0), (negInf, 1.0, 2.0)],
+    ))
   })
 })

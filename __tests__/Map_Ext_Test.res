@@ -744,6 +744,44 @@ describe("ArrayFloat", () => {
     let entries = af->ArrayFloat.entries->Iterator.toArray
     expect(entries)->toEqual([([1.1, 2.2, 3.3], "123"), ([4.4, 5.5, 6.6], "456")])
   })
+
+  test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = Float.Constants.nan
+    let posInf = Float.Constants.positiveInfinity
+    let negInf = Float.Constants.negativeInfinity
+
+    let m = ArrayFloat.fromArray([
+      ([nan, 1.0], "nan"),
+      ([posInf, 1.0], "posInf"),
+      ([negInf, 1.0], "negInf"),
+    ])
+    let forEachVals = []
+    m->ArrayFloat.forEach(v => forEachVals->Array.push(v))
+    let forEachEntries = []
+    m->ArrayFloat.forEachWithKey((v, k) => forEachEntries->Array.push((k, v)))
+
+    expect((
+      m->ArrayFloat.size,
+      m->ArrayFloat.get([nan, 1.0]),
+      m->ArrayFloat.get([posInf, 1.0]),
+      m->ArrayFloat.get([negInf, 1.0]),
+      m->ArrayFloat.keys->Iterator.toArray,
+      m->ArrayFloat.values->Iterator.toArray,
+      m->ArrayFloat.entries->Iterator.toArray,
+      forEachVals,
+      forEachEntries,
+    ))->toEqual((
+      3,
+      Some("nan"),
+      Some("posInf"),
+      Some("negInf"),
+      [[nan, 1.0], [posInf, 1.0], [negInf, 1.0]],
+      ["nan", "posInf", "negInf"],
+      [([nan, 1.0], "nan"), ([posInf, 1.0], "posInf"), ([negInf, 1.0], "negInf")],
+      ["nan", "posInf", "negInf"],
+      [([nan, 1.0], "nan"), ([posInf, 1.0], "posInf"), ([negInf, 1.0], "negInf")],
+    ))
+  })
 })
 
 describe("Tuple2.FloatFloat", () => {
@@ -805,6 +843,44 @@ describe("Tuple2.FloatFloat", () => {
   test("entries", () => {
     let entries = tff->Tuple2.FloatFloat.entries->Iterator.toArray
     expect(entries)->toEqual([((1.1, 2.2), 12), ((3.3, 4.4), 34)])
+  })
+
+  test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = Float.Constants.nan
+    let posInf = Float.Constants.positiveInfinity
+    let negInf = Float.Constants.negativeInfinity
+
+    let m = Tuple2.FloatFloat.fromArray([
+      ((nan, 1.0), "nan"),
+      ((posInf, 1.0), "posInf"),
+      ((negInf, 1.0), "negInf"),
+    ])
+    let forEachVals = []
+    m->Tuple2.FloatFloat.forEach(v => forEachVals->Array.push(v))
+    let forEachEntries = []
+    m->Tuple2.FloatFloat.forEachWithKey((v, k) => forEachEntries->Array.push((k, v)))
+
+    expect((
+      m->Tuple2.FloatFloat.size,
+      m->Tuple2.FloatFloat.get((nan, 1.0)),
+      m->Tuple2.FloatFloat.get((posInf, 1.0)),
+      m->Tuple2.FloatFloat.get((negInf, 1.0)),
+      m->Tuple2.FloatFloat.keys->Iterator.toArray,
+      m->Tuple2.FloatFloat.values->Iterator.toArray,
+      m->Tuple2.FloatFloat.entries->Iterator.toArray,
+      forEachVals,
+      forEachEntries,
+    ))->toEqual((
+      3,
+      Some("nan"),
+      Some("posInf"),
+      Some("negInf"),
+      [(nan, 1.0), (posInf, 1.0), (negInf, 1.0)],
+      ["nan", "posInf", "negInf"],
+      [((nan, 1.0), "nan"), ((posInf, 1.0), "posInf"), ((negInf, 1.0), "negInf")],
+      ["nan", "posInf", "negInf"],
+      [((nan, 1.0), "nan"), ((posInf, 1.0), "posInf"), ((negInf, 1.0), "negInf")],
+    ))
   })
 })
 
@@ -1078,5 +1154,43 @@ describe("Tuple3.FloatFloatFloat", () => {
   test("entries returns iterator of entries", () => {
     let entries = m->Tuple3.FloatFloatFloat.entries->Iterator.toArray
     expect(entries->Array.length)->toBe(2)
+  })
+
+  test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = Float.Constants.nan
+    let posInf = Float.Constants.positiveInfinity
+    let negInf = Float.Constants.negativeInfinity
+
+    let m = Tuple3.FloatFloatFloat.fromArray([
+      ((nan, 1.0, 2.0), "nan"),
+      ((posInf, 1.0, 2.0), "posInf"),
+      ((negInf, 1.0, 2.0), "negInf"),
+    ])
+    let forEachVals = []
+    m->Tuple3.FloatFloatFloat.forEach(v => forEachVals->Array.push(v))
+    let forEachEntries = []
+    m->Tuple3.FloatFloatFloat.forEachWithKey((v, k) => forEachEntries->Array.push((k, v)))
+
+    expect((
+      m->Tuple3.FloatFloatFloat.size,
+      m->Tuple3.FloatFloatFloat.get((nan, 1.0, 2.0)),
+      m->Tuple3.FloatFloatFloat.get((posInf, 1.0, 2.0)),
+      m->Tuple3.FloatFloatFloat.get((negInf, 1.0, 2.0)),
+      m->Tuple3.FloatFloatFloat.keys->Iterator.toArray,
+      m->Tuple3.FloatFloatFloat.values->Iterator.toArray,
+      m->Tuple3.FloatFloatFloat.entries->Iterator.toArray,
+      forEachVals,
+      forEachEntries,
+    ))->toEqual((
+      3,
+      Some("nan"),
+      Some("posInf"),
+      Some("negInf"),
+      [(nan, 1.0, 2.0), (posInf, 1.0, 2.0), (negInf, 1.0, 2.0)],
+      ["nan", "posInf", "negInf"],
+      [((nan, 1.0, 2.0), "nan"), ((posInf, 1.0, 2.0), "posInf"), ((negInf, 1.0, 2.0), "negInf")],
+      ["nan", "posInf", "negInf"],
+      [((nan, 1.0, 2.0), "nan"), ((posInf, 1.0, 2.0), "posInf"), ((negInf, 1.0, 2.0), "negInf")],
+    ))
   })
 })

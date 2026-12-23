@@ -998,6 +998,140 @@ Jest.describe("ArrayFloat", () => {
       ]
     ]);
   });
+  Jest.test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = NaN;
+    let posInf = Number.POSITIVE_INFINITY;
+    let negInf = Number.NEGATIVE_INFINITY;
+    let m = Stdlib__Map_Ext.Key.$$Array.Float.fromArray([
+      [
+        [
+          nan,
+          1.0
+        ],
+        "nan"
+      ],
+      [
+        [
+          posInf,
+          1.0
+        ],
+        "posInf"
+      ],
+      [
+        [
+          negInf,
+          1.0
+        ],
+        "negInf"
+      ]
+    ]);
+    let forEachVals = [];
+    Stdlib__Map_Ext.Key.$$Array.Float.forEach(m, v => {
+      forEachVals.push(v);
+    });
+    let forEachEntries = [];
+    Stdlib__Map_Ext.Key.$$Array.Float.forEachWithKey(m, (v, k) => {
+      forEachEntries.push([
+        k,
+        v
+      ]);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__Map_Ext.Key.$$Array.Float.size(m),
+      Stdlib__Map_Ext.Key.$$Array.Float.get(m, [
+        nan,
+        1.0
+      ]),
+      Stdlib__Map_Ext.Key.$$Array.Float.get(m, [
+        posInf,
+        1.0
+      ]),
+      Stdlib__Map_Ext.Key.$$Array.Float.get(m, [
+        negInf,
+        1.0
+      ]),
+      Stdlib__Map_Ext.Key.$$Array.Float.keys(m).toArray(),
+      Stdlib__Map_Ext.Key.$$Array.Float.values(m).toArray(),
+      Stdlib__Map_Ext.Key.$$Array.Float.entries(m).toArray(),
+      forEachVals,
+      forEachEntries
+    ]), [
+      3,
+      "nan",
+      "posInf",
+      "negInf",
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ],
+      [
+        "nan",
+        "posInf",
+        "negInf"
+      ],
+      [
+        [
+          [
+            nan,
+            1.0
+          ],
+          "nan"
+        ],
+        [
+          [
+            posInf,
+            1.0
+          ],
+          "posInf"
+        ],
+        [
+          [
+            negInf,
+            1.0
+          ],
+          "negInf"
+        ]
+      ],
+      [
+        "nan",
+        "posInf",
+        "negInf"
+      ],
+      [
+        [
+          [
+            nan,
+            1.0
+          ],
+          "nan"
+        ],
+        [
+          [
+            posInf,
+            1.0
+          ],
+          "posInf"
+        ],
+        [
+          [
+            negInf,
+            1.0
+          ],
+          "negInf"
+        ]
+      ]
+    ]);
+  });
 });
 
 Jest.describe("Tuple2.FloatFloat", () => {
@@ -1136,6 +1270,140 @@ Jest.describe("Tuple2.FloatFloat", () => {
           4.4
         ],
         34
+      ]
+    ]);
+  });
+  Jest.test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = NaN;
+    let posInf = Number.POSITIVE_INFINITY;
+    let negInf = Number.NEGATIVE_INFINITY;
+    let m = Stdlib__Map_Ext.Key.Tuple2.FloatFloat.fromArray([
+      [
+        [
+          nan,
+          1.0
+        ],
+        "nan"
+      ],
+      [
+        [
+          posInf,
+          1.0
+        ],
+        "posInf"
+      ],
+      [
+        [
+          negInf,
+          1.0
+        ],
+        "negInf"
+      ]
+    ]);
+    let forEachVals = [];
+    Stdlib__Map_Ext.Key.Tuple2.FloatFloat.forEach(m, v => {
+      forEachVals.push(v);
+    });
+    let forEachEntries = [];
+    Stdlib__Map_Ext.Key.Tuple2.FloatFloat.forEachWithKey(m, (v, k) => {
+      forEachEntries.push([
+        k,
+        v
+      ]);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__Map_Ext.Key.Tuple2.FloatFloat.size(m),
+      Stdlib__Map_Ext.Key.Tuple2.FloatFloat.get(m, [
+        nan,
+        1.0
+      ]),
+      Stdlib__Map_Ext.Key.Tuple2.FloatFloat.get(m, [
+        posInf,
+        1.0
+      ]),
+      Stdlib__Map_Ext.Key.Tuple2.FloatFloat.get(m, [
+        negInf,
+        1.0
+      ]),
+      Stdlib__Map_Ext.Key.Tuple2.FloatFloat.keys(m).toArray(),
+      Stdlib__Map_Ext.Key.Tuple2.FloatFloat.values(m).toArray(),
+      Stdlib__Map_Ext.Key.Tuple2.FloatFloat.entries(m).toArray(),
+      forEachVals,
+      forEachEntries
+    ]), [
+      3,
+      "nan",
+      "posInf",
+      "negInf",
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ],
+      [
+        "nan",
+        "posInf",
+        "negInf"
+      ],
+      [
+        [
+          [
+            nan,
+            1.0
+          ],
+          "nan"
+        ],
+        [
+          [
+            posInf,
+            1.0
+          ],
+          "posInf"
+        ],
+        [
+          [
+            negInf,
+            1.0
+          ],
+          "negInf"
+        ]
+      ],
+      [
+        "nan",
+        "posInf",
+        "negInf"
+      ],
+      [
+        [
+          [
+            nan,
+            1.0
+          ],
+          "nan"
+        ],
+        [
+          [
+            posInf,
+            1.0
+          ],
+          "posInf"
+        ],
+        [
+          [
+            negInf,
+            1.0
+          ],
+          "negInf"
+        ]
       ]
     ]);
   });
@@ -1590,6 +1858,155 @@ Jest.describe("Tuple3.FloatFloatFloat", () => {
   Jest.test("entries returns iterator of entries", () => {
     let entries = Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.entries(m).toArray();
     return Jest.Expect.toBe(Jest.Expect.expect(entries.length), 2);
+  });
+  Jest.test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = NaN;
+    let posInf = Number.POSITIVE_INFINITY;
+    let negInf = Number.NEGATIVE_INFINITY;
+    let m = Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.fromArray([
+      [
+        [
+          nan,
+          1.0,
+          2.0
+        ],
+        "nan"
+      ],
+      [
+        [
+          posInf,
+          1.0,
+          2.0
+        ],
+        "posInf"
+      ],
+      [
+        [
+          negInf,
+          1.0,
+          2.0
+        ],
+        "negInf"
+      ]
+    ]);
+    let forEachVals = [];
+    Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.forEach(m, v => {
+      forEachVals.push(v);
+    });
+    let forEachEntries = [];
+    Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.forEachWithKey(m, (v, k) => {
+      forEachEntries.push([
+        k,
+        v
+      ]);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.size(m),
+      Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.get(m, [
+        nan,
+        1.0,
+        2.0
+      ]),
+      Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.get(m, [
+        posInf,
+        1.0,
+        2.0
+      ]),
+      Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.get(m, [
+        negInf,
+        1.0,
+        2.0
+      ]),
+      Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.keys(m).toArray(),
+      Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.values(m).toArray(),
+      Stdlib__Map_Ext.Key.Tuple3.FloatFloatFloat.entries(m).toArray(),
+      forEachVals,
+      forEachEntries
+    ]), [
+      3,
+      "nan",
+      "posInf",
+      "negInf",
+      [
+        [
+          nan,
+          1.0,
+          2.0
+        ],
+        [
+          posInf,
+          1.0,
+          2.0
+        ],
+        [
+          negInf,
+          1.0,
+          2.0
+        ]
+      ],
+      [
+        "nan",
+        "posInf",
+        "negInf"
+      ],
+      [
+        [
+          [
+            nan,
+            1.0,
+            2.0
+          ],
+          "nan"
+        ],
+        [
+          [
+            posInf,
+            1.0,
+            2.0
+          ],
+          "posInf"
+        ],
+        [
+          [
+            negInf,
+            1.0,
+            2.0
+          ],
+          "negInf"
+        ]
+      ],
+      [
+        "nan",
+        "posInf",
+        "negInf"
+      ],
+      [
+        [
+          [
+            nan,
+            1.0,
+            2.0
+          ],
+          "nan"
+        ],
+        [
+          [
+            posInf,
+            1.0,
+            2.0
+          ],
+          "posInf"
+        ],
+        [
+          [
+            negInf,
+            1.0,
+            2.0
+          ],
+          "negInf"
+        ]
+      ]
+    ]);
   });
 });
 
