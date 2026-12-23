@@ -51,12 +51,48 @@ describe("JSONSerializable", () => {
   describe("Float", () => {
     test("round-trips through JSON.t", () => {
       let encoded: JSON.t = JSONSerializable.Float.jsonEncode(3.14)
-      expect(JSONSerializable.Float.jsonDecode(encoded))->toEqual(Some(3.14))
+      expect((JSON.stringify(encoded), JSONSerializable.Float.jsonDecode(encoded)))->toEqual((
+        "3.14",
+        Some(3.14),
+      ))
+    })
+
+    test("encodes and decodes NaN, Infinity, and -Infinity distinctly through JSON.stringify", () => {
+      let nan = Float.Constants.nan
+      let posInf = Float.Constants.positiveInfinity
+      let negInf = Float.Constants.negativeInfinity
+
+      let nanJson = JSONSerializable.Float.jsonEncode(nan)->JSON.stringify
+      let posInfJson = JSONSerializable.Float.jsonEncode(posInf)->JSON.stringify
+      let negInfJson = JSONSerializable.Float.jsonEncode(negInf)->JSON.stringify
+
+      let decodedNan = nanJson->JSON.parseExn->JSONSerializable.Float.jsonDecode
+      let decodedPosInf = posInfJson->JSON.parseExn->JSONSerializable.Float.jsonDecode
+      let decodedNegInf = negInfJson->JSON.parseExn->JSONSerializable.Float.jsonDecode
+
+      expect((
+        nanJson,
+        posInfJson,
+        negInfJson,
+        decodedNan->Option.mapOr(false, Float.isNaN),
+        decodedPosInf,
+        decodedNegInf,
+      ))->toEqual((
+        "\"NaN\"",
+        "\"Infinity\"",
+        "\"-Infinity\"",
+        true,
+        Some(posInf),
+        Some(negInf),
+      ))
     })
 
     test("returns None for non-float JSON", () => {
-      let encoded: JSON.t = JSON.Encode.bool(false)
-      expect(JSONSerializable.Float.jsonDecode(encoded))->toEqual(None)
+      expect((
+        JSONSerializable.Float.jsonDecode(JSON.Encode.bool(false)),
+        JSONSerializable.Float.jsonDecode(JSON.Encode.null),
+        JSONSerializable.Float.jsonDecode(JSON.Encode.string("3.14")),
+      ))->toEqual((None, None, None))
     })
   })
 })
@@ -96,6 +132,59 @@ describe("Serializable primitives", () => {
         Serializable.Float.fromString(s),
         Serializable.Float.fromStringUnsafe(s),
       ))->toEqual(("3.5", Some(3.5), 3.5))
+    })
+
+    test("round-trips NaN, Infinity, and -Infinity", () => {
+      let nan = Float.Constants.nan
+      let posInf = Float.Constants.positiveInfinity
+      let negInf = Float.Constants.negativeInfinity
+
+      let sNan = Serializable.Float.toString(nan)
+      let sPosInf = Serializable.Float.toString(posInf)
+      let sNegInf = Serializable.Float.toString(negInf)
+
+      expect((
+        sNan,
+        Serializable.Float.fromString(sNan)->Option.mapOr(false, Float.isNaN),
+        Float.isNaN(Serializable.Float.fromStringUnsafe(sNan)),
+        Serializable.Float.fromString(sPosInf),
+        Serializable.Float.fromStringUnsafe(sPosInf),
+        Serializable.Float.fromString(sNegInf),
+        Serializable.Float.fromStringUnsafe(sNegInf),
+      ))->toEqual(("NaN", true, true, Some(posInf), posInf, Some(negInf), negInf))
+    })
+
+    test("works with Map.Make on NaN, Infinity, and -Infinity", () => {
+      let nan = Float.Constants.nan
+      let posInf = Float.Constants.positiveInfinity
+      let negInf = Float.Constants.negativeInfinity
+
+      let m = FloatMap.fromArray([(nan, "nan"), (posInf, "posInf"), (negInf, "negInf")])
+      let keys = m->FloatMap.keys->Iterator.toArray
+      let values = m->FloatMap.values->Iterator.toArray
+      let entries = m->FloatMap.entries->Iterator.toArray
+      let forEachEntries = []
+      m->FloatMap.forEachWithKey((v, k) => forEachEntries->Array.push((k, v)))
+
+      expect((
+        m->FloatMap.size,
+        m->FloatMap.get(nan),
+        m->FloatMap.get(posInf),
+        m->FloatMap.get(negInf),
+        keys,
+        values,
+        entries,
+        forEachEntries,
+      ))->toEqual((
+        3,
+        Some("nan"),
+        Some("posInf"),
+        Some("negInf"),
+        [nan, posInf, negInf],
+        ["nan", "posInf", "negInf"],
+        [(nan, "nan"), (posInf, "posInf"), (negInf, "negInf")],
+        [(nan, "nan"), (posInf, "posInf"), (negInf, "negInf")],
+      ))
     })
 
     test("fromString returns None on invalid input", () => {

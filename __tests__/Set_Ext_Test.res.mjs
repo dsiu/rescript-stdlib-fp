@@ -1541,6 +1541,94 @@ Jest.describe("ArrayFloat", () => {
     ]);
   });
   Jest.test("ignore discards the set", () => Jest.Expect.toBe(Jest.Expect.expect(Stdlib__Set_Ext.Value.$$Array.Float.ignore(sf)), undefined));
+  Jest.test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = NaN;
+    let posInf = Number.POSITIVE_INFINITY;
+    let negInf = Number.NEGATIVE_INFINITY;
+    let s = Stdlib__Set_Ext.Value.$$Array.Float.fromArray([
+      [
+        nan,
+        1.0
+      ],
+      [
+        posInf,
+        1.0
+      ],
+      [
+        negInf,
+        1.0
+      ]
+    ]);
+    let forEachVals = [];
+    Stdlib__Set_Ext.Value.$$Array.Float.forEach(s, v => {
+      forEachVals.push(v);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__Set_Ext.Value.$$Array.Float.size(s),
+      Stdlib__Set_Ext.Value.$$Array.Float.has(s, [
+        nan,
+        1.0
+      ]),
+      Stdlib__Set_Ext.Value.$$Array.Float.has(s, [
+        posInf,
+        1.0
+      ]),
+      Stdlib__Set_Ext.Value.$$Array.Float.has(s, [
+        negInf,
+        1.0
+      ]),
+      Stdlib__Set_Ext.Value.$$Array.Float.values(s).toArray(),
+      Stdlib__Set_Ext.Value.$$Array.Float.toArray(s),
+      forEachVals
+    ]), [
+      3,
+      true,
+      true,
+      true,
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ],
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ],
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ]
+    ]);
+  });
 });
 
 Jest.describe("SetTuple2IntString", () => {
@@ -1939,6 +2027,94 @@ Jest.describe("SetTuple2FloatFloat", () => {
     ]);
   });
   Jest.test("ignore discards the set", () => Jest.Expect.toBe(Jest.Expect.expect(Stdlib__Set_Ext.Value.Tuple2.FloatFloat.ignore(stff)), undefined));
+  Jest.test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+    let nan = NaN;
+    let posInf = Number.POSITIVE_INFINITY;
+    let negInf = Number.NEGATIVE_INFINITY;
+    let s = Stdlib__Set_Ext.Value.Tuple2.FloatFloat.fromArray([
+      [
+        nan,
+        1.0
+      ],
+      [
+        posInf,
+        1.0
+      ],
+      [
+        negInf,
+        1.0
+      ]
+    ]);
+    let forEachVals = [];
+    Stdlib__Set_Ext.Value.Tuple2.FloatFloat.forEach(s, v => {
+      forEachVals.push(v);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__Set_Ext.Value.Tuple2.FloatFloat.size(s),
+      Stdlib__Set_Ext.Value.Tuple2.FloatFloat.has(s, [
+        nan,
+        1.0
+      ]),
+      Stdlib__Set_Ext.Value.Tuple2.FloatFloat.has(s, [
+        posInf,
+        1.0
+      ]),
+      Stdlib__Set_Ext.Value.Tuple2.FloatFloat.has(s, [
+        negInf,
+        1.0
+      ]),
+      Stdlib__Set_Ext.Value.Tuple2.FloatFloat.values(s).toArray(),
+      Stdlib__Set_Ext.Value.Tuple2.FloatFloat.toArray(s),
+      forEachVals
+    ]), [
+      3,
+      true,
+      true,
+      true,
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ],
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ],
+      [
+        [
+          nan,
+          1.0
+        ],
+        [
+          posInf,
+          1.0
+        ],
+        [
+          negInf,
+          1.0
+        ]
+      ]
+    ]);
+  });
 });
 
 Jest.describe("SetTuple3IntIntInt", () => {
@@ -2170,6 +2346,110 @@ Jest.describe("SetTuple3IntIntInt", () => {
   Jest.test("ignore discards the set", () => Jest.Expect.toBe(Jest.Expect.expect(Stdlib__Set_Ext.Value.Tuple3.IntIntInt.ignore(stiii)), undefined));
 });
 
+Jest.describe("SetTuple3FloatFloatFloat", () => Jest.test("handles NaN, Infinity, and -Infinity without collisions or decode errors", () => {
+  let nan = NaN;
+  let posInf = Number.POSITIVE_INFINITY;
+  let negInf = Number.NEGATIVE_INFINITY;
+  let s = Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.fromArray([
+    [
+      nan,
+      1.0,
+      2.0
+    ],
+    [
+      posInf,
+      1.0,
+      2.0
+    ],
+    [
+      negInf,
+      1.0,
+      2.0
+    ]
+  ]);
+  let forEachVals = [];
+  Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.forEach(s, v => {
+    forEachVals.push(v);
+  });
+  return Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.size(s),
+    Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.has(s, [
+      nan,
+      1.0,
+      2.0
+    ]),
+    Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.has(s, [
+      posInf,
+      1.0,
+      2.0
+    ]),
+    Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.has(s, [
+      negInf,
+      1.0,
+      2.0
+    ]),
+    Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.values(s).toArray(),
+    Stdlib__Set_Ext.Value.Tuple3.FloatFloatFloat.toArray(s),
+    forEachVals
+  ]), [
+    3,
+    true,
+    true,
+    true,
+    [
+      [
+        nan,
+        1.0,
+        2.0
+      ],
+      [
+        posInf,
+        1.0,
+        2.0
+      ],
+      [
+        negInf,
+        1.0,
+        2.0
+      ]
+    ],
+    [
+      [
+        nan,
+        1.0,
+        2.0
+      ],
+      [
+        posInf,
+        1.0,
+        2.0
+      ],
+      [
+        negInf,
+        1.0,
+        2.0
+      ]
+    ],
+    [
+      [
+        nan,
+        1.0,
+        2.0
+      ],
+      [
+        posInf,
+        1.0,
+        2.0
+      ],
+      [
+        negInf,
+        1.0,
+        2.0
+      ]
+    ]
+  ]);
+}));
+
 let PrimInt;
 
 let PrimString;
@@ -2192,6 +2472,8 @@ let SetTuple2FloatFloat;
 
 let SetTuple3IntIntInt;
 
+let SetTuple3FloatFloatFloat;
+
 export {
   PrimInt,
   PrimString,
@@ -2204,5 +2486,6 @@ export {
   SetTuple2IntString,
   SetTuple2FloatFloat,
   SetTuple3IntIntInt,
+  SetTuple3FloatFloatFloat,
 }
 /*  Not a pure module */

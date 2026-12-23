@@ -42,12 +42,36 @@ let Bool = {
   jsonDecode: jsonDecode$2
 };
 
-function jsonEncode$3(prim) {
-  return prim;
+function jsonEncode$3(f) {
+  if (isFinite(f)) {
+    return f;
+  } else if (Number.isNaN(f)) {
+    return "NaN";
+  } else if (f > 0.0) {
+    return "Infinity";
+  } else {
+    return "-Infinity";
+  }
 }
 
 function jsonDecode$3(j) {
-  return Stdlib_JSON.Decode.float(j);
+  switch (typeof j) {
+    case "string" :
+      switch (j) {
+        case "-Infinity" :
+          return Number.NEGATIVE_INFINITY;
+        case "Infinity" :
+          return Number.POSITIVE_INFINITY;
+        case "NaN" :
+          return NaN;
+        default:
+          return;
+      }
+    case "number" :
+      return j;
+    default:
+      return;
+  }
 }
 
 let Float = {

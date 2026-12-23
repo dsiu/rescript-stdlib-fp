@@ -260,13 +260,21 @@ function toString$5(n) {
   return n.toString();
 }
 
+function fromString$5(s) {
+  if (s === "NaN") {
+    return NaN;
+  } else {
+    return Stdlib_Float.fromString(s);
+  }
+}
+
 function fromStringUnsafe$5(s) {
-  return Stdlib_Option.getExn(Stdlib_Float.fromString(s), undefined);
+  return Stdlib_Option.getExn(fromString$5(s), undefined);
 }
 
 let Float = {
   toString: toString$5,
-  fromString: Stdlib_Float.fromString,
+  fromString: fromString$5,
   fromStringUnsafe: fromStringUnsafe$5
 };
 

@@ -222,8 +222,12 @@ module Int = {
 module Float = {
   type t = float
   let toString = n => Float.toString(n)
-  let fromString = Float.fromString
-  let fromStringUnsafe = s => s->Float.fromString->Option.getExn
+  let fromString = s =>
+    switch s {
+    | "NaN" => Some(Float.Constants.nan)
+    | _ => Float.fromString(s)
+    }
+  let fromStringUnsafe = s => s->fromString->Option.getExn
 }
 
 module BigInt = {

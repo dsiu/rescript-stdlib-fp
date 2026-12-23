@@ -2,6 +2,7 @@
 
 import * as Jest from "@glennsl/rescript-jest/src/jest.res.mjs";
 import * as Stdlib_Int from "@rescript/runtime/lib/es6/Stdlib_Int.js";
+import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 import * as Stdlib__Map_Ext from "../src/Stdlib__Map_Ext.res.mjs";
 import * as Stdlib__Set_Ext from "../src/Stdlib__Set_Ext.res.mjs";
 import * as Stdlib__Serializable from "../src/Stdlib__Serializable.res.mjs";
@@ -42,9 +43,49 @@ Jest.describe("JSONSerializable", () => {
   Jest.describe("Float", () => {
     Jest.test("round-trips through JSON.t", () => {
       let encoded = Stdlib__JSONSerializable.Float.jsonEncode(3.14);
-      return Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__JSONSerializable.Float.jsonDecode(encoded)), 3.14);
+      return Jest.Expect.toEqual(Jest.Expect.expect([
+        JSON.stringify(encoded),
+        Stdlib__JSONSerializable.Float.jsonDecode(encoded)
+      ]), [
+        "3.14",
+        3.14
+      ]);
     });
-    Jest.test("returns None for non-float JSON", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__JSONSerializable.Float.jsonDecode(false)), undefined));
+    Jest.test("encodes and decodes NaN, Infinity, and -Infinity distinctly through JSON.stringify", () => {
+      let nan = NaN;
+      let posInf = Number.POSITIVE_INFINITY;
+      let negInf = Number.NEGATIVE_INFINITY;
+      let nanJson = JSON.stringify(Stdlib__JSONSerializable.Float.jsonEncode(nan));
+      let posInfJson = JSON.stringify(Stdlib__JSONSerializable.Float.jsonEncode(posInf));
+      let negInfJson = JSON.stringify(Stdlib__JSONSerializable.Float.jsonEncode(negInf));
+      let decodedNan = Stdlib__JSONSerializable.Float.jsonDecode(JSON.parse(nanJson));
+      let decodedPosInf = Stdlib__JSONSerializable.Float.jsonDecode(JSON.parse(posInfJson));
+      let decodedNegInf = Stdlib__JSONSerializable.Float.jsonDecode(JSON.parse(negInfJson));
+      return Jest.Expect.toEqual(Jest.Expect.expect([
+        nanJson,
+        posInfJson,
+        negInfJson,
+        Stdlib_Option.mapOr(decodedNan, false, prim => Number.isNaN(prim)),
+        decodedPosInf,
+        decodedNegInf
+      ]), [
+        "\"NaN\"",
+        "\"Infinity\"",
+        "\"-Infinity\"",
+        true,
+        posInf,
+        negInf
+      ]);
+    });
+    Jest.test("returns None for non-float JSON", () => Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__JSONSerializable.Float.jsonDecode(false),
+      Stdlib__JSONSerializable.Float.jsonDecode(null),
+      Stdlib__JSONSerializable.Float.jsonDecode("3.14")
+    ]), [
+      undefined,
+      undefined,
+      undefined
+    ]));
   });
 });
 
@@ -87,6 +128,113 @@ Jest.describe("Serializable primitives", () => {
         "3.5",
         3.5,
         3.5
+      ]);
+    });
+    Jest.test("round-trips NaN, Infinity, and -Infinity", () => {
+      let nan = NaN;
+      let posInf = Number.POSITIVE_INFINITY;
+      let negInf = Number.NEGATIVE_INFINITY;
+      let sNan = Stdlib__Serializable.Float.toString(nan);
+      let sPosInf = Stdlib__Serializable.Float.toString(posInf);
+      let sNegInf = Stdlib__Serializable.Float.toString(negInf);
+      return Jest.Expect.toEqual(Jest.Expect.expect([
+        sNan,
+        Stdlib_Option.mapOr(Stdlib__Serializable.Float.fromString(sNan), false, prim => Number.isNaN(prim)),
+        Number.isNaN(Stdlib__Serializable.Float.fromStringUnsafe(sNan)),
+        Stdlib__Serializable.Float.fromString(sPosInf),
+        Stdlib__Serializable.Float.fromStringUnsafe(sPosInf),
+        Stdlib__Serializable.Float.fromString(sNegInf),
+        Stdlib__Serializable.Float.fromStringUnsafe(sNegInf)
+      ]), [
+        "NaN",
+        true,
+        true,
+        posInf,
+        posInf,
+        negInf,
+        negInf
+      ]);
+    });
+    Jest.test("works with Map.Make on NaN, Infinity, and -Infinity", () => {
+      let nan = NaN;
+      let posInf = Number.POSITIVE_INFINITY;
+      let negInf = Number.NEGATIVE_INFINITY;
+      let m = FloatMap.fromArray([
+        [
+          nan,
+          "nan"
+        ],
+        [
+          posInf,
+          "posInf"
+        ],
+        [
+          negInf,
+          "negInf"
+        ]
+      ]);
+      let keys = FloatMap.keys(m).toArray();
+      let values = FloatMap.values(m).toArray();
+      let entries = FloatMap.entries(m).toArray();
+      let forEachEntries = [];
+      FloatMap.forEachWithKey(m, (v, k) => {
+        forEachEntries.push([
+          k,
+          v
+        ]);
+      });
+      return Jest.Expect.toEqual(Jest.Expect.expect([
+        FloatMap.size(m),
+        FloatMap.get(m, nan),
+        FloatMap.get(m, posInf),
+        FloatMap.get(m, negInf),
+        keys,
+        values,
+        entries,
+        forEachEntries
+      ]), [
+        3,
+        "nan",
+        "posInf",
+        "negInf",
+        [
+          nan,
+          posInf,
+          negInf
+        ],
+        [
+          "nan",
+          "posInf",
+          "negInf"
+        ],
+        [
+          [
+            nan,
+            "nan"
+          ],
+          [
+            posInf,
+            "posInf"
+          ],
+          [
+            negInf,
+            "negInf"
+          ]
+        ],
+        [
+          [
+            nan,
+            "nan"
+          ],
+          [
+            posInf,
+            "posInf"
+          ],
+          [
+            negInf,
+            "negInf"
+          ]
+        ]
       ]);
     });
     Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Serializable.Float.fromString("not-a-float")), undefined));

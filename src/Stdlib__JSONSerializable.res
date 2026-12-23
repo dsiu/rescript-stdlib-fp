@@ -27,6 +27,23 @@ module Bool = {
 
 module Float = {
   type t = float
-  let jsonEncode = JSON.Encode.float
-  let jsonDecode = j => j->JSON.Decode.float
+  let jsonEncode = f =>
+    if Float.isFinite(f) {
+      JSON.Encode.float(f)
+    } else if Float.isNaN(f) {
+      JSON.Encode.string("NaN")
+    } else if f > 0.0 {
+      JSON.Encode.string("Infinity")
+    } else {
+      JSON.Encode.string("-Infinity")
+    }
+
+  let jsonDecode = j =>
+    switch j {
+    | JSON.Number(f) => Some(f)
+    | JSON.String("NaN") => Some(Float.Constants.nan)
+    | JSON.String("Infinity") => Some(Float.Constants.positiveInfinity)
+    | JSON.String("-Infinity") => Some(Float.Constants.negativeInfinity)
+    | _ => None
+    }
 }
