@@ -53,13 +53,13 @@ function transpose(_a) {
 }
 
 function combinationIf2(a, b, f) {
-  return Stdlib_List.reduce(a, /* [] */0, (acc, x) => Stdlib_List.concat(acc, Stdlib_List.reduce(b, /* [] */0, (acc, y) => {
+  return Stdlib_List.reverse(Stdlib_List.reduce(a, /* [] */0, (acc, x) => Stdlib_List.reduce(b, acc, (acc, y) => {
     let r = f(x, y);
     if (r !== undefined) {
-      return Stdlib_List.concat(acc, {
+      return {
         hd: Primitive_option.valFromOption(r),
-        tl: /* [] */0
-      });
+        tl: acc
+      };
     } else {
       return acc;
     }

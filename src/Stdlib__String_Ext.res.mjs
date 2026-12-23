@@ -13,9 +13,18 @@ function last(s) {
   return s[s.length - 1 | 0];
 }
 
+function unlines(lines) {
+  if (lines.length !== 0) {
+    return lines.join("\n") + "\n";
+  } else {
+    return "";
+  }
+}
+
 export {
   words,
   first,
   last,
+  unlines,
 }
 /* No side effect */

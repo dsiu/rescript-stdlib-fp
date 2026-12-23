@@ -9,10 +9,8 @@ let first: string => string = s => s->String.get(0)->Option.getUnsafe
 
 let last: string => string = s => s->String.get(String.length(s) - 1)->Option.getUnsafe
 
-// [TODO] implement read
-// read:: Read a => String -> a
-// (read "5") :: Int
-
-// [TODO] implements unlines
-// unlines:: [String] -> String
-// unlines ["hello", "world"] -> "hello\nworld\n"
+let unlines: array<string> => string = lines =>
+  switch lines {
+  | [] => ""
+  | _ => lines->Array.join("\n") ++ "\n"
+  }

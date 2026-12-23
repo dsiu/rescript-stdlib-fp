@@ -252,3 +252,12 @@ describe("fold", () => {
     expect(result)->toEqual(970000) // 97 (a) * 10000 = 970000
   })
 })
+
+describe("unlines", () => {
+  test("returns empty string for empty array", () => expect(unlines([]))->toEqual(""))
+  test("appends newline to a single line", () => expect(unlines(["hello"]))->toEqual("hello\n"))
+  test("joins multiple lines with trailing newlines", () =>
+    expect(unlines(["hello", "world"]))->toEqual("hello\nworld\n")
+  )
+  test("preserves empty lines", () => expect(unlines(["a", "", "b"]))->toEqual("a\n\nb\n"))
+})

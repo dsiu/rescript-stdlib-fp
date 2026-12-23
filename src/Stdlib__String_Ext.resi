@@ -21,3 +21,11 @@ let first: string => string
   @return {string} - The last character of the string.
 */
 let last: string => string
+
+/**
+  `unlines(lines)` joins an array of strings, appending a newline character to each line.
+
+  @param {array<string>} lines - The array of lines to join.
+  @return {string} - The joined string with trailing newlines, or `""` for an empty array.
+*/
+let unlines: array<string> => string

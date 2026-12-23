@@ -18,9 +18,6 @@ open L
 //  reduce(map(xs, f), list{}, concat)
 //}
 
-/**
-  flatMap (ie: bind) on List
-*/
 let listToOption = l => {
   switch l {
   | list{} => None
@@ -66,23 +63,20 @@ let rec transpose = a => {
 let zipWith = TableclothList.map2
 
 /**
-  [FIXME] fold right on List
- */
-/**
   apply f(x,y) for each x in a and each y in b ONLY if f(x,y) returns Some()
   returns result in list
 */
 let combinationIf2: (list<'a>, list<'b>, ('a, 'b) => option<'c>) => list<'c> = (a, b, f) => {
-  a->reduce(list{}, (acc, x) => {
-    acc->concat(
-      b->reduce(list{}, (acc, y) => {
-        switch f(x, y) {
-        | Some(r) => acc->concat(list{r})
-        | None => acc
-        }
-      }),
-    )
+  a
+  ->reduce(list{}, (acc, x) => {
+    b->reduce(acc, (acc, y) => {
+      switch f(x, y) {
+      | Some(r) => list{r, ...acc}
+      | None => acc
+      }
+    })
   })
+  ->reverse
 }
 
 /**

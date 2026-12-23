@@ -3266,4 +3266,134 @@ Jest.describe("compare", () => {
   }, Stdlib__String.compare)), 0));
 });
 
+Jest.describe("combinationIf2", () => {
+  Jest.test("returns empty list when either input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__List.combinationIf2(/* [] */0, {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: /* [] */0
+      }
+    }, (a, b) => [
+      a,
+      b
+    ]),
+    Stdlib__List.combinationIf2({
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: /* [] */0
+      }
+    }, /* [] */0, (a, b) => [
+      a,
+      b
+    ])
+  ]), [
+    /* [] */0,
+    /* [] */0
+  ]));
+  Jest.test("keeps only Some results in Cartesian order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.combinationIf2({
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: {
+        hd: 3,
+        tl: /* [] */0
+      }
+    }
+  }, {
+    hd: 10,
+    tl: {
+      hd: 20,
+      tl: /* [] */0
+    }
+  }, (a, b) => {
+    if (Stdlib__Int.isEven(a)) {
+      return;
+    } else {
+      return a + b | 0;
+    }
+  })), {
+    hd: 11,
+    tl: {
+      hd: 21,
+      tl: {
+        hd: 13,
+        tl: {
+          hd: 23,
+          tl: /* [] */0
+        }
+      }
+    }
+  }));
+});
+
+Jest.describe("combination2", () => {
+  Jest.test("returns empty list when either input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__List.combination2(/* [] */0, {
+      hd: "a",
+      tl: {
+        hd: "b",
+        tl: /* [] */0
+      }
+    }, (a, b) => [
+      a,
+      b
+    ]),
+    Stdlib__List.combination2({
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: /* [] */0
+      }
+    }, /* [] */0, (a, b) => [
+      a,
+      b
+    ])
+  ]), [
+    /* [] */0,
+    /* [] */0
+  ]));
+  Jest.test("combines all pairs in Cartesian order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.combination2({
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: /* [] */0
+    }
+  }, {
+    hd: "a",
+    tl: {
+      hd: "b",
+      tl: /* [] */0
+    }
+  }, (a, b) => [
+    a,
+    b
+  ])), {
+    hd: [
+      1,
+      "a"
+    ],
+    tl: {
+      hd: [
+        1,
+        "b"
+      ],
+      tl: {
+        hd: [
+          2,
+          "a"
+        ],
+        tl: {
+          hd: [
+            2,
+            "b"
+          ],
+          tl: /* [] */0
+        }
+      }
+    }
+  }));
+});
+
 /*  Not a pure module */
