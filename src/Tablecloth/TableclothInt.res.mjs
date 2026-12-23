@@ -36,7 +36,16 @@ function negate(prim) {
 let remainder = Primitive_int.mod_;
 
 function modulo(n, by) {
-  return Primitive_int.mod_(n <= 0 ? (Pervasives.abs(n) << 1) : n, by);
+  let r = Primitive_int.mod_(n, by);
+  if (r !== 0) {
+    if (r < 0) {
+      return r + Pervasives.abs(by) | 0;
+    } else {
+      return r;
+    }
+  } else {
+    return 0;
+  }
 }
 
 function isEven(n) {
