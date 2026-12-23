@@ -4,38 +4,76 @@ import * as Stdlib_Math from "@rescript/runtime/lib/es6/Stdlib_Math.js";
 import * as Primitive_int from "@rescript/runtime/lib/es6/Primitive_int.js";
 import * as Primitive_bigint from "@rescript/runtime/lib/es6/Primitive_bigint.js";
 
-function gcd(_a, _b) {
-  while (true) {
-    let b = _b;
-    let a = _a;
-    if (a <= 0) {
-      return b;
-    }
-    _b = a;
-    _a = Primitive_int.mod_(b, a);
-    continue;
+function gcd(a, b) {
+  let loop = (_a, _b) => {
+    while (true) {
+      let b = _b;
+      let a = _a;
+      if (a === 0) {
+        return b;
+      }
+      _b = a;
+      _a = Primitive_int.mod_(b, a);
+      continue;
+    };
   };
+  let res = loop(a, b);
+  if (res < 0) {
+    return -res | 0;
+  } else {
+    return res;
+  }
 }
 
 function lcm(a, b) {
-  return Primitive_int.div(a * b | 0, gcd(a, b));
+  if (a === 0) {
+    return 0;
+  }
+  if (b === 0) {
+    return 0;
+  }
+  let res = Primitive_int.div(a, gcd(a, b)) * b | 0;
+  if (res < 0) {
+    return -res | 0;
+  } else {
+    return res;
+  }
 }
 
-function gcd$1(_a, _b) {
-  while (true) {
-    let b = _b;
-    let a = _a;
-    if (a <= BigInt(0)) {
-      return b;
-    }
-    _b = a;
-    _a = Primitive_bigint.mod_(b, a);
-    continue;
+function gcd$1(a, b) {
+  let loop = (_a, _b) => {
+    while (true) {
+      let b = _b;
+      let a = _a;
+      if (a === 0n) {
+        return b;
+      }
+      _b = a;
+      _a = Primitive_bigint.mod_(b, a);
+      continue;
+    };
   };
+  let res = loop(a, b);
+  if (res < 0n) {
+    return 0n - res;
+  } else {
+    return res;
+  }
 }
 
 function lcm$1(a, b) {
-  return Primitive_bigint.div(a * b, gcd$1(a, b));
+  if (a === 0n) {
+    return 0n;
+  }
+  if (b === 0n) {
+    return 0n;
+  }
+  let res = Primitive_bigint.div(a, gcd$1(a, b)) * b;
+  if (res < 0n) {
+    return 0n - res;
+  } else {
+    return res;
+  }
 }
 
 function max(a, b) {
@@ -54,7 +92,7 @@ function min(a, b) {
   }
 }
 
-let $$BigInt$1 = {
+let $$BigInt = {
   $$BigInt: undefined,
   gcd: gcd$1,
   lcm: lcm$1,
@@ -71,6 +109,6 @@ export {
   Int,
   gcd,
   lcm,
-  $$BigInt$1 as $$BigInt,
+  $$BigInt,
 }
 /* No side effect */

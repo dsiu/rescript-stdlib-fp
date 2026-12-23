@@ -19,6 +19,25 @@ describe("Math.gcd", () => {
   test("handles zero arguments", () => {
     expect((Math.gcd(0, 7), Math.gcd(7, 0), Math.gcd(0, 0)))->toEqual((7, 7, 0))
   })
+
+  test("handles negative arguments", () => {
+    expect((
+      Math.gcd(-6, 9),
+      Math.gcd(6, -9),
+      Math.gcd(-6, -9),
+      Math.gcd(0, -5),
+      Math.gcd(-5, 0),
+    ))->toEqual((3, 3, 3, 5, 5))
+  })
+
+  test("handles Int.Constants.minValue without overflow", () => {
+    expect((
+      Math.gcd(Int.Constants.minValue, 6),
+      Math.gcd(6, Int.Constants.minValue),
+      Math.gcd(Int.Constants.minValue, -1),
+      Math.gcd(Int.Constants.minValue, 1073741824),
+    ))->toEqual((2, 2, 1, 1073741824))
+  })
 })
 
 describe("Math.lcm", () => {
@@ -34,8 +53,26 @@ describe("Math.lcm", () => {
     expect((Math.lcm(12, 12), Math.lcm(6, 18), Math.lcm(18, 6)))->toEqual((12, 18, 18))
   })
 
-  test("returns 0 when one argument is zero", () => {
-    expect((Math.lcm(0, 5), Math.lcm(5, 0)))->toEqual((0, 0))
+  test("returns 0 when either argument is zero", () => {
+    expect((
+      Math.lcm(0, 5),
+      Math.lcm(5, 0),
+      Math.lcm(0, 0),
+      Math.lcm(0, -5),
+      Math.lcm(-5, 0),
+    ))->toEqual((0, 0, 0, 0, 0))
+  })
+
+  test("returns non-negative result for negative arguments", () => {
+    expect((Math.lcm(-6, 9), Math.lcm(6, -9), Math.lcm(-6, -9)))->toEqual((18, 18, 18))
+  })
+
+  test("avoids unnecessary 32-bit overflow by dividing before multiplying", () => {
+    expect((
+      Math.lcm(100000, 100000),
+      Math.lcm(100000, 150000),
+      Math.lcm(-100000, 100000),
+    ))->toEqual((100000, 300000, 100000))
   })
 })
 
@@ -69,6 +106,16 @@ describe("Math.BigInt.gcd", () => {
       Math.BigInt.gcd(1000000000000000000n, 1000000000000000001n),
     ))->toEqual((6000000000000000000n, 1n))
   })
+
+  test("handles negative bigints", () => {
+    expect((
+      Math.BigInt.gcd(-6n, 9n),
+      Math.BigInt.gcd(6n, -9n),
+      Math.BigInt.gcd(-6n, -9n),
+      Math.BigInt.gcd(0n, -5n),
+      Math.BigInt.gcd(-5n, 0n),
+    ))->toEqual((3n, 3n, 3n, 5n, 5n))
+  })
 })
 
 describe("Math.BigInt.lcm", () => {
@@ -82,8 +129,22 @@ describe("Math.BigInt.lcm", () => {
     ))->toEqual((12n, 35n, 12n, 18n, 18n))
   })
 
-  test("returns 0n when one argument is zero", () => {
-    expect((Math.BigInt.lcm(0n, 5n), Math.BigInt.lcm(5n, 0n)))->toEqual((0n, 0n))
+  test("returns 0n when either argument is zero", () => {
+    expect((
+      Math.BigInt.lcm(0n, 5n),
+      Math.BigInt.lcm(5n, 0n),
+      Math.BigInt.lcm(0n, 0n),
+      Math.BigInt.lcm(0n, -5n),
+      Math.BigInt.lcm(-5n, 0n),
+    ))->toEqual((0n, 0n, 0n, 0n, 0n))
+  })
+
+  test("returns non-negative result for negative bigints", () => {
+    expect((
+      Math.BigInt.lcm(-6n, 9n),
+      Math.BigInt.lcm(6n, -9n),
+      Math.BigInt.lcm(-6n, -9n),
+    ))->toEqual((18n, 18n, 18n))
   })
 
   test("handles large bigints beyond 2^53", () => {
