@@ -1268,7 +1268,67 @@ Jest.describe("sliding", () => {
 
 Jest.describe("groupWhile", () => {
   Jest.test("empty list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile(/* [] */0, (prim0, prim1) => prim0 === prim1)), /* [] */0));
-  Jest.test("normal char", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
+  Jest.test("singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
+    hd: 1,
+    tl: /* [] */0
+  }, (param, param$1) => false)), {
+    hd: {
+      hd: 1,
+      tl: /* [] */0
+    },
+    tl: /* [] */0
+  }));
+  Jest.test("constant true keeps all elements in one group", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: {
+        hd: 3,
+        tl: /* [] */0
+      }
+    }
+  }, (param, param$1) => true)), {
+    hd: {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    },
+    tl: /* [] */0
+  }));
+  Jest.test("constant false puts each element in its own group", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: {
+        hd: 3,
+        tl: /* [] */0
+      }
+    }
+  }, (param, param$1) => false)), {
+    hd: {
+      hd: 1,
+      tl: /* [] */0
+    },
+    tl: {
+      hd: {
+        hd: 2,
+        tl: /* [] */0
+      },
+      tl: {
+        hd: {
+          hd: 3,
+          tl: /* [] */0
+        },
+        tl: /* [] */0
+      }
+    }
+  }));
+  Jest.test("equality grouping", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
     hd: "a",
     tl: {
       hd: "b",
@@ -1292,7 +1352,7 @@ Jest.describe("groupWhile", () => {
         }
       }
     }
-  }, (prim0, prim1) => prim0 !== prim1)), {
+  }, (prim0, prim1) => prim0 === prim1)), {
     hd: {
       hd: "a",
       tl: /* [] */0
@@ -1332,7 +1392,7 @@ Jest.describe("groupWhile", () => {
       }
     }
   }));
-  Jest.test("normal int", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
+  Jest.test("same parity int grouping", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
     hd: 2,
     tl: {
       hd: 4,
@@ -1359,7 +1419,7 @@ Jest.describe("groupWhile", () => {
         }
       }
     }
-  }, (x, y) => x % 2 !== y % 2)), {
+  }, (x, y) => x % 2 === y % 2)), {
     hd: {
       hd: 2,
       tl: {
@@ -1396,6 +1456,58 @@ Jest.describe("groupWhile", () => {
           },
           tl: /* [] */0
         }
+      }
+    }
+  }));
+  Jest.test("monotonic non-decreasing runs", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.groupWhile({
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: {
+        hd: 3,
+        tl: {
+          hd: 2,
+          tl: {
+            hd: 4,
+            tl: {
+              hd: 4,
+              tl: {
+                hd: 1,
+                tl: /* [] */0
+              }
+            }
+          }
+        }
+      }
+    }
+  }, (x, y) => x <= y)), {
+    hd: {
+      hd: 1,
+      tl: {
+        hd: 2,
+        tl: {
+          hd: 3,
+          tl: /* [] */0
+        }
+      }
+    },
+    tl: {
+      hd: {
+        hd: 2,
+        tl: {
+          hd: 4,
+          tl: {
+            hd: 4,
+            tl: /* [] */0
+          }
+        }
+      },
+      tl: {
+        hd: {
+          hd: 1,
+          tl: /* [] */0
+        },
+        tl: /* [] */0
       }
     }
   }));

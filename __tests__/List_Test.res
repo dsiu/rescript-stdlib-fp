@@ -261,8 +261,20 @@ describe("sliding", () => {
 describe("groupWhile", () => {
   test("empty list", () => expect(groupWhile(~f=String.equal, list{}))->toEqual(list{}))
 
-  test("normal char", () =>
-    expect(groupWhile(~f=\"!=", list{"a", "b", "b", "a", "a", "a", "b", "a"}))->toEqual(list{
+  test("singleton list", () =>
+    expect(groupWhile(~f=(_, _) => false, list{1}))->toEqual(list{list{1}})
+  )
+
+  test("constant true keeps all elements in one group", () =>
+    expect(groupWhile(~f=(_, _) => true, list{1, 2, 3}))->toEqual(list{list{1, 2, 3}})
+  )
+
+  test("constant false puts each element in its own group", () =>
+    expect(groupWhile(~f=(_, _) => false, list{1, 2, 3}))->toEqual(list{list{1}, list{2}, list{3}})
+  )
+
+  test("equality grouping", () =>
+    expect(groupWhile(~f=String.equal, list{"a", "b", "b", "a", "a", "a", "b", "a"}))->toEqual(list{
       list{"a"},
       list{"b", "b"},
       list{"a", "a", "a"},
@@ -271,10 +283,18 @@ describe("groupWhile", () => {
     })
   )
 
-  test("normal int", () =>
+  test("same parity int grouping", () =>
     expect(
-      groupWhile(~f=(x, y) => mod(x, 2) !== mod(y, 2), list{2, 4, 6, 5, 3, 1, 8, 7, 9}),
+      groupWhile(~f=(x, y) => mod(x, 2) == mod(y, 2), list{2, 4, 6, 5, 3, 1, 8, 7, 9}),
     )->toEqual(list{list{2, 4, 6}, list{5, 3, 1}, list{8}, list{7, 9}})
+  )
+
+  test("monotonic non-decreasing runs", () =>
+    expect(groupWhile(~f=(x, y) => x <= y, list{1, 2, 3, 2, 4, 4, 1}))->toEqual(list{
+      list{1, 2, 3},
+      list{2, 4, 4},
+      list{1},
+    })
   )
 })
 

@@ -367,7 +367,7 @@ function sortBy(l, f) {
 }
 
 function groupWhile(l, f) {
-  let $$break = (param, x, y) => f(x, y);
+  let $$break = (param, x, y) => !f(x, y);
   let groups = Belt_List.reduceWithIndex(l, /* [] */0, (acc, x, i) => {
     if (acc === 0) {
       return {
