@@ -81,12 +81,9 @@ function unfold(p, g, b) {
   };
 }
 
-let L;
-
 let zipWith = TableclothList.map2;
 
 export {
-  L,
   listToOption,
   foldLeft0,
   foldRight0,

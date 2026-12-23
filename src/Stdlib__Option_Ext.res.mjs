@@ -13,15 +13,9 @@ function listToMayBe(__x) {
 
 let fromMaybe = Stdlib_Option.getOr;
 
-let A;
-
-let L;
-
 export {
   fromMaybe,
-  A,
   arrayToMayBe,
-  L,
   listToMayBe,
 }
 /* Stdlib__List Not a pure module */
