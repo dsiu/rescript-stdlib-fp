@@ -5,9 +5,9 @@
 //
 let words: string => array<string> = String.split(_, " ")
 
-let first: string => string = s => s->String.get(0)->Option.getUnsafe
+let first: string => string = s => s->String.get(0)->Option.getOr("")
 
-let last: string => string = s => s->String.get(String.length(s) - 1)->Option.getUnsafe
+let last: string => string = s => s->String.get(String.length(s) - 1)->Option.getOr("")
 
 let unlines: array<string> => string = lines =>
   switch lines {

@@ -342,4 +342,16 @@ Jest.describe("unlines", () => {
   ])), "a\n\nb\n"));
 });
 
+Jest.describe("first", () => {
+  Jest.test("returns empty string for empty string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.first("")), ""));
+  Jest.test("returns the character for a single-character string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.first("a")), "a"));
+  Jest.test("returns the first character of a string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.first("hello")), "h"));
+});
+
+Jest.describe("last", () => {
+  Jest.test("returns empty string for empty string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.last("")), ""));
+  Jest.test("returns the character for a single-character string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.last("a")), "a"));
+  Jest.test("returns the last character of a string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.last("hello")), "o"));
+});
+
 /*  Not a pure module */
