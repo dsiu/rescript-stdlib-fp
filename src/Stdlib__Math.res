@@ -1,3 +1,6 @@
+module StdInt = Int
+module StdBigInt = BigInt
+
 include Math
 
 //
@@ -11,24 +14,32 @@ let gcd = (a: int, b: int): int => {
     }
   }
   let res = loop(a, b)
-  res < 0 ? -res : res
+  switch res {
+  | r if r == StdInt.Constants.minValue =>
+    JsError.throwWithMessage("Math.gcd: 32-bit integer overflow")
+  | r if r < 0 => -r
+  | r => r
+  }
 }
 
 let lcm = (a: int, b: int): int => {
   switch (a, b) {
   | (0, _) | (_, 0) => 0
   | _ => {
-      let res = a / gcd(a, b) * b
-      res < 0 ? -res : res
+      let g = gcd(a, b)
+      let mag = Math.abs(StdInt.toFloat(a / g) *. StdInt.toFloat(b))
+      if mag > StdInt.toFloat(StdInt.Constants.maxValue) {
+        JsError.throwWithMessage("Math.lcm: 32-bit integer overflow")
+      } else {
+        Float.toInt(mag)
+      }
     }
   }
 }
 
 module BigInt = {
-  module BigInt = BigInt
-
   let gcd: (bigint, bigint) => bigint = (a, b) => {
-    open! BigInt
+    open! StdBigInt
     let rec loop = (a, b) => {
       switch a {
       | 0n => b
@@ -40,7 +51,7 @@ module BigInt = {
   }
 
   let lcm: (bigint, bigint) => bigint = (a, b) => {
-    open! BigInt
+    open! StdBigInt
     switch (a, b) {
     | (0n, _) | (_, 0n) => 0n
     | _ => {

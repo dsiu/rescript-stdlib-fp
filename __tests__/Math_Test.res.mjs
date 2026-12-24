@@ -65,6 +65,9 @@ Jest.describe("Math.gcd", () => {
     1,
     1073741824
   ]));
+  Jest.test("throws on 32-bit overflow for gcd(minValue, 0)", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Math.gcd(Stdlib_Int.Constants.minValue, 0))));
+  Jest.test("throws on 32-bit overflow for gcd(0, minValue)", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Math.gcd(0, Stdlib_Int.Constants.minValue))));
+  Jest.test("throws on 32-bit overflow for gcd(minValue, minValue)", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Math.gcd(Stdlib_Int.Constants.minValue, Stdlib_Int.Constants.minValue))));
 });
 
 Jest.describe("Math.lcm", () => {
@@ -124,6 +127,22 @@ Jest.describe("Math.lcm", () => {
     300000,
     100000
   ]));
+  Jest.test("handles large non-overflowing values near Int.Constants.maxValue", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Math.lcm(46340, 46341),
+    Stdlib__Math.lcm(Stdlib_Int.Constants.maxValue, 1),
+    Stdlib__Math.lcm(Stdlib_Int.Constants.maxValue, Stdlib_Int.Constants.maxValue),
+    Stdlib__Math.lcm(Stdlib_Int.Constants.minValue, 0),
+    Stdlib__Math.lcm(0, Stdlib_Int.Constants.minValue)
+  ]), [
+    2147441940,
+    Stdlib_Int.Constants.maxValue,
+    Stdlib_Int.Constants.maxValue,
+    0,
+    0
+  ]));
+  Jest.test("throws on 32-bit overflow for lcm(50000, 50001)", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Math.lcm(50000, 50001))));
+  Jest.test("throws on 32-bit overflow for lcm(minValue, 1)", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Math.lcm(Stdlib_Int.Constants.minValue, 1))));
+  Jest.test("throws on 32-bit overflow for lcm(minValue, 2)", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Math.lcm(Stdlib_Int.Constants.minValue, 2))));
 });
 
 Jest.describe("Math.BigInt.gcd", () => {
