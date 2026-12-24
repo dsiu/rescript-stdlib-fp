@@ -286,11 +286,26 @@ describe("unlines", () => {
 })
 
 describe("words", () => {
-  test("splits a space-separated string into words", () =>
-    expect((words("hello world fp"), words("single"), words("")))->toEqual((
+  test("splits space-separated words", () =>
+    expect((words("hello world fp"), words("single")))->toEqual((
       ["hello", "world", "fp"],
       ["single"],
-      [""],
+    ))
+  )
+  test("returns empty array for empty and whitespace-only strings", () =>
+    expect((words(""), words("   "), words("\t\n\r ")))->toEqual(([], [], []))
+  )
+  test("ignores leading, trailing, and repeated spaces", () =>
+    expect((words("  a   b  "), words("  leading"), words("trailing  ")))->toEqual((
+      ["a", "b"],
+      ["leading"],
+      ["trailing"],
+    ))
+  )
+  test("splits on tabs, newlines, and CRLF", () =>
+    expect((words("a\tb\nc\r\nd"), words(" \t a \n\r\n b \t ")))->toEqual((
+      ["a", "b", "c", "d"],
+      ["a", "b"],
     ))
   )
 })

@@ -376,19 +376,55 @@ Jest.describe("unlines", () => {
   ])), "a\n\nb\n"));
 });
 
-Jest.describe("words", () => Jest.test("splits a space-separated string into words", () => Jest.Expect.toEqual(Jest.Expect.expect([
-  Stdlib__String.words("hello world fp"),
-  Stdlib__String.words("single"),
-  Stdlib__String.words("")
-]), [
-  [
-    "hello",
-    "world",
-    "fp"
-  ],
-  ["single"],
-  [""]
-])));
+Jest.describe("words", () => {
+  Jest.test("splits space-separated words", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__String.words("hello world fp"),
+    Stdlib__String.words("single")
+  ]), [
+    [
+      "hello",
+      "world",
+      "fp"
+    ],
+    ["single"]
+  ]));
+  Jest.test("returns empty array for empty and whitespace-only strings", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__String.words(""),
+    Stdlib__String.words("   "),
+    Stdlib__String.words("\t\n\r ")
+  ]), [
+    [],
+    [],
+    []
+  ]));
+  Jest.test("ignores leading, trailing, and repeated spaces", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__String.words("  a   b  "),
+    Stdlib__String.words("  leading"),
+    Stdlib__String.words("trailing  ")
+  ]), [
+    [
+      "a",
+      "b"
+    ],
+    ["leading"],
+    ["trailing"]
+  ]));
+  Jest.test("splits on tabs, newlines, and CRLF", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__String.words("a\tb\nc\r\nd"),
+    Stdlib__String.words(" \t a \n\r\n b \t ")
+  ]), [
+    [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    [
+      "a",
+      "b"
+    ]
+  ]));
+});
 
 Jest.describe("first", () => {
   Jest.test("returns empty string for empty string", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__String.first("")), ""));

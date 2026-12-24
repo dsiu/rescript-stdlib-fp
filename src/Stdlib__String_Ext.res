@@ -3,7 +3,11 @@
 //
 // [dsiu] my own utils
 //
-let words: string => array<string> = String.split(_, " ")
+let words: string => array<string> = s =>
+  switch String.trim(s) {
+  | "" => []
+  | trimmed => trimmed->String.splitByRegExp(/\s+/)->Array.keepSome
+  }
 
 let first: string => string = s => s->String.get(0)->Option.getOr("")
 
