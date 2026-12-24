@@ -5,10 +5,6 @@ import * as Stdlib__Map_Ext from "./Stdlib__Map_Ext.res.mjs";
 
 let isEmpty = Stdlib_Map.isEmpty;
 
-let Serializable = Stdlib__Map_Ext.Serializable;
-
-let JSONSerializable = Stdlib__Map_Ext.JSONSerializable;
-
 let MakeWithPrimitive = Stdlib__Map_Ext.MakeWithPrimitive;
 
 let MakeWithCodec = Stdlib__Map_Ext.MakeWithCodec;
@@ -19,8 +15,6 @@ let Key = Stdlib__Map_Ext.Key;
 
 export {
   isEmpty,
-  Serializable,
-  JSONSerializable,
   MakeWithPrimitive,
   MakeWithCodec,
   Make,

@@ -105,6 +105,13 @@ Jest.describe("PrimInt", () => {
     });
     return Jest.Expect.toBe(Jest.Expect.expect(entries.length), 2);
   });
+  Jest.test("exposes single-parameter Map.Key.Int.t<'v> type", () => {
+    let typed = Stdlib__Map_Ext.Key.Int.fromArray([[
+        1,
+        "one"
+      ]]);
+    return Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Map_Ext.Key.Int.get(typed, 1)), "one");
+  });
 });
 
 Jest.describe("PrimString", () => {

@@ -1863,13 +1863,7 @@ let Value = {
   Tuple3: Tuple3
 };
 
-let Serializable$4;
-
-let JSONSerializable;
-
 export {
-  Serializable$4 as Serializable,
-  JSONSerializable,
   MakeWithPrimitive,
   MakeWithCodec,
   Make,

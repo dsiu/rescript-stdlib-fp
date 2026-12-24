@@ -167,6 +167,14 @@ describe("PrimInt", () => {
   test("ignore discards the set", () => {
     expect(s->PrimInt.ignore)->toBe()
   })
+
+  test("exposes zero-parameter Set.Value.Int.t type", () => {
+    let typed: StdlibFp.Set.Value.Int.t = StdlibFp.Set.Value.Int.fromArray([1, 2])
+    expect((typed->StdlibFp.Set.Value.Int.size, typed->StdlibFp.Set.Value.Int.has(1)))->toEqual((
+      2,
+      true,
+    ))
+  })
 })
 
 describe("PrimString", () => {
