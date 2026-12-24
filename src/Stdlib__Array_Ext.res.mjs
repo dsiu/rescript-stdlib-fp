@@ -305,7 +305,7 @@ function combinationIf3(a, b, c, f) {
   return ret;
 }
 
-function combinationArray3(a, b, c, f) {
+function combination3(a, b, c, f) {
   return combinationIf3(a, b, c, (x, y, z) => Primitive_option.some(f(x, y, z)));
 }
 
@@ -376,7 +376,7 @@ export {
   combinationIf2,
   combination2,
   combinationIf3,
-  combinationArray3,
+  combination3,
   combinationIf4,
   combination4,
 }

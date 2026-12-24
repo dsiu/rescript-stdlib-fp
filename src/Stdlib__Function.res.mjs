@@ -25,8 +25,6 @@ let curry3 = TableclothFun.curry3;
 
 let uncurry3 = TableclothFun.uncurry3;
 
-let id = Stdlib__Function_Ext.id;
-
 let coerce = Stdlib__Function_Ext.coerce;
 
 let eq = Stdlib__Function_Ext.eq;
@@ -73,7 +71,6 @@ export {
   uncurry,
   curry3,
   uncurry3,
-  id,
   coerce,
   eq,
   $$const,

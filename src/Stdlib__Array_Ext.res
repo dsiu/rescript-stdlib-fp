@@ -329,7 +329,7 @@ let combinationIf3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => option<'r>
   apply f(x,y,z) for each x in a, y in b, z in c
   returns result in array
 */
-let combinationArray3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => 'r) => array<'r> = (
+let combination3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => 'r) => array<'r> = (
   a,
   b,
   c,

@@ -298,7 +298,7 @@ let combination2: (array<'a>, array<'b>, ('a, 'b) => 'r) => array<'r>
 let combinationIf3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => option<'r>) => array<'r>
 
 /**
-  `combinationArray3(a, b, c, f)` combines three arrays using a function.
+  `combination3(a, b, c, f)` combines three arrays using a function.
 
   @param {array<'a>} a - The first array.
   @param {array<'b>} b - The second array.
@@ -306,7 +306,7 @@ let combinationIf3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => option<'r>
   @param {('a, 'b, 'c) => 'r} f - The function to apply.
   @return {array<'r>} - The combined array.
 */
-let combinationArray3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => 'r) => array<'r>
+let combination3: (array<'a>, array<'b>, array<'c>, ('a, 'b, 'c) => 'r) => array<'r>
 
 /**
   `combinationIf4(a, b, c, d, f)` combines four arrays using a function that returns an option type.

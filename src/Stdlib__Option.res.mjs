@@ -70,9 +70,9 @@ let toList = TableclothOption.toList;
 
 let fromMaybe = Stdlib__Option_Ext.fromMaybe;
 
-let arrayToMayBe = Stdlib__Option_Ext.arrayToMayBe;
+let arrayToMaybe = Stdlib__Option_Ext.arrayToMaybe;
 
-let listToMayBe = Stdlib__Option_Ext.listToMayBe;
+let listToMaybe = Stdlib__Option_Ext.listToMaybe;
 
 export {
   filter,
@@ -108,7 +108,7 @@ export {
   toArray,
   toList,
   fromMaybe,
-  arrayToMayBe,
-  listToMayBe,
+  arrayToMaybe,
+  listToMaybe,
 }
 /* Stdlib__Option_Ext Not a pure module */

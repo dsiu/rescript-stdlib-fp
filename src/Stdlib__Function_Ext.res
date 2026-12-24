@@ -1,4 +1,4 @@
-let id: 'a => 'a = a => a
+external id: 'a => 'a = "%identity"
 
 let coerce = TableclothFun.identity
 

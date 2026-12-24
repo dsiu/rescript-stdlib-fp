@@ -3,11 +3,11 @@
 import * as Stdlib__List from "./Stdlib__List.res.mjs";
 import * as Stdlib_Option from "@rescript/runtime/lib/es6/Stdlib_Option.js";
 
-function arrayToMayBe(__x) {
+function arrayToMaybe(__x) {
   return __x[0];
 }
 
-function listToMayBe(__x) {
+function listToMaybe(__x) {
   return Stdlib__List.get(__x, 0);
 }
 
@@ -15,7 +15,7 @@ let fromMaybe = Stdlib_Option.getOr;
 
 export {
   fromMaybe,
-  arrayToMayBe,
-  listToMayBe,
+  arrayToMaybe,
+  listToMaybe,
 }
 /* Stdlib__List Not a pure module */

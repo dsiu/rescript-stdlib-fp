@@ -977,17 +977,17 @@ describe("combinationIf3", () => {
   })
 })
 
-describe("combinationArray3", () => {
+describe("combination3", () => {
   test("returns an empty array when any input is empty", () => {
     expect((
-      combinationArray3([], [1], [1], (a, b, c) => (a, b, c)),
-      combinationArray3([1], [], [1], (a, b, c) => (a, b, c)),
-      combinationArray3([1], [1], [], (a, b, c) => (a, b, c)),
+      combination3([], [1], [1], (a, b, c) => (a, b, c)),
+      combination3([1], [], [1], (a, b, c) => (a, b, c)),
+      combination3([1], [1], [], (a, b, c) => (a, b, c)),
     ))->toEqual(([], [], []))
   })
 
   test("returns all triples in lexicographic order", () => {
-    expect(combinationArray3([1, 2], ["a", "b"], [true, false], (a, b, c) => (a, b, c)))->toEqual([
+    expect(combination3([1, 2], ["a", "b"], [true, false], (a, b, c) => (a, b, c)))->toEqual([
       (1, "a", true),
       (1, "a", false),
       (1, "b", true),

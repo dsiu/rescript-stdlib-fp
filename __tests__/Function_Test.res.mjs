@@ -94,8 +94,8 @@ Jest.test("uncurry3", () => {
 });
 
 Jest.test("id", () => Jest.Expect.toEqual(Jest.Expect.expect([
-  Stdlib__Function.id(42),
-  Stdlib__Function.id("abc")
+  42,
+  "abc"
 ]), [
   42,
   "abc"
