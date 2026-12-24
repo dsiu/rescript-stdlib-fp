@@ -133,13 +133,7 @@ module Tuple2IntString: S with type t = (int, string) = {
     }
   }
 
-  let fromStringUnsafe = str => {
-    let idx = String.indexOf(str, ":")
-    (
-      str->String.slice(~start=0, ~end=idx)->Int.fromString->Option.getExn,
-      String.slice(str, ~start=idx + 1),
-    )
-  }
+  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module Tuple2StringInt: S with type t = (string, int) = {
@@ -159,13 +153,7 @@ module Tuple2StringInt: S with type t = (string, int) = {
     }
   }
 
-  let fromStringUnsafe = str => {
-    let idx = String.lastIndexOf(str, ":")
-    (
-      String.slice(str, ~start=0, ~end=idx),
-      str->String.slice(~start=idx + 1)->Int.fromString->Option.getExn,
-    )
-  }
+  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module Tuple3IntIntInt: S with type t = (int, int, int) = {
@@ -194,15 +182,7 @@ module Tuple3IntIntInt: S with type t = (int, int, int) = {
     }
   }
 
-  let fromStringUnsafe = str => {
-    let i1 = String.indexOf(str, ",")
-    let i2 = String.indexOfFrom(str, ",", i1 + 1)
-    (
-      str->String.slice(~start=0, ~end=i1)->Int.fromString->Option.getExn,
-      str->String.slice(~start=i1 + 1, ~end=i2)->Int.fromString->Option.getExn,
-      str->String.slice(~start=i2 + 1)->Int.fromString->Option.getExn,
-    )
-  }
+  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module String = {
@@ -215,8 +195,8 @@ module String = {
 module Int = {
   type t = int
   let toString = n => Int.toString(n)
-  let fromString = s => Int.fromString(s)
-  let fromStringUnsafe = s => s->Int.fromString->Option.getExn
+  let fromString = parseIntStrict
+  let fromStringUnsafe = s => s->parseIntStrict->Option.getExn
 }
 
 module Float = {
