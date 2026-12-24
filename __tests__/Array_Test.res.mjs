@@ -2373,18 +2373,18 @@ Jest.describe("foldl1", () => {
 });
 
 Jest.describe("foldr1", () => {
-  Jest.test("throws an error for an empty array", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Array.foldr1([], (acc, x) => acc + x | 0))));
+  Jest.test("throws an error for an empty array", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Array.foldr1([], (x, acc) => x + acc | 0))));
   Jest.test("returns the sole element for a single-element array without invoking f", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([42], (param, param$1) => 0)), 42));
-  Jest.test("folds from right to left for a non-commutative operation", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([
+  Jest.test("folds from right to left with Haskell (item, acc) argument order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([
+    1,
     2,
-    3,
-    10
-  ], (acc, x) => acc - x | 0)), 5));
-  Jest.test("concatenates strings from right to left", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([
+    3
+  ], (x, acc) => x - acc | 0)), 2));
+  Jest.test("concatenates strings preserving right-associated order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.foldr1([
     "a",
     "b",
     "c"
-  ], (acc, x) => acc + x)), "cba"));
+  ], (x, acc) => x + acc)), "abc"));
 });
 
 Jest.describe("valuesIter", () => Jest.test("yields all elements in order", () => Jest.Expect.toEqual(Jest.Expect.expect([

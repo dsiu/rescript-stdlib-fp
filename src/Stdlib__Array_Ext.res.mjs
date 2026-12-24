@@ -188,7 +188,7 @@ function foldr1(xs, f) {
     if (i < 0) {
       return acc;
     }
-    _acc = f(acc, xs[i]);
+    _acc = f(xs[i], acc);
     _i = i - 1 | 0;
     continue;
   };

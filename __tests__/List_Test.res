@@ -813,6 +813,9 @@ describe("listToOption", () => {
 })
 
 describe("foldLeft0", () => {
+  test("throws on an empty list", () =>
+    expect(() => foldLeft0(list{}, \"+"))->toThrow
+  )
   test("returns the sole element for a singleton list", () =>
     expect(foldLeft0(list{42}, \"-"))->toEqual(42)
   )
@@ -822,12 +825,22 @@ describe("foldLeft0", () => {
 })
 
 describe("foldRight0", () => {
+  test("throws on an empty list", () =>
+    expect(() => foldRight0(list{}, \"+"))->toThrow
+  )
   test("returns the sole element for a singleton list", () =>
-    expect(foldRight0(list{"a"}, (acc, x) => acc ++ x))->toEqual("a")
+    expect(foldRight0(list{"a"}, (x, acc) => x ++ acc))->toEqual("a")
   )
-  test("folds from right to left using the last element as initial accumulator", () =>
-    expect(foldRight0(list{"a", "b", "c"}, (acc, x) => acc ++ x))->toEqual("cba")
+  test("folds from right to left with Haskell (item, acc) argument order", () =>
+    expect(foldRight0(list{1, 2, 3}, (x, acc) => x - acc))->toEqual(2)
   )
+  test("concatenates strings preserving right-associated order", () =>
+    expect(foldRight0(list{"a", "b", "c"}, (x, acc) => x ++ acc))->toEqual("abc")
+  )
+  test("is stack safe on large lists", () => {
+    let xs = List.make(~length=20000, 1)
+    expect(foldRight0(xs, (x, acc) => x + acc))->toEqual(20000)
+  })
 })
 
 describe("transpose", () => {

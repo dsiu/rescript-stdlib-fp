@@ -3619,6 +3619,7 @@ Jest.describe("listToOption", () => {
 });
 
 Jest.describe("foldLeft0", () => {
+  Jest.test("throws on an empty list", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__List.foldLeft0(/* [] */0, (prim0, prim1) => prim0 + prim1 | 0))));
   Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldLeft0({
     hd: 42,
     tl: /* [] */0
@@ -3636,11 +3637,22 @@ Jest.describe("foldLeft0", () => {
 });
 
 Jest.describe("foldRight0", () => {
+  Jest.test("throws on an empty list", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__List.foldRight0(/* [] */0, (prim0, prim1) => prim0 + prim1 | 0))));
   Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
     hd: "a",
     tl: /* [] */0
-  }, (acc, x) => acc + x)), "a"));
-  Jest.test("folds from right to left using the last element as initial accumulator", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
+  }, (x, acc) => x + acc)), "a"));
+  Jest.test("folds from right to left with Haskell (item, acc) argument order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
+    hd: 1,
+    tl: {
+      hd: 2,
+      tl: {
+        hd: 3,
+        tl: /* [] */0
+      }
+    }
+  }, (x, acc) => x - acc | 0)), 2));
+  Jest.test("concatenates strings preserving right-associated order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
     hd: "a",
     tl: {
       hd: "b",
@@ -3649,7 +3661,11 @@ Jest.describe("foldRight0", () => {
         tl: /* [] */0
       }
     }
-  }, (acc, x) => acc + x)), "cba"));
+  }, (x, acc) => x + acc)), "abc"));
+  Jest.test("is stack safe on large lists", () => {
+    let xs = Stdlib__List.make(20000, 1);
+    return Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0(xs, (x, acc) => x + acc | 0)), 20000);
+  });
 });
 
 Jest.describe("transpose", () => {

@@ -1,21 +1,38 @@
 # rescript-stdlib-fp
-My Standard Library for functional programming in ReScript
 
-# Stdlib
-based on https://github.com/darklang/tablecloth-rescript/commit/06cd10276c62a7ccca0d6aa11c0f39413507cb22
-- ported to use RescriptCore and remove dependencies on Belt 
+Functional programming extensions for the ReScript v12 standard library.
+
+## Conventions
+
+This library extends ReScript v12 `Stdlib` with Haskell and OCaml style utilities. Follow these rules in every module outside `src/Tablecloth/` (which is slated for removal).
+
+### Calling convention and argument order
+
+- **Data-first for data modules.** Functions in `Array`, `List`, `Option`, `Result`, `String`, `Map`, and `Set` take the collection or value first so pipe-first (`->`) works without `_` placeholders.
+- **Uncurried by default.** Data module functions take flat uncurried arguments, matching ReScript v12 `Stdlib`. Use `_` for ad-hoc partial application.
+- **Staged arrows for function combinators.** Combinators in `Function` whose job is to construct a new function (`compose`, `andThen`, `on`, `flip`, `const`) use 2-step staged arrows so you can pass them directly to higher-order functions like `Array.map(compose(f, g))` and `Array.toSorted(on(Int.compare, fst))` without `_`.
+- **Unlabeled primary callbacks.** Keep primary callbacks and initial accumulators unlabeled, matching ReScript v12 `Stdlib`. Use labeled arguments only to disambiguate parameters with the same type, such as `~start`, `~end`, `~sep`, or `~by`.
+
+### Fold callback argument order
+
+The function name determines the callback signature.
+
+| Family | Traversal | Callback order | Example |
+| --- | --- | --- | --- |
+| `reduce` | Left to right | `(acc, item) => acc` | `Array.reduce([1, 2, 3], 0, (acc, x) => acc - x)` |
+| `reduceRight`, `reduceReverse` | Right to left | `(acc, item) => acc` | ReScript Stdlib / JS convention |
+| `foldl1`, `foldLeft0` | Left to right | `(acc, item) => acc` | `Array.foldl1([10, 3, 2], (acc, x) => acc - x) == 5` |
+| `foldr1`, `foldRight0` | Right to left | `(item, acc) => acc` | `Array.foldr1([1, 2, 3], (x, acc) => x - acc) == 2` |
+
+Use `reduceRight` or `reduceReverse` when you want ReScript/JS `(acc, item)` semantics. Use `foldr1` or `foldRight0` when you want Haskell/OCaml right-associated `(item, acc)` semantics (`f(x1, f(x2, x3))`).
 
 ## References
-* Garter Labs - https://github.com/green-labs/garter 
 
-* Tablecloth - https://www.tablecloth.dev
-
-* Relude - https://github.com/reazen/relude
-
-* Bstet - https://github.com/Risto-Stevcev/bastet
-
-* ts_belt - https://mobily.github.io/ts-belt/docs/  
-
-* Haskell Data.List - https://hackage.haskell.org/package/base-4.17.0.0/docs/Data-List.html  
-
-* ReScript Extras - https://github.com/jmagaram/rescript-extras
+- [ReScript Standard Library](https://rescript-lang.org/docs/manual/latest/api/stdlib)
+- [Haskell Data.List](https://hackage.haskell.org/package/base/docs/Data-List.html)
+- [Tablecloth](https://www.tablecloth.dev) (originally based on commit `06cd10276c62a7ccca0d6aa11c0f39413507cb22`)
+- [Relude](https://github.com/reazen/relude)
+- [Bastet](https://github.com/Risto-Stevcev/bastet)
+- [Garter](https://github.com/green-labs/garter)
+- [ts-belt](https://mobily.github.io/ts-belt/docs/)
+- [ReScript Extras](https://github.com/jmagaram/rescript-extras)

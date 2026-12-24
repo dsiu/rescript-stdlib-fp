@@ -1,4 +1,14 @@
 /**
+  List extensions for `StdlibFp.List`.
+
+  Conventions:
+  - Data-first, uncurried functions designed for ReScript pipe-first (`->`).
+  - Unlabeled primary callbacks; labels are used only to disambiguate same-type parameters.
+  - Callback order for folds: `reduce` / `reduceReverse` follow ReScript Stdlib `(acc, item)`.
+    `foldLeft0` passes `(acc, item)`. `foldRight0` follows Haskell/OCaml `(item, acc)`.
+*/
+
+/**
   `listToOption(xs)` returns the first element of a list as an option.
 
   @param {list<'a>} xs - The list to inspect.
@@ -8,18 +18,23 @@ let listToOption: list<'a> => option<'a>
 
 /**
   `foldLeft0(xs, f)` folds a non-empty list from left to right using the first element as the initial accumulator.
+  Callback `f` receives `(acc, item)`.
+  Throws a JS `Error` if the list is empty.
 
   @param {list<'a>} xs - The non-empty list to fold.
-  @param {('a, 'a) => 'a} f - The combining function.
+  @param {('a, 'a) => 'a} f - The combining function `(acc, item) => nextAcc`.
   @return {'a} - The accumulated result.
 */
 let foldLeft0: (list<'a>, ('a, 'a) => 'a) => 'a
 
 /**
   `foldRight0(xs, f)` folds a non-empty list from right to left using the last element as the initial accumulator.
+  Callback `f` receives `(item, acc)`, matching Haskell `foldr1` so `foldRight0(list{1, 2, 3}, (x, acc) => x - acc) == 2`.
+  Contrast with `List.reduceReverse`, which passes `(acc, item)`.
+  Throws a JS `Error` if the list is empty.
 
   @param {list<'a>} xs - The non-empty list to fold.
-  @param {('a, 'a) => 'a} f - The combining function.
+  @param {('a, 'a) => 'a} f - The combining function `(item, acc) => nextAcc`.
   @return {'a} - The accumulated result.
 */
 let foldRight0: (list<'a>, ('a, 'a) => 'a) => 'a

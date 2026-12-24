@@ -1,4 +1,14 @@
 /**
+  Array extensions for `StdlibFp.Array`.
+
+  Conventions:
+  - Data-first, uncurried functions designed for ReScript pipe-first (`->`).
+  - Unlabeled primary callbacks; labels are used only to disambiguate same-type parameters.
+  - Callback order for folds: `reduce` / `reduceRight` follow ReScript Stdlib `(acc, item)`.
+    `foldl1` passes `(acc, item)`. `foldr1` follows Haskell/OCaml `(item, acc)`.
+*/
+
+/**
  get iterator of values of an array
 */
 let valuesIter: array<'a> => Iterator.t<'a>
@@ -189,21 +199,24 @@ let scanl: (array<'b>, 'a, ('a, 'b) => 'a) => array<'a>
 let arrayToOption: array<'a> => option<'a>
 
 /**
-  `foldl1(xs, f)` folds an array from the left, using the first element as the initial value.
+  `foldl1(xs, f)` folds a non-empty array from left to right using the first element as the initial accumulator.
+  Callback `f` receives `(acc, item)`.
   Throws a JS `Error` if the array is empty.
 
   @param {array<'a>} xs - The non-empty array to fold.
-  @param {('a, 'a) => 'a} f - The function to apply.
+  @param {('a, 'a) => 'a} f - The combining function `(acc, item) => nextAcc`.
   @return {'a} - The result of the fold.
 */
 let foldl1: (array<'a>, ('a, 'a) => 'a) => 'a
 
 /**
-  `foldr1(xs, f)` folds an array from the right, using the last element as the initial value.
+  `foldr1(xs, f)` folds a non-empty array from right to left using the last element as the initial accumulator.
+  Callback `f` receives `(item, acc)`, matching Haskell `foldr1` so `foldr1([1, 2, 3], (x, acc) => x - acc) == 2`.
+  Contrast with `Array.reduceRight`, which passes `(acc, item)`.
   Throws a JS `Error` if the array is empty.
 
   @param {array<'a>} xs - The non-empty array to fold.
-  @param {('a, 'a) => 'a} f - The function to apply.
+  @param {('a, 'a) => 'a} f - The combining function `(item, acc) => nextAcc`.
   @return {'a} - The result of the fold.
 */
 let foldr1: (array<'a>, ('a, 'a) => 'a) => 'a
