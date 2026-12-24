@@ -8,7 +8,8 @@
     placeholders (for example `Array.map(xs, compose(f, g))` or `Array.toSorted(xs, on(Int.compare, fst))`).
   - `compose(f, g)` follows Haskell `(.)` right-to-left order (`x => f(g(x))`).
   - `andThen(f, g)` (aliased as `flow` and `pipe`) composes left-to-right (`x => g(f(x))`).
-    When composing functions without immediately invoking the result, prefer pipe-first (`f->andThen(g)`).
+    When composing two functions without immediately invoking the result, prefer pipe-first (`f->andThen(g)`).
+    For fixed-arity `andThen3`/`andThen4`, call them directly (`andThen3(f, g, h)`) so all stages stay together.
 */
 
 /**
