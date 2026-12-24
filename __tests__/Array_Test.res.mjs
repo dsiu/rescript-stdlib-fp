@@ -2483,6 +2483,85 @@ Jest.describe("uniqBy", () => {
     "bb",
     "eee"
   ]));
+  Jest.test("invokes uniqFn once per element even with duplicates", () => {
+    let calls = {
+      contents: 0
+    };
+    let input = [
+      "a",
+      "bb",
+      "c",
+      "dd",
+      "eee",
+      "f",
+      "gg"
+    ];
+    let result = Stdlib__Array.uniqBy(input, s => {
+      calls.contents = calls.contents + 1 | 0;
+      return s.length;
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      result,
+      calls.contents
+    ]), [
+      [
+        "a",
+        "bb",
+        "eee"
+      ],
+      input.length
+    ]);
+  });
+  Jest.test("uses structural equality on tuple keys and preserves first occurrence", () => {
+    let input = [
+      [
+        1,
+        "a",
+        10
+      ],
+      [
+        2,
+        "b",
+        20
+      ],
+      [
+        1,
+        "a",
+        30
+      ],
+      [
+        2,
+        "b",
+        40
+      ],
+      [
+        1,
+        "b",
+        50
+      ]
+    ];
+    let result = Stdlib__Array.uniqBy(input, param => [
+      param[0],
+      param[1]
+    ]);
+    return Jest.Expect.toEqual(Jest.Expect.expect(result), [
+      [
+        1,
+        "a",
+        10
+      ],
+      [
+        2,
+        "b",
+        20
+      ],
+      [
+        1,
+        "b",
+        50
+      ]
+    ]);
+  });
 });
 
 Jest.describe("uniq", () => {

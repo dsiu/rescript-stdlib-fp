@@ -116,21 +116,22 @@ function tails(xs) {
 }
 
 function uniqBy(xs, uniqFn) {
-  let index = 0;
+  let len = xs.length;
   let arr = [];
-  while (index < xs.length) {
-    let value = xs[index];
-    let alreadyAdded = arr.some(x => Primitive_object.equal(uniqFn(x), uniqFn(value)));
-    if (!alreadyAdded) {
+  let seenKeys = [];
+  for (let i = 0; i < len; ++i) {
+    let value = xs[i];
+    let key = uniqFn(value);
+    if (!seenKeys.some(seen => Primitive_object.equal(seen, key))) {
+      seenKeys.push(key);
       arr.push(value);
     }
-    index = index + 1 | 0;
-  };
+  }
   return arr;
 }
 
 function uniq(xs) {
-  return uniqBy(xs, prim => prim);
+  return uniqBy(xs, x => x);
 }
 
 function scanl(xs, initial, fn) {
