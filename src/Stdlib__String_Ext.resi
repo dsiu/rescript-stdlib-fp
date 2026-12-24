@@ -1,8 +1,8 @@
 /**
-  `words(s)` splits a string into an array of words.
+  `words(s)` splits a string into an array of non-empty words separated by whitespace.
 
   @param {string} s - The string to split.
-  @return {array<string>} - An array of words.
+  @return {array<string>} - An array of words, or `[]` if the string is empty or contains only whitespace.
 */
 let words: string => array<string>
 
