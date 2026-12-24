@@ -185,6 +185,42 @@ Jest.test("andThen3", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Funct
 
 Jest.test("andThen4", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.andThen4(increment, double, __x => __x.toString(), prim => prim.length)(49)), 3));
 
+Jest.test("flow aliases", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  [
+    1,
+    2,
+    3
+  ].map(Stdlib__Function.flow(increment, double)),
+  Stdlib__Function.flow3(increment, double, __x => __x.toString())(3),
+  Stdlib__Function.flow4(increment, double, __x => __x.toString(), prim => prim.length)(49)
+]), [
+  [
+    4,
+    6,
+    8
+  ],
+  "8",
+  3
+]));
+
+Jest.test("pipe aliases", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  [
+    1,
+    2,
+    3
+  ].map(Stdlib__Function.pipe(increment, double)),
+  Stdlib__Function.pipe3(increment, double, __x => __x.toString())(3),
+  Stdlib__Function.pipe4(increment, double, __x => __x.toString(), prim => prim.length)(49)
+]), [
+  [
+    4,
+    6,
+    8
+  ],
+  "8",
+  3
+]));
+
 export {
   increment,
   double,

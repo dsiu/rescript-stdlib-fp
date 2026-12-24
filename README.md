@@ -10,7 +10,7 @@ This library extends ReScript v12 `Stdlib` with Haskell and OCaml style utilitie
 
 - **Data-first for data modules.** Functions in `Array`, `List`, `Option`, `Result`, `String`, `Map`, and `Set` take the collection or value first so pipe-first (`->`) works without `_` placeholders.
 - **Uncurried by default.** Data module functions take flat uncurried arguments, matching ReScript v12 `Stdlib`. Use `_` for ad-hoc partial application.
-- **Staged arrows for function combinators.** Combinators in `Function` whose job is to construct a new function (`compose`, `andThen`, `on`, `flip`, `const`) use 2-step staged arrows so you can pass them directly to higher-order functions like `Array.map(compose(f, g))` and `Array.toSorted(on(Int.compare, fst))` without `_`.
+- **Staged arrows for function combinators.** Combinators in `Function` whose job is to construct a new function (`compose`, `andThen`, `flow`, `pipe`, `on`, `flip`, `const`) use 2-step staged arrows so you can pass them directly to higher-order functions like `Array.map(compose(f, g))` and `Array.toSorted(on(Int.compare, fst))` without `_`. `flow` and `pipe` (and `flow3`/`flow4`, `pipe3`/`pipe4`) are aliases for `andThen` (`andThen3`/`andThen4`). When composing functions with `andThen` without immediately invoking the result, use pipe-first (`f->andThen(g)`).
 - **Unlabeled primary callbacks.** Keep primary callbacks and initial accumulators unlabeled, matching ReScript v12 `Stdlib`. Use labeled arguments only to disambiguate parameters with the same type, such as `~start`, `~end`, `~sep`, or `~by`.
 
 ### Fold callback argument order

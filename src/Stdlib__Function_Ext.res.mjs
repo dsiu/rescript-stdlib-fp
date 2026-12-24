@@ -55,6 +55,18 @@ function andThen4(f, g, h, i) {
   return x => i(h(g(f(x))));
 }
 
+let flow = andThen;
+
+let flow3 = andThen3;
+
+let flow4 = andThen4;
+
+let pipe = andThen;
+
+let pipe3 = andThen3;
+
+let pipe4 = andThen4;
+
 export {
   id,
   coerce,
@@ -68,5 +80,11 @@ export {
   andThen,
   andThen3,
   andThen4,
+  flow,
+  flow3,
+  flow4,
+  pipe,
+  pipe3,
+  pipe4,
 }
 /* No side effect */

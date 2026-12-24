@@ -3,11 +3,12 @@
 
   Conventions:
   - Combinators that construct a new function (`const`, `flip`, `complement`, `on`, `applyWhen`,
-    `compose`, `andThen`, `andThen3`, `andThen4`) use 2-step staged arrows so they can be passed
-    directly to higher-order functions without `_` placeholders (for example
-    `Array.map(xs, compose(f, g))` or `Array.toSorted(xs, on(Int.compare, fst))`).
+    `compose`, `andThen`, `andThen3`, `andThen4`, `flow`, `flow3`, `flow4`, `pipe`, `pipe3`, `pipe4`)
+    use 2-step staged arrows so they can be passed directly to higher-order functions without `_`
+    placeholders (for example `Array.map(xs, compose(f, g))` or `Array.toSorted(xs, on(Int.compare, fst))`).
   - `compose(f, g)` follows Haskell `(.)` right-to-left order (`x => f(g(x))`).
-  - `andThen(f, g)` composes left-to-right (`x => g(f(x))`).
+  - `andThen(f, g)` (aliased as `flow` and `pipe`) composes left-to-right (`x => g(f(x))`).
+    When composing functions without immediately invoking the result, prefer pipe-first (`f->andThen(g)`).
 */
 
 /**
@@ -118,3 +119,33 @@ let andThen3: ('a => 'b, 'b => 'c, 'c => 'd) => 'a => 'd
   @return {'a => 'e} - The composed function.
 */
 let andThen4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e) => 'a => 'e
+
+/**
+  `flow(f, g)` is an alias for `andThen(f, g)`, composing left-to-right (`x => g(f(x))`).
+*/
+let flow: ('a => 'b, 'b => 'c) => 'a => 'c
+
+/**
+  `flow3(f, g, h)` is an alias for `andThen3(f, g, h)`, composing left-to-right (`x => h(g(f(x)))`).
+*/
+let flow3: ('a => 'b, 'b => 'c, 'c => 'd) => 'a => 'd
+
+/**
+  `flow4(f, g, h, i)` is an alias for `andThen4(f, g, h, i)`, composing left-to-right (`x => i(h(g(f(x))))`).
+*/
+let flow4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e) => 'a => 'e
+
+/**
+  `pipe(f, g)` is an alias for `andThen(f, g)`, composing left-to-right (`x => g(f(x))`).
+*/
+let pipe: ('a => 'b, 'b => 'c) => 'a => 'c
+
+/**
+  `pipe3(f, g, h)` is an alias for `andThen3(f, g, h)`, composing left-to-right (`x => h(g(f(x)))`).
+*/
+let pipe3: ('a => 'b, 'b => 'c, 'c => 'd) => 'a => 'd
+
+/**
+  `pipe4(f, g, h, i)` is an alias for `andThen4(f, g, h, i)`, composing left-to-right (`x => i(h(g(f(x))))`).
+*/
+let pipe4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e) => 'a => 'e

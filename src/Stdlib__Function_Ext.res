@@ -22,3 +22,11 @@ let andThen3: ('a => 'b, 'b => 'c, 'c => 'd) => 'a => 'd = (f, g, h) => x => h(g
 
 let andThen4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e) => 'a => 'e = (f, g, h, i) =>
   x => i(h(g(f(x))))
+
+let flow = andThen
+let flow3 = andThen3
+let flow4 = andThen4
+
+let pipe = andThen
+let pipe3 = andThen3
+let pipe4 = andThen4
