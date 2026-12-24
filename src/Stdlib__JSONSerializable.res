@@ -10,7 +10,13 @@ module type S = {
 module Int = {
   type t = int
   let jsonEncode = JSON.Encode.int
-  let jsonDecode = j => j->JSON.Decode.float->Option.map(Float.toInt)
+  let jsonDecode = j =>
+    switch j {
+    | JSON.Number(f) if Float.isFinite(f) =>
+      let n = Float.toInt(f)
+      Int.toFloat(n) == f ? Some(n) : None
+    | _ => None
+    }
 }
 
 module String = {

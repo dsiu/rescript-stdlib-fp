@@ -22,6 +22,31 @@ describe("JSONSerializable", () => {
       let encoded: JSON.t = JSON.Encode.string("42")
       expect(JSONSerializable.Int.jsonDecode(encoded))->toEqual(None)
     })
+
+    test("decodes valid boundary ints and zero", () => {
+      expect((
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(-2147483648.0)),
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(2147483647.0)),
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(0.0)),
+      ))->toEqual((Some(Int.Constants.minValue), Some(Int.Constants.maxValue), Some(0)))
+    })
+
+    test("returns None for non-integer floats", () => {
+      expect((
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(1.9)),
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(-3.7)),
+      ))->toEqual((None, None))
+    })
+
+    test("returns None for out-of-32-bit-range and non-finite floats", () => {
+      expect((
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(2147483648.0)),
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(-2147483649.0)),
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(1e20)),
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(Float.Constants.nan)),
+        JSONSerializable.Int.jsonDecode(JSON.Encode.float(Float.Constants.positiveInfinity)),
+      ))->toEqual((None, None, None, None, None))
+    })
   })
 
   describe("String", () => {
@@ -120,7 +145,36 @@ describe("Serializable primitives", () => {
     })
 
     test("fromString returns None on invalid input", () => {
-      expect(Serializable.Int.fromString("not-an-int"))->toEqual(None)
+      expect((
+        Serializable.Int.fromString("not-an-int"),
+        Serializable.Int.fromString("123abc"),
+        Serializable.Int.fromString(" 42 "),
+        Serializable.Int.fromString(""),
+        Serializable.Int.fromString("2147483648"),
+        Serializable.Int.fromString("-2147483649"),
+      ))->toEqual((None, None, None, None, None, None))
+    })
+
+    test("fromString and fromStringUnsafe handle 32-bit boundary ints", () => {
+      expect((
+        Serializable.Int.fromString("-2147483648"),
+        Serializable.Int.fromString("2147483647"),
+        Serializable.Int.fromStringUnsafe("-2147483648"),
+        Serializable.Int.fromStringUnsafe("2147483647"),
+      ))->toEqual((
+        Some(Int.Constants.minValue),
+        Some(Int.Constants.maxValue),
+        Int.Constants.minValue,
+        Int.Constants.maxValue,
+      ))
+    })
+
+    test("fromStringUnsafe throws on trailing garbage", () => {
+      expect(() => Serializable.Int.fromStringUnsafe("123abc"))->toThrow
+    })
+
+    test("fromStringUnsafe throws on surrounding whitespace", () => {
+      expect(() => Serializable.Int.fromStringUnsafe(" 42 "))->toThrow
     })
   })
 
@@ -351,10 +405,19 @@ describe("Serializable.Tuple2IntString", () => {
   test("fromString returns None on invalid input", () => {
     expect((
       Serializable.Tuple2IntString.fromString("no-delimiter"),
+      Serializable.Tuple2IntString.fromString("123x"),
       Serializable.Tuple2IntString.fromString("abc:hello"),
       Serializable.Tuple2IntString.fromString("12abc:hello"),
       Serializable.Tuple2IntString.fromString(" 12:hello"),
-    ))->toEqual((None, None, None, None))
+    ))->toEqual((None, None, None, None, None))
+  })
+
+  test("fromStringUnsafe throws on missing delimiter", () => {
+    expect(() => Serializable.Tuple2IntString.fromStringUnsafe("123x"))->toThrow
+  })
+
+  test("fromStringUnsafe throws on trailing garbage in int part", () => {
+    expect(() => Serializable.Tuple2IntString.fromStringUnsafe("12abc:hello"))->toThrow
   })
 })
 
@@ -371,10 +434,19 @@ describe("Serializable.Tuple2StringInt", () => {
   test("fromString returns None on invalid input", () => {
     expect((
       Serializable.Tuple2StringInt.fromString("no-delimiter"),
+      Serializable.Tuple2StringInt.fromString("42"),
       Serializable.Tuple2StringInt.fromString("hello:abc"),
       Serializable.Tuple2StringInt.fromString("hello:12abc"),
       Serializable.Tuple2StringInt.fromString("hello:12.5"),
-    ))->toEqual((None, None, None, None))
+    ))->toEqual((None, None, None, None, None))
+  })
+
+  test("fromStringUnsafe throws on missing delimiter", () => {
+    expect(() => Serializable.Tuple2StringInt.fromStringUnsafe("42"))->toThrow
+  })
+
+  test("fromStringUnsafe throws on trailing garbage in int part", () => {
+    expect(() => Serializable.Tuple2StringInt.fromStringUnsafe("hello:12abc"))->toThrow
   })
 })
 
@@ -392,11 +464,24 @@ describe("Serializable.Tuple3IntIntInt", () => {
 
   test("fromString returns None on invalid input", () => {
     expect((
+      Serializable.Tuple3IntIntInt.fromString("123"),
       Serializable.Tuple3IntIntInt.fromString("1,2"),
       Serializable.Tuple3IntIntInt.fromString("1,abc,3"),
       Serializable.Tuple3IntIntInt.fromString(""),
       Serializable.Tuple3IntIntInt.fromString("1,2,3,4"),
       Serializable.Tuple3IntIntInt.fromString("1x,2,3"),
-    ))->toEqual((None, None, None, None, None))
+    ))->toEqual((None, None, None, None, None, None))
+  })
+
+  test("fromStringUnsafe throws on missing delimiters", () => {
+    expect(() => Serializable.Tuple3IntIntInt.fromStringUnsafe("123"))->toThrow
+  })
+
+  test("fromStringUnsafe throws on missing second delimiter", () => {
+    expect(() => Serializable.Tuple3IntIntInt.fromStringUnsafe("1,2"))->toThrow
+  })
+
+  test("fromStringUnsafe throws on trailing garbage in int part", () => {
+    expect(() => Serializable.Tuple3IntIntInt.fromStringUnsafe("1x,2,3"))->toThrow
   })
 })

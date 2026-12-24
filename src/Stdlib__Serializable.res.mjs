@@ -136,11 +136,7 @@ function fromString(str) {
 }
 
 function fromStringUnsafe(str) {
-  let idx = str.indexOf(":");
-  return [
-    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(0, idx), undefined), undefined),
-    str.slice(idx + 1 | 0)
-  ];
+  return Stdlib_Option.getExn(fromString(str), undefined);
 }
 
 let Tuple2IntString = {
@@ -166,11 +162,7 @@ function fromString$1(str) {
 }
 
 function fromStringUnsafe$1(str) {
-  let idx = str.lastIndexOf(":");
-  return [
-    str.slice(0, idx),
-    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(idx + 1 | 0), undefined), undefined)
-  ];
+  return Stdlib_Option.getExn(fromString$1(str), undefined);
 }
 
 let Tuple2StringInt = {
@@ -205,13 +197,7 @@ function fromString$2(str) {
 }
 
 function fromStringUnsafe$2(str) {
-  let i1 = str.indexOf(",");
-  let i2 = str.indexOf(",", i1 + 1 | 0);
-  return [
-    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(0, i1), undefined), undefined),
-    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(i1 + 1 | 0, i2), undefined), undefined),
-    Stdlib_Option.getExn(Stdlib_Int.fromString(str.slice(i2 + 1 | 0), undefined), undefined)
-  ];
+  return Stdlib_Option.getExn(fromString$2(str), undefined);
 }
 
 let Tuple3IntIntInt = {
@@ -242,17 +228,13 @@ function toString$4(n) {
   return n.toString();
 }
 
-function fromString$4(s) {
-  return Stdlib_Int.fromString(s, undefined);
-}
-
 function fromStringUnsafe$4(s) {
-  return Stdlib_Option.getExn(Stdlib_Int.fromString(s, undefined), undefined);
+  return Stdlib_Option.getExn(parseIntStrict(s), undefined);
 }
 
 let Int = {
   toString: toString$4,
-  fromString: fromString$4,
+  fromString: parseIntStrict,
   fromStringUnsafe: fromStringUnsafe$4
 };
 
@@ -260,7 +242,7 @@ function toString$5(n) {
   return n.toString();
 }
 
-function fromString$5(s) {
+function fromString$4(s) {
   if (s === "NaN") {
     return NaN;
   } else {
@@ -269,12 +251,12 @@ function fromString$5(s) {
 }
 
 function fromStringUnsafe$5(s) {
-  return Stdlib_Option.getExn(fromString$5(s), undefined);
+  return Stdlib_Option.getExn(fromString$4(s), undefined);
 }
 
 let Float = {
   toString: toString$5,
-  fromString: fromString$5,
+  fromString: fromString$4,
   fromStringUnsafe: fromStringUnsafe$5
 };
 
