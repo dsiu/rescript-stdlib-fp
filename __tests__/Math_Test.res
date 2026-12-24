@@ -38,6 +38,18 @@ describe("Math.gcd", () => {
       Math.gcd(Int.Constants.minValue, 1073741824),
     ))->toEqual((2, 2, 1, 1073741824))
   })
+
+  test("throws on 32-bit overflow for gcd(minValue, 0)", () => {
+    expect(() => Math.gcd(Int.Constants.minValue, 0))->toThrow
+  })
+
+  test("throws on 32-bit overflow for gcd(0, minValue)", () => {
+    expect(() => Math.gcd(0, Int.Constants.minValue))->toThrow
+  })
+
+  test("throws on 32-bit overflow for gcd(minValue, minValue)", () => {
+    expect(() => Math.gcd(Int.Constants.minValue, Int.Constants.minValue))->toThrow
+  })
 })
 
 describe("Math.lcm", () => {
@@ -73,6 +85,28 @@ describe("Math.lcm", () => {
       Math.lcm(100000, 150000),
       Math.lcm(-100000, 100000),
     ))->toEqual((100000, 300000, 100000))
+  })
+
+  test("handles large non-overflowing values near Int.Constants.maxValue", () => {
+    expect((
+      Math.lcm(46340, 46341),
+      Math.lcm(Int.Constants.maxValue, 1),
+      Math.lcm(Int.Constants.maxValue, Int.Constants.maxValue),
+      Math.lcm(Int.Constants.minValue, 0),
+      Math.lcm(0, Int.Constants.minValue),
+    ))->toEqual((2147441940, Int.Constants.maxValue, Int.Constants.maxValue, 0, 0))
+  })
+
+  test("throws on 32-bit overflow for lcm(50000, 50001)", () => {
+    expect(() => Math.lcm(50000, 50001))->toThrow
+  })
+
+  test("throws on 32-bit overflow for lcm(minValue, 1)", () => {
+    expect(() => Math.lcm(Int.Constants.minValue, 1))->toThrow
+  })
+
+  test("throws on 32-bit overflow for lcm(minValue, 2)", () => {
+    expect(() => Math.lcm(Int.Constants.minValue, 2))->toThrow
   })
 })
 
