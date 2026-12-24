@@ -3,35 +3,35 @@ module JSONSerializable = Stdlib__JSONSerializable
 
 module type S = {
   type a
-  type t<'a>
+  type t
 
-  let make: unit => t<_>
+  let make: unit => t
 
-  let fromArray: array<a> => t<'a>
-  let fromIterator: Iterator.t<a> => t<'a>
+  let fromArray: array<a> => t
+  let fromIterator: Iterator.t<a> => t
 
-  let size: t<'a> => int
-  let isEmpty: t<'a> => bool
-  let clear: t<'a> => unit
+  let size: t => int
+  let isEmpty: t => bool
+  let clear: t => unit
 
-  let add: (t<'a>, a) => unit
-  let delete: (t<'a>, a) => bool
-  let has: (t<'a>, a) => bool
+  let add: (t, a) => unit
+  let delete: (t, a) => bool
+  let has: (t, a) => bool
 
-  let forEach: (t<'a>, a => unit) => unit
+  let forEach: (t, a => unit) => unit
 
-  let values: t<'a> => Iterator.t<a>
+  let values: t => Iterator.t<a>
 
-  let difference: (t<'a>, t<'a>) => t<'a>
-  let intersection: (t<'a>, t<'a>) => t<'a>
-  let union: (t<'a>, t<'a>) => t<'a>
-  let symmetricDifference: (t<'a>, t<'a>) => t<'a>
-  let isSubsetOf: (t<'a>, t<'a>) => bool
-  let isSupersetOf: (t<'a>, t<'a>) => bool
-  let isDisjointFrom: (t<'a>, t<'a>) => bool
+  let difference: (t, t) => t
+  let intersection: (t, t) => t
+  let union: (t, t) => t
+  let symmetricDifference: (t, t) => t
+  let isSubsetOf: (t, t) => bool
+  let isSupersetOf: (t, t) => bool
+  let isDisjointFrom: (t, t) => bool
 
-  let toArray: t<'a> => array<a>
-  let ignore: t<'a> => unit
+  let toArray: t => array<a>
+  let ignore: t => unit
 }
 
 module type T = {
@@ -40,7 +40,7 @@ module type T = {
 
 module MakeWithPrimitive = (T: T): (S with type a = T.t) => {
   type a = T.t
-  type t<'a> = Set.t<a>
+  type t = Set.t<a>
 
   let make = Set.make
 
@@ -73,9 +73,9 @@ module MakeWithPrimitive = (T: T): (S with type a = T.t) => {
 
 module MakeWithCodec = (Codec: Serializable.Codec): (S with type a = Codec.t) => {
   type a = Codec.t
-  type t<'a> = Set.t<Codec.encoded>
+  type t = Set.t<Codec.encoded>
 
-  let make: unit => t<'a> = Set.make
+  let make: unit => t = Set.make
 
   let fromArray = arr => {
     let s = Set.make()

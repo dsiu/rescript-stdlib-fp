@@ -5,10 +5,6 @@ import * as Stdlib__Set_Ext from "./Stdlib__Set_Ext.res.mjs";
 
 let isEmpty = Stdlib_Set.isEmpty;
 
-let Serializable = Stdlib__Set_Ext.Serializable;
-
-let JSONSerializable = Stdlib__Set_Ext.JSONSerializable;
-
 let MakeWithPrimitive = Stdlib__Set_Ext.MakeWithPrimitive;
 
 let MakeWithCodec = Stdlib__Set_Ext.MakeWithCodec;
@@ -19,8 +15,6 @@ let Value = Stdlib__Set_Ext.Value;
 
 export {
   isEmpty,
-  Serializable,
-  JSONSerializable,
   MakeWithPrimitive,
   MakeWithCodec,
   Make,

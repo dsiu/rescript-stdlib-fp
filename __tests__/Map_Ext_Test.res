@@ -120,6 +120,11 @@ describe("PrimInt", () => {
     m->PrimInt.forEachWithKey((v, k) => entries->Array.push((k, v)))
     expect(entries->Array.length)->toBe(2)
   })
+
+  test("exposes single-parameter Map.Key.Int.t<'v> type", () => {
+    let typed: StdlibFp.Map.Key.Int.t<string> = StdlibFp.Map.Key.Int.fromArray([(1, "one")])
+    expect(typed->StdlibFp.Map.Key.Int.get(1))->toEqual(Some("one"))
+  })
 })
 
 describe("PrimString", () => {

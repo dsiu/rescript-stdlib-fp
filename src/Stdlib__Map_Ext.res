@@ -5,29 +5,29 @@ module type S = {
   type key
 
   // these types are from Core__Map
-  type t<'k, 'v>
-  let make: unit => t<'k, 'v>
+  type t<'v>
+  let make: unit => t<'v>
 
-  let fromArray: array<(key, 'v)> => t<'k, 'v>
-  let fromIterator: Iterator.t<(key, 'v)> => t<'k, 'v>
+  let fromArray: array<(key, 'v)> => t<'v>
+  let fromIterator: Iterator.t<(key, 'v)> => t<'v>
 
-  let size: t<'k, 'v> => int
-  let isEmpty: t<'k, 'v> => bool
-  let clear: t<'k, 'v> => unit
+  let size: t<'v> => int
+  let isEmpty: t<'v> => bool
+  let clear: t<'v> => unit
 
-  let forEach: (t<'k, 'v>, 'v => unit) => unit
-  let forEachWithKey: (t<'k, 'v>, ('v, key) => unit) => unit
+  let forEach: (t<'v>, 'v => unit) => unit
+  let forEachWithKey: (t<'v>, ('v, key) => unit) => unit
 
-  let get: (t<'k, 'v>, key) => option<'v>
-  let has: (t<'k, 'v>, key) => bool
-  let set: (t<'k, 'v>, key, 'v) => unit
-  let delete: (t<'k, 'v>, key) => bool
+  let get: (t<'v>, key) => option<'v>
+  let has: (t<'v>, key) => bool
+  let set: (t<'v>, key, 'v) => unit
+  let delete: (t<'v>, key) => bool
 
-  let keys: t<'k, 'v> => Iterator.t<key>
-  let values: t<'k, 'v> => Iterator.t<'v>
-  let entries: t<'k, 'v> => Iterator.t<(key, 'v)>
+  let keys: t<'v> => Iterator.t<key>
+  let values: t<'v> => Iterator.t<'v>
+  let entries: t<'v> => Iterator.t<(key, 'v)>
 
-  let ignore: t<'k, 'v> => unit
+  let ignore: t<'v> => unit
 }
 
 module type T = {
@@ -37,7 +37,7 @@ module type T = {
 module MakeWithPrimitive = (T: T): (S with type key = T.t) => {
   type key = T.t
 
-  type t<'k, 'v> = Map.t<key, 'v>
+  type t<'v> = Map.t<key, 'v>
 
   let make = Map.make
 
@@ -66,9 +66,9 @@ module MakeWithPrimitive = (T: T): (S with type key = T.t) => {
 module MakeWithCodec = (Codec: Serializable.Codec): (S with type key = Codec.t) => {
   type key = Codec.t
 
-  type t<'k, 'v> = Map.t<Codec.encoded, 'v>
+  type t<'v> = Map.t<Codec.encoded, 'v>
 
-  let make: unit => t<'k, 'v> = Map.make
+  let make: unit => t<'v> = Map.make
 
   let fromArray = arr => {
     let m = Map.make()
@@ -82,12 +82,12 @@ module MakeWithCodec = (Codec: Serializable.Codec): (S with type key = Codec.t) 
     m
   }
 
-  let size: t<'k, 'v> => int = Map.size
+  let size: t<'v> => int = Map.size
   let isEmpty = Map.isEmpty
-  let clear: t<'k, 'v> => unit = Map.clear
+  let clear: t<'v> => unit = Map.clear
 
-  let forEach: (t<'k, 'v>, 'v => unit) => unit = Map.forEach
-  let forEachWithKey: (t<'k, 'v>, ('v, key) => unit) => unit = (t, f) =>
+  let forEach: (t<'v>, 'v => unit) => unit = Map.forEach
+  let forEachWithKey: (t<'v>, ('v, key) => unit) => unit = (t, f) =>
     Map.forEachWithKey(t, (v, k) => f(v, Codec.decodeUnsafe(k)))
 
   let get = (t, k) => Map.get(t, Codec.encode(k))

@@ -143,6 +143,19 @@ Jest.describe("PrimInt", () => {
     return Jest.Expect.toBe(Jest.Expect.expect(Stdlib__Set_Ext.Value.Int.isDisjointFrom(s, s2)), true);
   });
   Jest.test("ignore discards the set", () => Jest.Expect.toBe(Jest.Expect.expect(Stdlib__Set_Ext.Value.Int.ignore(s)), undefined));
+  Jest.test("exposes zero-parameter Set.Value.Int.t type", () => {
+    let typed = Stdlib__Set_Ext.Value.Int.fromArray([
+      1,
+      2
+    ]);
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      Stdlib__Set_Ext.Value.Int.size(typed),
+      Stdlib__Set_Ext.Value.Int.has(typed, 1)
+    ]), [
+      2,
+      true
+    ]);
+  });
 });
 
 Jest.describe("PrimString", () => {
