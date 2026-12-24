@@ -3,6 +3,7 @@
 import * as Jest from "@glennsl/rescript-jest/src/jest.res.mjs";
 import * as Stdlib__Int from "../src/Stdlib__Int.res.mjs";
 import * as Primitive_int from "@rescript/runtime/lib/es6/Primitive_int.js";
+import * as Stdlib__Tuple2 from "../src/Stdlib__Tuple2.res.mjs";
 import * as Stdlib__Function from "../src/Stdlib__Function.res.mjs";
 
 Jest.test("identity", () => Jest.Expect.toEqual(Jest.Expect.expect(1), 1));
@@ -13,7 +14,7 @@ Jest.test("constant", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Funct
 
 Jest.test("sequence", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.sequence(1, 2)), 2));
 
-Jest.test("flip", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.flip(Stdlib__Int.subtract, 2, 4)), 2));
+Jest.test("flip", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.flip(Stdlib__Int.subtract)(2, 4)), 2));
 
 Jest.test("negate", () => {
   let greaterThanFour = n => n > 4;
@@ -30,13 +31,31 @@ function double(x) {
   return (x << 1);
 }
 
-Jest.test("compose", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.compose(increment, double, 1)), 4));
+Jest.test("compose applies right-to-left", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.compose(increment, double)(1)), 3));
 
-Jest.test("composeRight", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeRight(increment, double, 1)), 3));
+Jest.test("compose heterogeneous types", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.compose(n => n.toString(), prim => prim.length)("hello")), "5"));
 
-Jest.test("composeRight heterogeneous types", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeRight(n => n.toString(), prim => prim.length, "hello")), "5"));
+Jest.test("compose passes directly to Array.map without placeholder", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  "a",
+  "bb",
+  "ccc"
+].map(Stdlib__Function.compose(Stdlib__Int.isEven, prim => prim.length))), [
+  false,
+  true,
+  false
+]));
 
-Jest.test("composeRight heterogeneous partial application", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeRight(Stdlib__Int.isEven, prim => prim.length, "abcd")), true));
+Jest.test("andThen applies left-to-right", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.andThen(increment, double)(1)), 4));
+
+Jest.test("andThen passes directly to Array.map without placeholder", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  1,
+  2,
+  3
+].map(Stdlib__Function.andThen(increment, double))), [
+  4,
+  6,
+  8
+]));
 
 Jest.test("tap", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.tap(Stdlib__Function.tap([
   1,
@@ -114,31 +133,93 @@ Jest.test("eq", () => {
   ]);
 });
 
-Jest.test("const", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.$$const("keep", 999)), "keep"));
+Jest.test("const", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.$$const("keep")(999)), "keep"));
 
 Jest.test("complement", () => Jest.Expect.toEqual(Jest.Expect.expect([
-  Stdlib__Function.complement(Stdlib__Int.isEven, 4),
-  Stdlib__Function.complement(Stdlib__Int.isEven, 5)
+  Stdlib__Function.complement(Stdlib__Int.isEven)(4),
+  Stdlib__Function.complement(Stdlib__Int.isEven)(5)
 ]), [
   false,
   true
 ]));
 
-Jest.test("on", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.on((prim0, prim1) => prim0 + prim1 | 0, prim => prim.length, "ab", "cde")), 5));
+Jest.test("on", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.on((prim0, prim1) => prim0 + prim1 | 0, prim => prim.length)("ab", "cde")), 5));
+
+Jest.test("on passes directly to Array.toSorted without placeholder", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  [
+    2,
+    "b"
+  ],
+  [
+    1,
+    "a"
+  ],
+  [
+    3,
+    "c"
+  ]
+].toSorted(Stdlib__Function.on(Primitive_int.compare, Stdlib__Tuple2.first))), [
+  [
+    1,
+    "a"
+  ],
+  [
+    2,
+    "b"
+  ],
+  [
+    3,
+    "c"
+  ]
+]));
 
 Jest.test("applyWhen", () => Jest.Expect.toEqual(Jest.Expect.expect([
-  Stdlib__Function.applyWhen(true, increment, 10),
-  Stdlib__Function.applyWhen(false, increment, 10)
+  Stdlib__Function.applyWhen(true, increment)(10),
+  Stdlib__Function.applyWhen(false, increment)(10)
 ]), [
   11,
   10
 ]));
 
-Jest.test("composeU", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.composeU(increment, double, 1)), 4));
+Jest.test("andThen3", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.andThen3(increment, double, __x => __x.toString())(3)), "8"));
 
-Jest.test("compose3", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.compose3(increment, double, __x => __x.toString(), 3)), "8"));
+Jest.test("andThen4", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.andThen4(increment, double, __x => __x.toString(), prim => prim.length)(49)), 3));
 
-Jest.test("compose4", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Function.compose4(increment, double, __x => __x.toString(), prim => prim.length, 49)), 3));
+Jest.test("flow aliases", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  [
+    1,
+    2,
+    3
+  ].map(Stdlib__Function.flow(increment, double)),
+  Stdlib__Function.flow3(increment, double, __x => __x.toString())(3),
+  Stdlib__Function.flow4(increment, double, __x => __x.toString(), prim => prim.length)(49)
+]), [
+  [
+    4,
+    6,
+    8
+  ],
+  "8",
+  3
+]));
+
+Jest.test("pipe aliases", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  [
+    1,
+    2,
+    3
+  ].map(Stdlib__Function.pipe(increment, double)),
+  Stdlib__Function.pipe3(increment, double, __x => __x.toString())(3),
+  Stdlib__Function.pipe4(increment, double, __x => __x.toString(), prim => prim.length)(49)
+]), [
+  [
+    4,
+    6,
+    8
+  ],
+  "8",
+  3
+]));
 
 export {
   increment,

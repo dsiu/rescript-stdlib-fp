@@ -1,4 +1,18 @@
 /**
+  Function combinators for `StdlibFp.Function` (`Fn`, `Fun`).
+
+  Conventions:
+  - Combinators that construct a new function (`const`, `flip`, `complement`, `on`, `applyWhen`,
+    `compose`, `andThen`, `andThen3`, `andThen4`, `flow`, `flow3`, `flow4`, `pipe`, `pipe3`, `pipe4`)
+    use 2-step staged arrows so they can be passed directly to higher-order functions without `_`
+    placeholders (for example `Array.map(xs, compose(f, g))` or `Array.toSorted(xs, on(Int.compare, fst))`).
+  - `compose(f, g)` follows Haskell `(.)` right-to-left order (`x => f(g(x))`).
+  - `andThen(f, g)` (aliased as `flow` and `pipe`) composes left-to-right (`x => g(f(x))`).
+    When composing two functions without immediately invoking the result, prefer pipe-first (`f->andThen(g)`).
+    For fixed-arity `andThen3`/`andThen4`, call them directly (`andThen3(f, g, h)`) so all stages stay together.
+*/
+
+/**
   `id(x)` returns its argument unchanged.
 
   @param {'a} x - The input value.
@@ -24,93 +38,115 @@ let coerce: 'a => 'a
 let eq: ('a, 'a) => bool
 
 /**
-  `const(a, b)` always returns its first argument, ignoring the second.
+  `const(a)` returns a function that ignores its argument and always returns `a`.
 
   @param {'a} a - The value to return.
-  @param {'b} b - The ignored value.
-  @return {'a} - The first argument `a`.
+  @return {'b => 'a} - A constant function returning `a`.
 */
-let const: ('a, 'b) => 'a
+let const: 'a => 'b => 'a
 
 /**
-  `complement(predicate, x)` negates the boolean result of applying `predicate` to `x`.
+  `flip(f)` returns a binary function with `f`'s two parameters swapped.
+
+  @param {('a, 'b) => 'c} f - The binary function to flip.
+  @return {('b, 'a) => 'c} - A function calling `f(a, b)` when given `(b, a)`.
+*/
+let flip: (('a, 'b) => 'c) => ('b, 'a) => 'c
+
+/**
+  `complement(predicate)` returns a predicate that negates `predicate(x)`.
 
   @param {'a => bool} predicate - The predicate function to negate.
-  @param {'a} x - The value to test.
-  @return {bool} - The negated boolean result.
+  @return {'a => bool} - The negated predicate.
 */
-let complement: ('a => bool, 'a) => bool
+let complement: ('a => bool) => 'a => bool
 
 /**
-  `on(b, u, x, y)` applies the unary function `u` to both `x` and `y`, then combines the results with the binary function `b`.
+  `on(b, u)` returns a binary function `(x, y) => b(u(x), u(y))`.
+
+  Typical usage: `Array.toSorted(pairs, on(Int.compare, fst))`.
 
   @param {('b, 'b) => 'c} b - The binary combining function.
   @param {'a => 'b} u - The unary projection function.
-  @param {'a} x - The first input value.
-  @param {'a} y - The second input value.
-  @return {'c} - The result of `b(u(x), u(y))`.
+  @return {('a, 'a) => 'c} - The projected binary function.
 */
-let on: (('b, 'b) => 'c, 'a => 'b, 'a, 'a) => 'c
+let on: (('b, 'b) => 'c, 'a => 'b) => ('a, 'a) => 'c
 
 /**
-  `applyWhen(condition, f, x)` applies `f` to `x` if `condition` is `true`, otherwise returns `x` unchanged.
+  `applyWhen(condition, f)` returns a function that applies `f` when `condition` is `true`,
+  and returns its input unchanged otherwise.
 
   @param {bool} condition - Whether to apply `f`.
   @param {'a => 'a} f - The function to conditionally apply.
-  @param {'a} x - The input value.
-  @return {'a} - `f(x)` if `condition` is `true`, otherwise `x`.
+  @return {'a => 'a} - The conditional transformation.
 */
-let applyWhen: (bool, 'a => 'a, 'a) => 'a
+let applyWhen: (bool, 'a => 'a) => 'a => 'a
 
 /**
-  `composeU(f, g, x)` composes `f` and `g` left-to-right, computing `g(f(x))`.
+  `compose(f, g)` composes `f` and `g` right-to-left (Haskell `(.)`), returning `x => f(g(x))`.
+
+  @param {'b => 'c} f - The outer function applied second.
+  @param {'a => 'b} g - The inner function applied first.
+  @return {'a => 'c} - The composed function.
+*/
+let compose: ('b => 'c, 'a => 'b) => 'a => 'c
+
+/**
+  `andThen(f, g)` composes `f` and `g` left-to-right, returning `x => g(f(x))`.
 
   @param {'a => 'b} f - The first function to apply.
   @param {'b => 'c} g - The second function to apply.
-  @param {'a} x - The input value.
-  @return {'c} - The result of `g(f(x))`.
+  @return {'a => 'c} - The composed function.
 */
-let composeU: ('a => 'b, 'b => 'c, 'a) => 'c
+let andThen: ('a => 'b, 'b => 'c) => 'a => 'c
 
 /**
-  `compose(f, g, x)` composes `f` and `g` left-to-right, computing `g(f(x))`.
-
-  @param {'a => 'b} f - The first function to apply.
-  @param {'b => 'c} g - The second function to apply.
-  @param {'a} x - The input value.
-  @return {'c} - The result of `g(f(x))`.
-*/
-let compose: ('a => 'b, 'b => 'c, 'a) => 'c
-
-/**
-  `composeRight(f, g, x)` composes `f` and `g` right-to-left, computing `f(g(x))`.
-
-  @param {'b => 'c} f - The outer function to apply second.
-  @param {'a => 'b} g - The inner function to apply first.
-  @param {'a} x - The input value.
-  @return {'c} - The result of `f(g(x))`.
-*/
-let composeRight: ('b => 'c, 'a => 'b, 'a) => 'c
-
-/**
-  `compose3(f, g, h, x)` composes three functions left-to-right, computing `h(g(f(x)))`.
+  `andThen3(f, g, h)` composes three functions left-to-right, returning `x => h(g(f(x)))`.
 
   @param {'a => 'b} f - The first function to apply.
   @param {'b => 'c} g - The second function to apply.
   @param {'c => 'd} h - The third function to apply.
-  @param {'a} x - The input value.
-  @return {'d} - The result of `h(g(f(x)))`.
+  @return {'a => 'd} - The composed function.
 */
-let compose3: ('a => 'b, 'b => 'c, 'c => 'd, 'a) => 'd
+let andThen3: ('a => 'b, 'b => 'c, 'c => 'd) => 'a => 'd
 
 /**
-  `compose4(f, g, h, i, x)` composes four functions left-to-right, computing `i(h(g(f(x))))`.
+  `andThen4(f, g, h, i)` composes four functions left-to-right, returning `x => i(h(g(f(x))))`.
 
   @param {'a => 'b} f - The first function to apply.
   @param {'b => 'c} g - The second function to apply.
   @param {'c => 'd} h - The third function to apply.
   @param {'d => 'e} i - The fourth function to apply.
-  @param {'a} x - The input value.
-  @return {'e} - The result of `i(h(g(f(x))))`.
+  @return {'a => 'e} - The composed function.
 */
-let compose4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e, 'a) => 'e
+let andThen4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e) => 'a => 'e
+
+/**
+  `flow(f, g)` is an alias for `andThen(f, g)`, composing left-to-right (`x => g(f(x))`).
+*/
+let flow: ('a => 'b, 'b => 'c) => 'a => 'c
+
+/**
+  `flow3(f, g, h)` is an alias for `andThen3(f, g, h)`, composing left-to-right (`x => h(g(f(x)))`).
+*/
+let flow3: ('a => 'b, 'b => 'c, 'c => 'd) => 'a => 'd
+
+/**
+  `flow4(f, g, h, i)` is an alias for `andThen4(f, g, h, i)`, composing left-to-right (`x => i(h(g(f(x))))`).
+*/
+let flow4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e) => 'a => 'e
+
+/**
+  `pipe(f, g)` is an alias for `andThen(f, g)`, composing left-to-right (`x => g(f(x))`).
+*/
+let pipe: ('a => 'b, 'b => 'c) => 'a => 'c
+
+/**
+  `pipe3(f, g, h)` is an alias for `andThen3(f, g, h)`, composing left-to-right (`x => h(g(f(x)))`).
+*/
+let pipe3: ('a => 'b, 'b => 'c, 'c => 'd) => 'a => 'd
+
+/**
+  `pipe4(f, g, h, i)` is an alias for `andThen4(f, g, h, i)`, composing left-to-right (`x => i(h(g(f(x))))`).
+*/
+let pipe4: ('a => 'b, 'b => 'c, 'c => 'd, 'd => 'e) => 'a => 'e
