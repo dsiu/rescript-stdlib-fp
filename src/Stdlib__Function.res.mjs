@@ -7,8 +7,6 @@ let constant = TableclothFun.constant;
 
 let sequence = TableclothFun.sequence;
 
-let flip = TableclothFun.flip;
-
 let negate = TableclothFun.negate;
 
 let apply = TableclothFun.apply;
@@ -35,26 +33,25 @@ let eq = Stdlib__Function_Ext.eq;
 
 let $$const = Stdlib__Function_Ext.$$const;
 
+let flip = Stdlib__Function_Ext.flip;
+
 let complement = Stdlib__Function_Ext.complement;
 
 let on = Stdlib__Function_Ext.on;
 
 let applyWhen = Stdlib__Function_Ext.applyWhen;
 
-let composeU = Stdlib__Function_Ext.composeU;
-
 let compose = Stdlib__Function_Ext.compose;
 
-let composeRight = Stdlib__Function_Ext.composeRight;
+let andThen = Stdlib__Function_Ext.andThen;
 
-let compose3 = Stdlib__Function_Ext.compose3;
+let andThen3 = Stdlib__Function_Ext.andThen3;
 
-let compose4 = Stdlib__Function_Ext.compose4;
+let andThen4 = Stdlib__Function_Ext.andThen4;
 
 export {
   constant,
   sequence,
-  flip,
   negate,
   apply,
   tap,
@@ -68,13 +65,13 @@ export {
   coerce,
   eq,
   $$const,
+  flip,
   complement,
   on,
   applyWhen,
-  composeU,
   compose,
-  composeRight,
-  compose3,
-  compose4,
+  andThen,
+  andThen3,
+  andThen4,
 }
 /* No side effect */
