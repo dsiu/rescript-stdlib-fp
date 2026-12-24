@@ -176,7 +176,7 @@ let combination2 = Stdlib__Array_Ext.combination2;
 
 let combinationIf3 = Stdlib__Array_Ext.combinationIf3;
 
-let combinationArray3 = Stdlib__Array_Ext.combinationArray3;
+let combination3 = Stdlib__Array_Ext.combination3;
 
 let combinationIf4 = Stdlib__Array_Ext.combinationIf4;
 
@@ -269,7 +269,7 @@ export {
   combinationIf2,
   combination2,
   combinationIf3,
-  combinationArray3,
+  combination3,
   combinationIf4,
   combination4,
 }

@@ -3,8 +3,8 @@ let fromMaybe = Option.getOr
 
 module A = Stdlib__Array
 // from haskell
-let arrayToMayBe = A.get(_, 0)
+let arrayToMaybe = A.get(_, 0)
 
 module L = Stdlib__List
 // from haskell
-let listToMayBe = L.get(_, 0)
+let listToMaybe = L.get(_, 0)

@@ -119,9 +119,9 @@ Jest.describe("fromMaybe", () => Jest.test("returns unwrapped value for Some and
   0
 ])));
 
-Jest.describe("arrayToMayBe", () => Jest.test("returns None for empty array and Some first element for non-empty array", () => Jest.Expect.toEqual(Jest.Expect.expect([
-  Stdlib__Option.arrayToMayBe([]),
-  Stdlib__Option.arrayToMayBe([
+Jest.describe("arrayToMaybe", () => Jest.test("returns None for empty array and Some first element for non-empty array", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Option.arrayToMaybe([]),
+  Stdlib__Option.arrayToMaybe([
     10,
     20
   ])
@@ -130,9 +130,9 @@ Jest.describe("arrayToMayBe", () => Jest.test("returns None for empty array and 
   10
 ])));
 
-Jest.describe("listToMayBe", () => Jest.test("returns None for empty list and Some head for non-empty list", () => Jest.Expect.toEqual(Jest.Expect.expect([
-  Stdlib__Option.listToMayBe(/* [] */0),
-  Stdlib__Option.listToMayBe({
+Jest.describe("listToMaybe", () => Jest.test("returns None for empty list and Some head for non-empty list", () => Jest.Expect.toEqual(Jest.Expect.expect([
+  Stdlib__Option.listToMaybe(/* [] */0),
+  Stdlib__Option.listToMaybe({
     hd: 10,
     tl: {
       hd: 20,

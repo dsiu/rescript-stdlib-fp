@@ -157,15 +157,15 @@ describe("fromMaybe", () => {
   )
 })
 
-describe("arrayToMayBe", () => {
+describe("arrayToMaybe", () => {
   test("returns None for empty array and Some first element for non-empty array", () =>
-    expect((Option.arrayToMayBe([]), Option.arrayToMayBe([10, 20])))->toEqual((None, Some(10)))
+    expect((Option.arrayToMaybe([]), Option.arrayToMaybe([10, 20])))->toEqual((None, Some(10)))
   )
 })
 
-describe("listToMayBe", () => {
+describe("listToMaybe", () => {
   test("returns None for empty list and Some head for non-empty list", () =>
-    expect((Option.listToMayBe(list{}), Option.listToMayBe(list{10, 20})))->toEqual((
+    expect((Option.listToMaybe(list{}), Option.listToMaybe(list{10, 20})))->toEqual((
       None,
       Some(10),
     ))

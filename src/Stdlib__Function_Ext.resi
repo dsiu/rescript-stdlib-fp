@@ -18,7 +18,7 @@
   @param {'a} x - The input value.
   @return {'a} - The same value `x`.
 */
-let id: 'a => 'a
+external id: 'a => 'a = "%identity"
 
 /**
   `coerce(x)` is an alias for `TableclothFun.identity`, returning its argument unchanged.

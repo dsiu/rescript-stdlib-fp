@@ -8,17 +8,17 @@
 let fromMaybe: (option<'a>, 'a) => 'a
 
 /**
-  `arrayToMayBe(xs)` returns the first element of an array as an option.
+  `arrayToMaybe(xs)` returns the first element of an array as an option.
 
   @param {array<'a>} xs - The array to inspect.
   @return {option<'a>} - `Some` with the first element, or `None` if the array is empty.
 */
-let arrayToMayBe: array<'a> => option<'a>
+let arrayToMaybe: array<'a> => option<'a>
 
 /**
-  `listToMayBe(xs)` returns the first element of a list as an option.
+  `listToMaybe(xs)` returns the first element of a list as an option.
 
   @param {list<'a>} xs - The list to inspect.
   @return {option<'a>} - `Some` with the first element, or `None` if the list is empty.
 */
-let listToMayBe: list<'a> => option<'a>
+let listToMaybe: list<'a> => option<'a>

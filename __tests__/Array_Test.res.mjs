@@ -2113,19 +2113,19 @@ Jest.describe("combinationIf3", () => {
   ]));
 });
 
-Jest.describe("combinationArray3", () => {
+Jest.describe("combination3", () => {
   Jest.test("returns an empty array when any input is empty", () => Jest.Expect.toEqual(Jest.Expect.expect([
-    Stdlib__Array.combinationArray3([], [1], [1], (a, b, c) => [
+    Stdlib__Array.combination3([], [1], [1], (a, b, c) => [
       a,
       b,
       c
     ]),
-    Stdlib__Array.combinationArray3([1], [], [1], (a, b, c) => [
+    Stdlib__Array.combination3([1], [], [1], (a, b, c) => [
       a,
       b,
       c
     ]),
-    Stdlib__Array.combinationArray3([1], [1], [], (a, b, c) => [
+    Stdlib__Array.combination3([1], [1], [], (a, b, c) => [
       a,
       b,
       c
@@ -2135,7 +2135,7 @@ Jest.describe("combinationArray3", () => {
     [],
     []
   ]));
-  Jest.test("returns all triples in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combinationArray3([
+  Jest.test("returns all triples in lexicographic order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Array.combination3([
     1,
     2
   ], [
