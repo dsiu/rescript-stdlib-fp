@@ -1135,6 +1135,20 @@ describe("uniqBy", () => {
   test("keeps first occurrence per key in order", () =>
     expect(uniqBy(["a", "bb", "c", "dd", "eee"], String.length))->toEqual(["a", "bb", "eee"])
   )
+  test("invokes uniqFn once per element even with duplicates", () => {
+    let calls = ref(0)
+    let input = ["a", "bb", "c", "dd", "eee", "f", "gg"]
+    let result = uniqBy(input, s => {
+      calls := calls.contents + 1
+      String.length(s)
+    })
+    expect((result, calls.contents))->toEqual((["a", "bb", "eee"], Array.length(input)))
+  })
+  test("uses structural equality on tuple keys and preserves first occurrence", () => {
+    let input = [(1, "a", 10), (2, "b", 20), (1, "a", 30), (2, "b", 40), (1, "b", 50)]
+    let result = uniqBy(input, ((k1, k2, _)) => (k1, k2))
+    expect(result)->toEqual([(1, "a", 10), (2, "b", 20), (1, "b", 50)])
+  })
 })
 
 describe("uniq", () => {

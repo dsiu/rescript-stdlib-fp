@@ -89,25 +89,23 @@ let tails = xs =>
 //let intersperse = Garter.Array.intersperse
 
 let uniqBy = (xs, uniqFn) => {
-  open Array
-  let index = ref(0)
+  let len = Array.length(xs)
   let arr = []
+  let seenKeys = []
 
-  while index.contents < length(xs) {
-    let value = getUnsafe(xs, index.contents)
-    let alreadyAdded = some(arr, x => uniqFn(TableclothFun.identity(x)) == uniqFn(value))
-
-    if !alreadyAdded {
-      push(arr, value)
+  for i in 0 to len - 1 {
+    let value = Array.getUnsafe(xs, i)
+    let key = uniqFn(value)
+    if !Array.some(seenKeys, seen => seen == key) {
+      Array.push(seenKeys, key)
+      Array.push(arr, value)
     }
-
-    index := succ(index.contents)
   }
 
   arr
 }
 
-let uniq = xs => uniqBy(xs, TableclothFun.identity)
+let uniq = xs => uniqBy(xs, x => x)
 
 // use Tablecloth.Array.splitAt
 //let splitAt = (xs, offset) =>
