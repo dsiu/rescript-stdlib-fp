@@ -29,7 +29,7 @@ test("compose passes directly to Array.map without placeholder", () =>
 )
 test("andThen applies left-to-right", () => expect(Fun.andThen(increment, double)(1))->toEqual(4))
 test("andThen passes directly to Array.map without placeholder", () =>
-  expect([1, 2, 3]->Array.map(Fun.andThen(increment, double)))->toEqual([4, 6, 8])
+  expect([1, 2, 3]->Array.map(increment->Fun.andThen(double)))->toEqual([4, 6, 8])
 )
 test("tap", () =>
   expect(
@@ -83,4 +83,18 @@ test("applyWhen", () =>
 test("andThen3", () => expect(Fun.andThen3(increment, double, Int.toString(_))(3))->toEqual("8"))
 test("andThen4", () =>
   expect(Fun.andThen4(increment, double, Int.toString(_), String.length)(49))->toEqual(3)
+)
+test("flow aliases", () =>
+  expect((
+    [1, 2, 3]->Array.map(increment->Fun.flow(double)),
+    Fun.flow3(increment, double, Int.toString(_))(3),
+    Fun.flow4(increment, double, Int.toString(_), String.length)(49),
+  ))->toEqual(([4, 6, 8], "8", 3))
+)
+test("pipe aliases", () =>
+  expect((
+    [1, 2, 3]->Array.map(increment->Fun.pipe(double)),
+    Fun.pipe3(increment, double, Int.toString(_))(3),
+    Fun.pipe4(increment, double, Int.toString(_), String.length)(49),
+  ))->toEqual(([4, 6, 8], "8", 3))
 )

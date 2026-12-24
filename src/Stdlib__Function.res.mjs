@@ -49,6 +49,18 @@ let andThen3 = Stdlib__Function_Ext.andThen3;
 
 let andThen4 = Stdlib__Function_Ext.andThen4;
 
+let flow = Stdlib__Function_Ext.flow;
+
+let flow3 = Stdlib__Function_Ext.flow3;
+
+let flow4 = Stdlib__Function_Ext.flow4;
+
+let pipe = Stdlib__Function_Ext.pipe;
+
+let pipe3 = Stdlib__Function_Ext.pipe3;
+
+let pipe4 = Stdlib__Function_Ext.pipe4;
+
 export {
   constant,
   sequence,
@@ -73,5 +85,11 @@ export {
   andThen,
   andThen3,
   andThen4,
+  flow,
+  flow3,
+  flow4,
+  pipe,
+  pipe3,
+  pipe4,
 }
 /* No side effect */
