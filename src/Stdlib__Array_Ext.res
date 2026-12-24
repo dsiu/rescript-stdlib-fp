@@ -187,7 +187,7 @@ let foldr1: (array<'a>, ('a, 'a) => 'a) => 'a = (xs, f) => {
   | _ => {
       let rec loop = (i, acc) => {
         switch i >= 0 {
-        | true => loop(i - 1, f(acc, Array.getUnsafe(xs, i)))
+        | true => loop(i - 1, f(Array.getUnsafe(xs, i), acc))
         | false => acc
         }
       }

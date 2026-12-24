@@ -1067,19 +1067,19 @@ describe("foldl1", () => {
 
 describe("foldr1", () => {
   test("throws an error for an empty array", () => {
-    expect(() => foldr1([], (acc, x) => acc + x))->toThrow
+    expect(() => foldr1([], (x, acc) => x + acc))->toThrow
   })
 
   test("returns the sole element for a single-element array without invoking f", () => {
     expect(foldr1([42], (_, _) => 0))->toEqual(42)
   })
 
-  test("folds from right to left for a non-commutative operation", () => {
-    expect(foldr1([2, 3, 10], (acc, x) => acc - x))->toEqual(5)
+  test("folds from right to left with Haskell (item, acc) argument order", () => {
+    expect(foldr1([1, 2, 3], (x, acc) => x - acc))->toEqual(2)
   })
 
-  test("concatenates strings from right to left", () => {
-    expect(foldr1(["a", "b", "c"], (acc, x) => acc ++ x))->toEqual("cba")
+  test("concatenates strings preserving right-associated order", () => {
+    expect(foldr1(["a", "b", "c"], (x, acc) => x ++ acc))->toEqual("abc")
   })
 })
 

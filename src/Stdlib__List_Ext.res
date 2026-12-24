@@ -25,21 +25,17 @@ let listToOption = l => {
   }
 }
 
-/**
- fold left on List
- */
-let foldLeft0: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) => {
-  let init = xs->getExn(0)
-  let rest = xs->tailExn
-  rest->reduce(init, f)
-}
+let foldLeft0: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) =>
+  switch xs {
+  | list{} => JsError.throwWithMessage("List.foldLeft0: empty list")
+  | list{init, ...rest} => rest->reduce(init, f)
+  }
 
-let foldRight0: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) => {
- let end = xs->length - 1
- let init = xs->getExn(end)
- let rest = xs->take(end)->Option.getExn
- rest->reduceReverse(init, f)
-}
+let foldRight0: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) =>
+  switch xs->reverse {
+  | list{} => JsError.throwWithMessage("List.foldRight0: empty list")
+  | list{init, ...rest} => rest->reduce(init, (acc, x) => f(x, acc))
+  }
 
 //
 // ref: https://hackage.haskell.org/package/base-4.19.0.0/docs/src/Data.OldList.html#local-6989586621679700075
