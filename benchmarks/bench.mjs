@@ -258,8 +258,9 @@ const benchmarks = [
     fn: () => {
       const f = (x) => x * 2;
       const g = (x) => x + 1;
+      const composed = Fn.andThen(f, g);
       let s = 0;
-      for (let i = 0; i < 50_000; i++) s += Fn.applyWhen((i & 1) === 0, (x) => Fn.compose(f, g, x), i);
+      for (let i = 0; i < 50_000; i++) s += Fn.applyWhen((i & 1) === 0, composed)(i);
       return s;
     },
   },
