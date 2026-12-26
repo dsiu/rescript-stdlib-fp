@@ -124,24 +124,16 @@ describe("JSONSerializable", () => {
 
 describe("Serializable primitives", () => {
   describe("String", () => {
-    test("toString, fromString, fromStringUnsafe", () => {
+    test("toString and fromString", () => {
       let s = Serializable.String.toString("abc")
-      expect((
-        s,
-        Serializable.String.fromString(s),
-        Serializable.String.fromStringUnsafe(s),
-      ))->toEqual(("abc", Some("abc"), "abc"))
+      expect((s, Serializable.String.fromString(s)))->toEqual(("abc", Some("abc")))
     })
   })
 
   describe("Int", () => {
-    test("toString, fromString, fromStringUnsafe on valid input", () => {
+    test("toString and fromString on valid input", () => {
       let s = Serializable.Int.toString(42)
-      expect((
-        s,
-        Serializable.Int.fromString(s),
-        Serializable.Int.fromStringUnsafe(s),
-      ))->toEqual(("42", Some(42), 42))
+      expect((s, Serializable.Int.fromString(s)))->toEqual(("42", Some(42)))
     })
 
     test("fromString returns None on invalid input", () => {
@@ -155,37 +147,18 @@ describe("Serializable primitives", () => {
       ))->toEqual((None, None, None, None, None, None))
     })
 
-    test("fromString and fromStringUnsafe handle 32-bit boundary ints", () => {
+    test("fromString handles 32-bit boundary ints", () => {
       expect((
         Serializable.Int.fromString("-2147483648"),
         Serializable.Int.fromString("2147483647"),
-        Serializable.Int.fromStringUnsafe("-2147483648"),
-        Serializable.Int.fromStringUnsafe("2147483647"),
-      ))->toEqual((
-        Some(Int.Constants.minValue),
-        Some(Int.Constants.maxValue),
-        Int.Constants.minValue,
-        Int.Constants.maxValue,
-      ))
-    })
-
-    test("fromStringUnsafe throws on trailing garbage", () => {
-      expect(() => Serializable.Int.fromStringUnsafe("123abc"))->toThrow
-    })
-
-    test("fromStringUnsafe throws on surrounding whitespace", () => {
-      expect(() => Serializable.Int.fromStringUnsafe(" 42 "))->toThrow
+      ))->toEqual((Some(Int.Constants.minValue), Some(Int.Constants.maxValue)))
     })
   })
 
   describe("Float", () => {
-    test("toString, fromString, fromStringUnsafe on valid input", () => {
+    test("toString and fromString on valid input", () => {
       let s = Serializable.Float.toString(3.5)
-      expect((
-        s,
-        Serializable.Float.fromString(s),
-        Serializable.Float.fromStringUnsafe(s),
-      ))->toEqual(("3.5", Some(3.5), 3.5))
+      expect((s, Serializable.Float.fromString(s)))->toEqual(("3.5", Some(3.5)))
     })
 
     test("round-trips NaN, Infinity, and -Infinity", () => {
@@ -200,12 +173,9 @@ describe("Serializable primitives", () => {
       expect((
         sNan,
         Serializable.Float.fromString(sNan)->Option.mapOr(false, Float.isNaN),
-        Float.isNaN(Serializable.Float.fromStringUnsafe(sNan)),
         Serializable.Float.fromString(sPosInf),
-        Serializable.Float.fromStringUnsafe(sPosInf),
         Serializable.Float.fromString(sNegInf),
-        Serializable.Float.fromStringUnsafe(sNegInf),
-      ))->toEqual(("NaN", true, true, Some(posInf), posInf, Some(negInf), negInf))
+      ))->toEqual(("NaN", true, Some(posInf), Some(negInf)))
     })
 
     test("works with Map.Make on NaN, Infinity, and -Infinity", () => {
@@ -247,22 +217,14 @@ describe("Serializable primitives", () => {
   })
 
   describe("BigInt", () => {
-    test("toString, fromString, fromStringUnsafe on valid input", () => {
+    test("toString and fromString on valid input", () => {
       let n = 12345678901234567890n
       let s = Serializable.BigInt.toString(n)
-      expect((
-        s,
-        Serializable.BigInt.fromString(s),
-        Serializable.BigInt.fromStringUnsafe(s),
-      ))->toEqual(("12345678901234567890", Some(n), n))
+      expect((s, Serializable.BigInt.fromString(s)))->toEqual(("12345678901234567890", Some(n)))
     })
 
     test("fromString returns None on invalid input", () => {
       expect(Serializable.BigInt.fromString("not-a-bigint"))->toEqual(None)
-    })
-
-    test("fromStringUnsafe throws on invalid input", () => {
-      expect(() => Serializable.BigInt.fromStringUnsafe("not-a-bigint"))->toThrow
     })
 
     test("works with Map.Make and Set.Make functors", () => {
@@ -279,10 +241,7 @@ describe("Serializable.MakeArray", () => {
 
   test("round-trips valid array", () => {
     let s = IntArray.toString([1, 2, 3])
-    expect((IntArray.fromString(s), IntArray.fromStringUnsafe(s)))->toEqual((
-      Some([1, 2, 3]),
-      [1, 2, 3],
-    ))
+    expect(IntArray.fromString(s))->toEqual(Some([1, 2, 3]))
   })
 
   test("fromString returns None on invalid JSON", () => {
@@ -303,10 +262,7 @@ describe("Serializable.MakeTuple2", () => {
 
   test("round-trips valid tuple2", () => {
     let s = IntStringTuple.toString((7, "seven"))
-    expect((IntStringTuple.fromString(s), IntStringTuple.fromStringUnsafe(s)))->toEqual((
-      Some((7, "seven")),
-      (7, "seven"),
-    ))
+    expect(IntStringTuple.fromString(s))->toEqual(Some((7, "seven")))
   })
 
   test("fromString returns None on invalid JSON", () => {
@@ -334,10 +290,7 @@ describe("Serializable.MakeTuple3", () => {
 
   test("round-trips valid tuple3", () => {
     let s = IntStringBoolTuple.toString((1, "a", true))
-    expect((IntStringBoolTuple.fromString(s), IntStringBoolTuple.fromStringUnsafe(s)))->toEqual((
-      Some((1, "a", true)),
-      (1, "a", true),
-    ))
+    expect(IntStringBoolTuple.fromString(s))->toEqual(Some((1, "a", true)))
   })
 
   test("fromString returns None on invalid JSON", () => {
@@ -395,11 +348,8 @@ describe("Serializable.CodecIntInt", () => {
 describe("Serializable.Tuple2IntString", () => {
   test("round-trips strings containing colons, quotes, and empty string", () => {
     let samples = [(0, ""), (-42, "a:b:c"), (99, "\"quoted\",\\slash")]
-    let decoded = samples->Array.map(p => {
-      let s = Serializable.Tuple2IntString.toString(p)
-      (Serializable.Tuple2IntString.fromString(s), Serializable.Tuple2IntString.fromStringUnsafe(s))
-    })
-    expect(decoded)->toEqual(samples->Array.map(p => (Some(p), p)))
+    let decoded = samples->Array.map(p => p->Serializable.Tuple2IntString.toString->Serializable.Tuple2IntString.fromString)
+    expect(decoded)->toEqual(samples->Array.map(p => Some(p)))
   })
 
   test("fromString returns None on invalid input", () => {
@@ -411,24 +361,13 @@ describe("Serializable.Tuple2IntString", () => {
       Serializable.Tuple2IntString.fromString(" 12:hello"),
     ))->toEqual((None, None, None, None, None))
   })
-
-  test("fromStringUnsafe throws on missing delimiter", () => {
-    expect(() => Serializable.Tuple2IntString.fromStringUnsafe("123x"))->toThrow
-  })
-
-  test("fromStringUnsafe throws on trailing garbage in int part", () => {
-    expect(() => Serializable.Tuple2IntString.fromStringUnsafe("12abc:hello"))->toThrow
-  })
 })
 
 describe("Serializable.Tuple2StringInt", () => {
   test("round-trips strings containing colons, quotes, and empty string", () => {
     let samples = [("", 0), ("a:b:c", -42), ("\"quoted\",\\slash", 99)]
-    let decoded = samples->Array.map(p => {
-      let s = Serializable.Tuple2StringInt.toString(p)
-      (Serializable.Tuple2StringInt.fromString(s), Serializable.Tuple2StringInt.fromStringUnsafe(s))
-    })
-    expect(decoded)->toEqual(samples->Array.map(p => (Some(p), p)))
+    let decoded = samples->Array.map(p => p->Serializable.Tuple2StringInt.toString->Serializable.Tuple2StringInt.fromString)
+    expect(decoded)->toEqual(samples->Array.map(p => Some(p)))
   })
 
   test("fromString returns None on invalid input", () => {
@@ -440,14 +379,6 @@ describe("Serializable.Tuple2StringInt", () => {
       Serializable.Tuple2StringInt.fromString("hello:12.5"),
     ))->toEqual((None, None, None, None, None))
   })
-
-  test("fromStringUnsafe throws on missing delimiter", () => {
-    expect(() => Serializable.Tuple2StringInt.fromStringUnsafe("42"))->toThrow
-  })
-
-  test("fromStringUnsafe throws on trailing garbage in int part", () => {
-    expect(() => Serializable.Tuple2StringInt.fromStringUnsafe("hello:12abc"))->toThrow
-  })
 })
 
 describe("Serializable.Tuple3IntIntInt", () => {
@@ -455,11 +386,8 @@ describe("Serializable.Tuple3IntIntInt", () => {
     let min = Int.Constants.minValue
     let max = Int.Constants.maxValue
     let samples = [(0, 0, 0), (-1, 2, -3), (min, 0, max)]
-    let decoded = samples->Array.map(p => {
-      let s = Serializable.Tuple3IntIntInt.toString(p)
-      (Serializable.Tuple3IntIntInt.fromString(s), Serializable.Tuple3IntIntInt.fromStringUnsafe(s))
-    })
-    expect(decoded)->toEqual(samples->Array.map(p => (Some(p), p)))
+    let decoded = samples->Array.map(p => p->Serializable.Tuple3IntIntInt.toString->Serializable.Tuple3IntIntInt.fromString)
+    expect(decoded)->toEqual(samples->Array.map(p => Some(p)))
   })
 
   test("fromString returns None on invalid input", () => {
@@ -471,17 +399,5 @@ describe("Serializable.Tuple3IntIntInt", () => {
       Serializable.Tuple3IntIntInt.fromString("1,2,3,4"),
       Serializable.Tuple3IntIntInt.fromString("1x,2,3"),
     ))->toEqual((None, None, None, None, None, None))
-  })
-
-  test("fromStringUnsafe throws on missing delimiters", () => {
-    expect(() => Serializable.Tuple3IntIntInt.fromStringUnsafe("123"))->toThrow
-  })
-
-  test("fromStringUnsafe throws on missing second delimiter", () => {
-    expect(() => Serializable.Tuple3IntIntInt.fromStringUnsafe("1,2"))->toThrow
-  })
-
-  test("fromStringUnsafe throws on trailing garbage in int part", () => {
-    expect(() => Serializable.Tuple3IntIntInt.fromStringUnsafe("1x,2,3"))->toThrow
   })
 })

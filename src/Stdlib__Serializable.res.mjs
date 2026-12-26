@@ -31,11 +31,9 @@ function MakeArray(A) {
       return decoded;
     }
   });
-  let fromStringUnsafe = str => Stdlib_Option.getExn(fromString(str), undefined);
   return {
     toString: toString,
-    fromString: fromString,
-    fromStringUnsafe: fromStringUnsafe
+    fromString: fromString
   };
 }
 
@@ -60,11 +58,9 @@ function MakeTuple2(A) {
         ];
       }
     });
-    let fromStringUnsafe = str => Stdlib_Option.getExn(fromString(str), undefined);
     return {
       toString: toString,
-      fromString: fromString,
-      fromStringUnsafe: fromStringUnsafe
+      fromString: fromString
     };
   };
 }
@@ -94,11 +90,9 @@ function MakeTuple3(A) {
         ];
       }
     });
-    let fromStringUnsafe = str => Stdlib_Option.getExn(fromString(str), undefined);
     return {
       toString: toString,
-      fromString: fromString,
-      fromStringUnsafe: fromStringUnsafe
+      fromString: fromString
     };
   });
 }
@@ -135,14 +129,9 @@ function fromString(str) {
   }
 }
 
-function fromStringUnsafe(str) {
-  return Stdlib_Option.getExn(fromString(str), undefined);
-}
-
 let Tuple2IntString = {
   toString: toString,
-  fromString: fromString,
-  fromStringUnsafe: fromStringUnsafe
+  fromString: fromString
 };
 
 function toString$1(param) {
@@ -161,14 +150,9 @@ function fromString$1(str) {
   }
 }
 
-function fromStringUnsafe$1(str) {
-  return Stdlib_Option.getExn(fromString$1(str), undefined);
-}
-
 let Tuple2StringInt = {
   toString: toString$1,
-  fromString: fromString$1,
-  fromStringUnsafe: fromStringUnsafe$1
+  fromString: fromString$1
 };
 
 function toString$2(param) {
@@ -196,14 +180,9 @@ function fromString$2(str) {
   }
 }
 
-function fromStringUnsafe$2(str) {
-  return Stdlib_Option.getExn(fromString$2(str), undefined);
-}
-
 let Tuple3IntIntInt = {
   toString: toString$2,
-  fromString: fromString$2,
-  fromStringUnsafe: fromStringUnsafe$2
+  fromString: fromString$2
 };
 
 function toString$3(s) {
@@ -214,28 +193,18 @@ function fromString$3(s) {
   return Primitive_option.some(s);
 }
 
-function fromStringUnsafe$3(s) {
-  return s;
-}
-
 let $$String = {
   toString: toString$3,
-  fromString: fromString$3,
-  fromStringUnsafe: fromStringUnsafe$3
+  fromString: fromString$3
 };
 
 function toString$4(n) {
   return n.toString();
 }
 
-function fromStringUnsafe$4(s) {
-  return Stdlib_Option.getExn(parseIntStrict(s), undefined);
-}
-
 let Int = {
   toString: toString$4,
-  fromString: parseIntStrict,
-  fromStringUnsafe: fromStringUnsafe$4
+  fromString: parseIntStrict
 };
 
 function toString$5(n) {
@@ -250,28 +219,18 @@ function fromString$4(s) {
   }
 }
 
-function fromStringUnsafe$5(s) {
-  return Stdlib_Option.getExn(fromString$4(s), undefined);
-}
-
 let Float = {
   toString: toString$5,
-  fromString: fromString$4,
-  fromStringUnsafe: fromStringUnsafe$5
+  fromString: fromString$4
 };
 
 function toString$6(n) {
   return n.toString();
 }
 
-function fromStringUnsafe$6(prim) {
-  return BigInt(prim);
-}
-
 let $$BigInt$1 = {
   toString: toString$6,
-  fromString: Stdlib_BigInt.fromString,
-  fromStringUnsafe: fromStringUnsafe$6
+  fromString: Stdlib_BigInt.fromString
 };
 
 let JSONSerializable;

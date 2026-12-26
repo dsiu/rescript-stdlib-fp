@@ -280,7 +280,7 @@ const benchmarks = [
       let s = 0;
       for (let i = 0; i < 20_000; i++) {
         const enc = SerTuple2.toString(intStrings50k[i]);
-        const dec = SerTuple2.fromStringUnsafe(enc);
+        const dec = SerTuple2.fromString(enc);
         s += dec[0] + dec[1].length;
       }
       return s;
@@ -292,7 +292,7 @@ const benchmarks = [
       let s = 0;
       for (let i = 0; i < 10_000; i++) {
         const enc = SerArrayInt.toString(intArrays20k[i]);
-        const dec = SerArrayInt.fromStringUnsafe(enc);
+        const dec = SerArrayInt.fromString(enc);
         s += dec.length + dec[0];
       }
       return s;

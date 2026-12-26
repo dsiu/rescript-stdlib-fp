@@ -4,7 +4,6 @@ module type S = {
   type t
   let toString: t => string
   let fromString: string => option<t>
-  let fromStringUnsafe: string => t
 }
 
 module type Codec = {
@@ -41,8 +40,6 @@ module MakeArray = (A: JSONSerializable.S): (S with type t = array<A.t>) => {
       Array.length(decoded) == Array.length(arr) ? Some(decoded) : None
     })
   }
-
-  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module MakeTuple2 = (A: JSONSerializable.S, B: JSONSerializable.S): (
@@ -67,8 +64,6 @@ module MakeTuple2 = (A: JSONSerializable.S, B: JSONSerializable.S): (
       }
     )
   }
-
-  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module MakeTuple3 = (A: JSONSerializable.S, B: JSONSerializable.S, C: JSONSerializable.S): (
@@ -94,8 +89,6 @@ module MakeTuple3 = (A: JSONSerializable.S, B: JSONSerializable.S, C: JSONSerial
       }
     )
   }
-
-  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module CodecIntInt: Codec with type t = (int, int) and type encoded = BigInt.t = {
@@ -132,8 +125,6 @@ module Tuple2IntString: S with type t = (int, string) = {
       ->Option.map(a => (a, String.slice(str, ~start=idx + 1)))
     }
   }
-
-  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module Tuple2StringInt: S with type t = (string, int) = {
@@ -152,8 +143,6 @@ module Tuple2StringInt: S with type t = (string, int) = {
       ->Option.map(b => (String.slice(str, ~start=0, ~end=idx), b))
     }
   }
-
-  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module Tuple3IntIntInt: S with type t = (int, int, int) = {
@@ -181,22 +170,18 @@ module Tuple3IntIntInt: S with type t = (int, int, int) = {
       }
     }
   }
-
-  let fromStringUnsafe = str => str->fromString->Option.getExn
 }
 
 module String = {
   type t = string
   let toString = s => s
   let fromString = s => Some(s)
-  let fromStringUnsafe = s => s
 }
 
 module Int = {
   type t = int
   let toString = n => Int.toString(n)
   let fromString = parseIntStrict
-  let fromStringUnsafe = s => s->parseIntStrict->Option.getExn
 }
 
 module Float = {
@@ -207,12 +192,10 @@ module Float = {
     | "NaN" => Some(Float.Constants.nan)
     | _ => Float.fromString(s)
     }
-  let fromStringUnsafe = s => s->fromString->Option.getExn
 }
 
 module BigInt = {
   type t = BigInt.t
   let toString = n => BigInt.toString(n)
   let fromString = BigInt.fromString
-  let fromStringUnsafe = BigInt.fromStringExn
 }
