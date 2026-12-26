@@ -112,7 +112,7 @@ module Make = (Serializable: Serializable.S): (S with type key = Serializable.t)
     type t = Serializable.t
     type encoded = string
     let encode = Serializable.toString
-    let decodeUnsafe = Serializable.fromStringUnsafe
+    let decodeUnsafe = s => s->Serializable.fromString->Option.getExn
   })
 
 module Key = {

@@ -119,28 +119,24 @@ Jest.describe("JSONSerializable", () => {
 });
 
 Jest.describe("Serializable primitives", () => {
-  Jest.describe("String", () => Jest.test("toString, fromString, fromStringUnsafe", () => {
+  Jest.describe("String", () => Jest.test("toString and fromString", () => {
     let s = Stdlib__Serializable.$$String.toString("abc");
     return Jest.Expect.toEqual(Jest.Expect.expect([
       s,
-      Stdlib__Serializable.$$String.fromString(s),
-      Stdlib__Serializable.$$String.fromStringUnsafe(s)
+      Stdlib__Serializable.$$String.fromString(s)
     ]), [
-      "abc",
       "abc",
       "abc"
     ]);
   }));
   Jest.describe("Int", () => {
-    Jest.test("toString, fromString, fromStringUnsafe on valid input", () => {
+    Jest.test("toString and fromString on valid input", () => {
       let s = Stdlib__Serializable.Int.toString(42);
       return Jest.Expect.toEqual(Jest.Expect.expect([
         s,
-        Stdlib__Serializable.Int.fromString(s),
-        Stdlib__Serializable.Int.fromStringUnsafe(s)
+        Stdlib__Serializable.Int.fromString(s)
       ]), [
         "42",
-        42,
         42
       ]);
     });
@@ -159,30 +155,22 @@ Jest.describe("Serializable primitives", () => {
       undefined,
       undefined
     ]));
-    Jest.test("fromString and fromStringUnsafe handle 32-bit boundary ints", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Jest.test("fromString handles 32-bit boundary ints", () => Jest.Expect.toEqual(Jest.Expect.expect([
       Stdlib__Serializable.Int.fromString("-2147483648"),
-      Stdlib__Serializable.Int.fromString("2147483647"),
-      Stdlib__Serializable.Int.fromStringUnsafe("-2147483648"),
-      Stdlib__Serializable.Int.fromStringUnsafe("2147483647")
+      Stdlib__Serializable.Int.fromString("2147483647")
     ]), [
-      Stdlib_Int.Constants.minValue,
-      Stdlib_Int.Constants.maxValue,
       Stdlib_Int.Constants.minValue,
       Stdlib_Int.Constants.maxValue
     ]));
-    Jest.test("fromStringUnsafe throws on trailing garbage", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Int.fromStringUnsafe("123abc"))));
-    Jest.test("fromStringUnsafe throws on surrounding whitespace", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Int.fromStringUnsafe(" 42 "))));
   });
   Jest.describe("Float", () => {
-    Jest.test("toString, fromString, fromStringUnsafe on valid input", () => {
+    Jest.test("toString and fromString on valid input", () => {
       let s = Stdlib__Serializable.Float.toString(3.5);
       return Jest.Expect.toEqual(Jest.Expect.expect([
         s,
-        Stdlib__Serializable.Float.fromString(s),
-        Stdlib__Serializable.Float.fromStringUnsafe(s)
+        Stdlib__Serializable.Float.fromString(s)
       ]), [
         "3.5",
-        3.5,
         3.5
       ]);
     });
@@ -196,18 +184,12 @@ Jest.describe("Serializable primitives", () => {
       return Jest.Expect.toEqual(Jest.Expect.expect([
         sNan,
         Stdlib_Option.mapOr(Stdlib__Serializable.Float.fromString(sNan), false, prim => Number.isNaN(prim)),
-        Number.isNaN(Stdlib__Serializable.Float.fromStringUnsafe(sNan)),
         Stdlib__Serializable.Float.fromString(sPosInf),
-        Stdlib__Serializable.Float.fromStringUnsafe(sPosInf),
-        Stdlib__Serializable.Float.fromString(sNegInf),
-        Stdlib__Serializable.Float.fromStringUnsafe(sNegInf)
+        Stdlib__Serializable.Float.fromString(sNegInf)
       ]), [
         "NaN",
         true,
-        true,
         posInf,
-        posInf,
-        negInf,
         negInf
       ]);
     });
@@ -296,20 +278,17 @@ Jest.describe("Serializable primitives", () => {
     Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Serializable.Float.fromString("not-a-float")), undefined));
   });
   Jest.describe("BigInt", () => {
-    Jest.test("toString, fromString, fromStringUnsafe on valid input", () => {
+    Jest.test("toString and fromString on valid input", () => {
       let s = Stdlib__Serializable.$$BigInt.toString(12345678901234567890n);
       return Jest.Expect.toEqual(Jest.Expect.expect([
         s,
-        Stdlib__Serializable.$$BigInt.fromString(s),
-        Stdlib__Serializable.$$BigInt.fromStringUnsafe(s)
+        Stdlib__Serializable.$$BigInt.fromString(s)
       ]), [
         "12345678901234567890",
-        12345678901234567890n,
         12345678901234567890n
       ]);
     });
     Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Serializable.$$BigInt.fromString("not-a-bigint")), undefined));
-    Jest.test("fromStringUnsafe throws on invalid input", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.$$BigInt.fromStringUnsafe("not-a-bigint"))));
     Jest.test("works with Map.Make and Set.Make functors", () => {
       let m = BigIntMap.make();
       BigIntMap.set(m, 10n, "ten");
@@ -336,20 +315,10 @@ Jest.describe("Serializable.MakeArray", () => {
       2,
       3
     ]);
-    return Jest.Expect.toEqual(Jest.Expect.expect([
-      IntArray.fromString(s),
-      IntArray.fromStringUnsafe(s)
-    ]), [
-      [
-        1,
-        2,
-        3
-      ],
-      [
-        1,
-        2,
-        3
-      ]
+    return Jest.Expect.toEqual(Jest.Expect.expect(IntArray.fromString(s)), [
+      1,
+      2,
+      3
     ]);
   });
   Jest.test("fromString returns None on invalid JSON", () => Jest.Expect.toEqual(Jest.Expect.expect(IntArray.fromString("{bad json")), undefined));
@@ -364,18 +333,9 @@ Jest.describe("Serializable.MakeTuple2", () => {
       7,
       "seven"
     ]);
-    return Jest.Expect.toEqual(Jest.Expect.expect([
-      IntStringTuple.fromString(s),
-      IntStringTuple.fromStringUnsafe(s)
-    ]), [
-      [
-        7,
-        "seven"
-      ],
-      [
-        7,
-        "seven"
-      ]
+    return Jest.Expect.toEqual(Jest.Expect.expect(IntStringTuple.fromString(s)), [
+      7,
+      "seven"
     ]);
   });
   Jest.test("fromString returns None on invalid JSON", () => Jest.Expect.toEqual(Jest.Expect.expect(IntStringTuple.fromString("not json")), undefined));
@@ -397,20 +357,10 @@ Jest.describe("Serializable.MakeTuple3", () => {
       "a",
       true
     ]);
-    return Jest.Expect.toEqual(Jest.Expect.expect([
-      IntStringBoolTuple.fromString(s),
-      IntStringBoolTuple.fromStringUnsafe(s)
-    ]), [
-      [
-        1,
-        "a",
-        true
-      ],
-      [
-        1,
-        "a",
-        true
-      ]
+    return Jest.Expect.toEqual(Jest.Expect.expect(IntStringBoolTuple.fromString(s)), [
+      1,
+      "a",
+      true
     ]);
   });
   Jest.test("fromString returns None on invalid JSON", () => Jest.Expect.toEqual(Jest.Expect.expect(IntStringBoolTuple.fromString("not json")), undefined));
@@ -555,17 +505,8 @@ Jest.describe("Serializable.Tuple2IntString", () => {
         "\"quoted\",\\slash"
       ]
     ];
-    let decoded = samples.map(p => {
-      let s = Stdlib__Serializable.Tuple2IntString.toString(p);
-      return [
-        Stdlib__Serializable.Tuple2IntString.fromString(s),
-        Stdlib__Serializable.Tuple2IntString.fromStringUnsafe(s)
-      ];
-    });
-    return Jest.Expect.toEqual(Jest.Expect.expect(decoded), samples.map(p => [
-      p,
-      p
-    ]));
+    let decoded = samples.map(p => Stdlib__Serializable.Tuple2IntString.fromString(Stdlib__Serializable.Tuple2IntString.toString(p)));
+    return Jest.Expect.toEqual(Jest.Expect.expect(decoded), samples.map(p => p));
   });
   Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__Serializable.Tuple2IntString.fromString("no-delimiter"),
@@ -580,8 +521,6 @@ Jest.describe("Serializable.Tuple2IntString", () => {
     undefined,
     undefined
   ]));
-  Jest.test("fromStringUnsafe throws on missing delimiter", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Tuple2IntString.fromStringUnsafe("123x"))));
-  Jest.test("fromStringUnsafe throws on trailing garbage in int part", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Tuple2IntString.fromStringUnsafe("12abc:hello"))));
 });
 
 Jest.describe("Serializable.Tuple2StringInt", () => {
@@ -600,17 +539,8 @@ Jest.describe("Serializable.Tuple2StringInt", () => {
         99
       ]
     ];
-    let decoded = samples.map(p => {
-      let s = Stdlib__Serializable.Tuple2StringInt.toString(p);
-      return [
-        Stdlib__Serializable.Tuple2StringInt.fromString(s),
-        Stdlib__Serializable.Tuple2StringInt.fromStringUnsafe(s)
-      ];
-    });
-    return Jest.Expect.toEqual(Jest.Expect.expect(decoded), samples.map(p => [
-      p,
-      p
-    ]));
+    let decoded = samples.map(p => Stdlib__Serializable.Tuple2StringInt.fromString(Stdlib__Serializable.Tuple2StringInt.toString(p)));
+    return Jest.Expect.toEqual(Jest.Expect.expect(decoded), samples.map(p => p));
   });
   Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__Serializable.Tuple2StringInt.fromString("no-delimiter"),
@@ -625,8 +555,6 @@ Jest.describe("Serializable.Tuple2StringInt", () => {
     undefined,
     undefined
   ]));
-  Jest.test("fromStringUnsafe throws on missing delimiter", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Tuple2StringInt.fromStringUnsafe("42"))));
-  Jest.test("fromStringUnsafe throws on trailing garbage in int part", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Tuple2StringInt.fromStringUnsafe("hello:12abc"))));
 });
 
 Jest.describe("Serializable.Tuple3IntIntInt", () => {
@@ -650,17 +578,8 @@ Jest.describe("Serializable.Tuple3IntIntInt", () => {
         max
       ]
     ];
-    let decoded = samples.map(p => {
-      let s = Stdlib__Serializable.Tuple3IntIntInt.toString(p);
-      return [
-        Stdlib__Serializable.Tuple3IntIntInt.fromString(s),
-        Stdlib__Serializable.Tuple3IntIntInt.fromStringUnsafe(s)
-      ];
-    });
-    return Jest.Expect.toEqual(Jest.Expect.expect(decoded), samples.map(p => [
-      p,
-      p
-    ]));
+    let decoded = samples.map(p => Stdlib__Serializable.Tuple3IntIntInt.fromString(Stdlib__Serializable.Tuple3IntIntInt.toString(p)));
+    return Jest.Expect.toEqual(Jest.Expect.expect(decoded), samples.map(p => p));
   });
   Jest.test("fromString returns None on invalid input", () => Jest.Expect.toEqual(Jest.Expect.expect([
     Stdlib__Serializable.Tuple3IntIntInt.fromString("123"),
@@ -677,9 +596,6 @@ Jest.describe("Serializable.Tuple3IntIntInt", () => {
     undefined,
     undefined
   ]));
-  Jest.test("fromStringUnsafe throws on missing delimiters", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Tuple3IntIntInt.fromStringUnsafe("123"))));
-  Jest.test("fromStringUnsafe throws on missing second delimiter", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Tuple3IntIntInt.fromStringUnsafe("1,2"))));
-  Jest.test("fromStringUnsafe throws on trailing garbage in int part", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__Serializable.Tuple3IntIntInt.fromStringUnsafe("1x,2,3"))));
 });
 
 let JSONSerializable;
