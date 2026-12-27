@@ -20,6 +20,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WARMUP = 5;
 const RUNS = 11;
 const MEM_RUNS = 3;
+const MIN_SAMPLE_MS = 5;
+const MAX_ITERS = 100_000;
 
 let gcCount = 0;
 const gcObserver = new PerformanceObserver((list) => {
@@ -93,10 +95,34 @@ function getGitInfo() {
 function stats(samples) {
   const s = [...samples].sort((a, b) => a - b);
   return {
-    minMs: Number(s[0].toFixed(3)),
-    medianMs: Number(s[Math.floor(s.length / 2)].toFixed(3)),
-    maxMs: Number(s[s.length - 1].toFixed(3)),
+    minMs: Number(s[0].toFixed(5)),
+    medianMs: Number(s[Math.floor(s.length / 2)].toFixed(5)),
+    maxMs: Number(s[s.length - 1].toFixed(5)),
   };
+}
+
+function fmtMs(ms) {
+  return ms < 1 ? ms.toFixed(4) : ms.toFixed(2);
+}
+
+function calibrateIters(fn, checksum, name) {
+  let iters = 1;
+  while (iters < MAX_ITERS) {
+    const t0 = performance.now();
+    for (let i = 0; i < iters; i++) {
+      const res = fn();
+      if (res !== checksum) throw new Error(`Checksum mismatch in ${name}: ${res} vs ${checksum}`);
+    }
+    const elapsed = performance.now() - t0;
+    if (elapsed >= MIN_SAMPLE_MS) return iters;
+    if (elapsed < 0.05) {
+      iters = Math.min(MAX_ITERS, iters * 10);
+    } else {
+      const scaled = Math.ceil((iters * MIN_SAMPLE_MS) / elapsed);
+      iters = Math.min(MAX_ITERS, Math.max(iters * 2, scaled));
+    }
+  }
+  return iters;
 }
 
 // --- Shared deterministic datasets ---
@@ -121,15 +147,12 @@ const triples50k = Array.from({ length: N_MAP }, (_, i) => [(i % 100) - 50, ((i 
 const intArrays20k = Array.from({ length: 20_000 }, (_, i) => [i % 100, (i * 7) % 100, (i * 13) % 100, i]);
 const sampleText = Array.from({ length: 500 }, (_, i) => `word${i} alpha beta gamma`).join(" ");
 const someArr10k = ints10k.map((n) => n);
-const okArr10k = ints10k.map((n) => ({ TAG: "Ok", _0: n }));
+const okArr10k = ints10k.map((n) => Res.ok(n));
 
-// Pre-populated collections for lookup/iteration benchmarks
-const preMapInt = MapExt.Key.Int.fromArray(ints50k.map((n, i) => [n, i]));
 const preMapIntInt = MapExt.Key.Tuple2.IntInt.fromArray(pairEntries50k);
 const preMapIntString = MapExt.Key.Tuple2.IntString.fromArray(intStrings50k.map((k, i) => [k, i]));
 const preMapStringInt = MapExt.Key.Tuple2.StringInt.fromArray(stringInts50k.map((k, i) => [k, i]));
 const preMapIntIntInt = MapExt.Key.Tuple3.IntIntInt.fromArray(triples50k.map((k, i) => [k, i]));
-const preMapArrayInt = MapExt.Key.$$Array.Int.fromArray(intArrays20k.map((k, i) => [k, i]));
 const preSetIntA = SetExt.Value.Int.fromArray(ints50k.slice(0, 25_000));
 const preSetIntB = SetExt.Value.Int.fromArray(ints50k.slice(12_500, 37_500));
 const preSetIntInt = SetExt.Value.Tuple2.IntInt.fromArray(pairs50k);
@@ -479,10 +502,6 @@ const benchmarks = [
   },
 ];
 
-// Keep unused pre-built refs alive for fairness
-void preMapInt;
-void preMapArrayInt;
-
 const opts = parseArgs(process.argv.slice(2));
 const selected = opts.filter ? benchmarks.filter((b) => opts.filter.test(b.name)) : benchmarks;
 const baseline = opts.compare ? JSON.parse(fs.readFileSync(opts.compare, "utf8")) : null;
@@ -498,6 +517,7 @@ if (baseline) {
 
 const results = {};
 for (const b of selected) {
+  const base = baseline?.results?.[b.name];
   let checksum;
   for (let w = 0; w < WARMUP; w++) {
     const res = b.fn();
@@ -507,19 +527,31 @@ for (const b of selected) {
     if (checksum === undefined) checksum = res;
     else if (res !== checksum) throw new Error(`Non-deterministic checksum in ${b.name}: ${res} vs ${checksum}`);
   }
+  const iters = Number.isInteger(base?.iters) && base.iters > 0 ? base.iters : calibrateIters(b.fn, checksum, b.name);
+  if (iters > 1) {
+    for (let w = 0; w < 2; w++) {
+      for (let i = 0; i < iters; i++) {
+        const res = b.fn();
+        if (res !== checksum) throw new Error(`Checksum mismatch in ${b.name}: ${res} vs ${checksum}`);
+      }
+    }
+  }
   const samples = [];
   for (let r = 0; r < RUNS; r++) {
     if (global.gc) global.gc();
     const t0 = performance.now();
-    const res = b.fn();
-    samples.push(performance.now() - t0);
-    if (res !== checksum) throw new Error(`Checksum mismatch in ${b.name}: ${res} vs ${checksum}`);
+    for (let i = 0; i < iters; i++) {
+      const res = b.fn();
+      if (res !== checksum) throw new Error(`Checksum mismatch in ${b.name}: ${res} vs ${checksum}`);
+    }
+    samples.push((performance.now() - t0) / iters);
   }
   const st = stats(samples);
   const allocMB = measureAllocMB(b.fn);
   const retainedMB = measureRetainedMB(b.retain);
   results[b.name] = {
     ...st,
+    iters,
     allocMB,
     ...(retainedMB !== null ? { retainedMB } : {}),
     checksum,
@@ -529,14 +561,24 @@ for (const b of selected) {
     allocMB !== null
       ? `alloc=${allocMB.toFixed(2).padStart(5)}MB${retainedMB !== null ? ` ret=${retainedMB.toFixed(2).padStart(4)}MB` : ""}`
       : "";
+  const iterStr = iters > 1 ? ` (x${iters})` : "";
 
-  const base = baseline?.results?.[b.name];
   if (base) {
     if (base.checksum !== checksum) {
       throw new Error(`Baseline checksum mismatch in ${b.name}: got ${checksum}, baseline had ${base.checksum}`);
     }
-    const deltaPct = (((base.medianMs - st.medianMs) / base.medianMs) * 100).toFixed(1);
-    const ratio = (base.medianMs / st.medianMs).toFixed(2);
+    const deltaPct =
+      base.medianMs > 0
+        ? `${(((base.medianMs - st.medianMs) / base.medianMs) * 100).toFixed(1)}%`
+        : st.medianMs === 0
+          ? "0.0%"
+          : "n/a";
+    const ratio =
+      base.medianMs > 0 && st.medianMs > 0
+        ? `${(base.medianMs / st.medianMs).toFixed(2)}x`
+        : base.medianMs === 0 && st.medianMs === 0
+          ? "1.00x"
+          : "n/a";
     const sep = st.maxMs < base.minMs ? "FASTER" : st.minMs > base.maxMs ? "SLOWER" : "OVERLAP";
     const retDelta =
       retainedMB !== null && base.retainedMB != null
@@ -547,11 +589,11 @@ for (const b of selected) {
         ? ` alloc:${base.allocMB.toFixed(2)}->${allocMB.toFixed(2)}MB`
         : "";
     console.log(
-      `  ${b.name.padEnd(48)} base=${base.medianMs.toFixed(2).padStart(6)}ms  now=${st.medianMs.toFixed(2).padStart(6)}ms  ${deltaPct.padStart(6)}% (${ratio}x) [${sep.padEnd(7)}]${allocDelta}${retDelta}`
+      `  ${b.name.padEnd(48)} base=${fmtMs(base.medianMs).padStart(7)}ms  now=${fmtMs(st.medianMs).padStart(7)}ms  ${deltaPct.padStart(7)} (${ratio}) [${sep.padEnd(7)}]${allocDelta}${retDelta}${iterStr}`
     );
   } else {
     console.log(
-      `  ${b.name.padEnd(48)} median=${st.medianMs.toFixed(2).padStart(6)}ms  [${st.minMs.toFixed(2)}..${st.maxMs.toFixed(2)}ms]  ${memStr}`
+      `  ${b.name.padEnd(48)} median=${fmtMs(st.medianMs).padStart(7)}ms  [${fmtMs(st.minMs)}..${fmtMs(st.maxMs)}ms]${iterStr.padEnd(9)}  ${memStr}`
     );
   }
 }
@@ -560,12 +602,13 @@ gcObserver.disconnect();
 
 if (opts.save) {
   const payload = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     timestamp: new Date().toISOString(),
     nodeVersion: process.version,
     warmup: WARMUP,
     runs: RUNS,
     memRuns: MEM_RUNS,
+    minSampleMs: MIN_SAMPLE_MS,
     git,
     results,
   };
