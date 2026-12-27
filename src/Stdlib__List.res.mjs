@@ -206,9 +206,9 @@ let groupBy = TableclothList.groupBy;
 
 let listToOption = Stdlib__List_Ext.listToOption;
 
-let foldLeft0 = Stdlib__List_Ext.foldLeft0;
+let foldl1 = Stdlib__List_Ext.foldl1;
 
-let foldRight0 = Stdlib__List_Ext.foldRight0;
+let foldr1 = Stdlib__List_Ext.foldr1;
 
 let transpose = Stdlib__List_Ext.transpose;
 
@@ -322,8 +322,8 @@ export {
   join,
   groupBy,
   listToOption,
-  foldLeft0,
-  foldRight0,
+  foldl1,
+  foldr1,
   transpose,
   zipWith,
   combinationIf2,

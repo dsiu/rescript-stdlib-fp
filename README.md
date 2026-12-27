@@ -21,10 +21,10 @@ The function name determines the callback signature.
 | --- | --- | --- | --- |
 | `reduce` | Left to right | `(acc, item) => acc` | `Array.reduce([1, 2, 3], 0, (acc, x) => acc - x)` |
 | `reduceRight`, `reduceReverse` | Right to left | `(acc, item) => acc` | ReScript Stdlib / JS convention |
-| `foldl1`, `foldLeft0` | Left to right | `(acc, item) => acc` | `Array.foldl1([10, 3, 2], (acc, x) => acc - x) == 5` |
-| `foldr1`, `foldRight0` | Right to left | `(item, acc) => acc` | `Array.foldr1([1, 2, 3], (x, acc) => x - acc) == 2` |
+| `foldl1` | Left to right | `(acc, item) => acc` | `Array.foldl1([10, 3, 2], (acc, x) => acc - x) == 5` |
+| `foldr1` | Right to left | `(item, acc) => acc` | `Array.foldr1([1, 2, 3], (x, acc) => x - acc) == 2` |
 
-Use `reduceRight` or `reduceReverse` when you want ReScript/JS `(acc, item)` semantics. Use `foldr1` or `foldRight0` when you want Haskell/OCaml right-associated `(item, acc)` semantics (`f(x1, f(x2, x3))`).
+Use `reduceRight` or `reduceReverse` when you want ReScript/JS `(acc, item)` semantics. Use `foldr1` when you want Haskell/OCaml right-associated `(item, acc)` semantics (`f(x1, f(x2, x3))`).
 
 ## References
 

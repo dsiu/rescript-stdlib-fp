@@ -3618,13 +3618,13 @@ Jest.describe("listToOption", () => {
   })), 10));
 });
 
-Jest.describe("foldLeft0", () => {
-  Jest.test("throws on an empty list", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__List.foldLeft0(/* [] */0, (prim0, prim1) => prim0 + prim1 | 0))));
-  Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldLeft0({
+Jest.describe("foldl1", () => {
+  Jest.test("throws on an empty list", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__List.foldl1(/* [] */0, (prim0, prim1) => prim0 + prim1 | 0))));
+  Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldl1({
     hd: 42,
     tl: /* [] */0
   }, (prim0, prim1) => prim0 - prim1 | 0)), 42));
-  Jest.test("folds from left to right using the first element as initial accumulator", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldLeft0({
+  Jest.test("folds from left to right using the first element as initial accumulator", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldl1({
     hd: 10,
     tl: {
       hd: 3,
@@ -3636,13 +3636,13 @@ Jest.describe("foldLeft0", () => {
   }, (prim0, prim1) => prim0 - prim1 | 0)), 5));
 });
 
-Jest.describe("foldRight0", () => {
-  Jest.test("throws on an empty list", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__List.foldRight0(/* [] */0, (prim0, prim1) => prim0 + prim1 | 0))));
-  Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
+Jest.describe("foldr1", () => {
+  Jest.test("throws on an empty list", () => Jest.Expect.toThrow(Jest.Expect.expect(() => Stdlib__List.foldr1(/* [] */0, (prim0, prim1) => prim0 + prim1 | 0))));
+  Jest.test("returns the sole element for a singleton list", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldr1({
     hd: "a",
     tl: /* [] */0
   }, (x, acc) => x + acc)), "a"));
-  Jest.test("folds from right to left with Haskell (item, acc) argument order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
+  Jest.test("folds from right to left with Haskell (item, acc) argument order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldr1({
     hd: 1,
     tl: {
       hd: 2,
@@ -3652,7 +3652,7 @@ Jest.describe("foldRight0", () => {
       }
     }
   }, (x, acc) => x - acc | 0)), 2));
-  Jest.test("concatenates strings preserving right-associated order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0({
+  Jest.test("concatenates strings preserving right-associated order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldr1({
     hd: "a",
     tl: {
       hd: "b",
@@ -3664,7 +3664,7 @@ Jest.describe("foldRight0", () => {
   }, (x, acc) => x + acc)), "abc"));
   Jest.test("is stack safe on large lists", () => {
     let xs = Stdlib__List.make(20000, 1);
-    return Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldRight0(xs, (x, acc) => x + acc | 0)), 20000);
+    return Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.foldr1(xs, (x, acc) => x + acc | 0)), 20000);
   });
 });
 
@@ -3936,14 +3936,14 @@ Jest.describe("zipWith", () => {
 });
 
 Jest.describe("unfold", () => {
-  Jest.test("returns empty list when predicate holds immediately", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(x => x >= 0, x => [
+  Jest.test("returns empty list when predicate holds immediately", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(0, x => x >= 0, x => [
     x,
     x + 1 | 0
-  ], 0)), /* [] */0));
-  Jest.test("generates elements in order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(x => x > 5, x => [
+  ])), /* [] */0));
+  Jest.test("generates elements in order", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(1, x => x > 5, x => [
     x,
     x + 1 | 0
-  ], 1)), {
+  ])), {
     hd: 1,
     tl: {
       hd: 2,
@@ -3959,10 +3959,10 @@ Jest.describe("unfold", () => {
       }
     }
   }));
-  Jest.test("generates mapped elements until predicate returns true", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(n => n > 4, n => [
+  Jest.test("generates mapped elements until predicate returns true", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__List.unfold(1, n => n > 4, n => [
     n * 10 | 0,
     n + 1 | 0
-  ], 1)), {
+  ])), {
     hd: 10,
     tl: {
       hd: 20,
@@ -3976,10 +3976,10 @@ Jest.describe("unfold", () => {
     }
   }));
   Jest.test("handles 25,000 elements without stack overflow", () => {
-    let result = Stdlib__List.unfold(x => x >= 25000, x => [
+    let result = Stdlib__List.unfold(0, x => x >= 25000, x => [
       x,
       x + 1 | 0
-    ], 0);
+    ]);
     return Jest.Expect.toEqual(Jest.Expect.expect([
       Stdlib__List.length(result),
       Stdlib__List.head(result),
