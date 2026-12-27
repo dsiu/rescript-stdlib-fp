@@ -29,15 +29,23 @@ describe("or_", () => {
   test("returns none", () => expect(Option.or_(None, None))->toEqual(None))
 })
 
-//describe("orElse", () => {
-//  test("returns second argument", () => expect(Option.orElse(Some(1), Some(15)))->toEqual(Some(15)))
-//
-//  test("returns second argument", () => expect(Option.orElse(None, Some(15)))->toEqual(Some(15)))
-//
-//  test("returns first argument some", () => expect(Option.orElse(Some(1), None))->toEqual(Some(1)))
-//
-//  test("returns none", () => expect(Option.orElse(None, None))->toEqual(None))
-//})
+describe("orElse", () => {
+  test("returns first Some when both are Some", () =>
+    expect(Option.orElse(Some(1), Some(15)))->toEqual(Some(1))
+  )
+
+  test("returns first Some when second is None", () =>
+    expect(Option.orElse(Some(1), None))->toEqual(Some(1))
+  )
+
+  test("returns second Some when first is None", () =>
+    expect(Option.orElse(None, Some(15)))->toEqual(Some(15))
+  )
+
+  test("returns None when both are None", () =>
+    expect(Option.orElse(None, None))->toEqual(None)
+  )
+})
 
 describe("both", () => {
   test("returns both as pair", () =>
@@ -170,4 +178,36 @@ describe("listToMaybe", () => {
       Some(10),
     ))
   )
+})
+
+describe("all", () => {
+  test("returns Some empty array for empty input", () =>
+    expect(Option.all([]))->toEqual(Some([]))
+  )
+
+  test("returns Some array when all elements are Some", () =>
+    expect(Option.all([Some(1), Some(2), Some(3)]))->toEqual(Some([1, 2, 3]))
+  )
+
+  test("returns None when any element is None", () =>
+    expect(Option.all([Some(1), None, Some(3)]))->toEqual(None)
+  )
+
+  test("handles single element arrays", () =>
+    expect((Option.all([Some(42)]), Option.all([None])))->toEqual((Some([42]), None))
+  )
+})
+
+describe("tap", () => {
+  test("runs side effect for Some", () => {
+    let seen = []
+    let result = Option.tap(Some(42), v => seen->Array.push(v))
+    expect((result, seen))->toEqual(((), [42]))
+  })
+
+  test("skips side effect for None", () => {
+    let seen = []
+    let result = Option.tap(None, v => seen->Array.push(v))
+    expect((result, seen))->toEqual(((), []))
+  })
 })

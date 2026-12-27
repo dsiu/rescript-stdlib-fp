@@ -701,4 +701,66 @@ Jest.describe("toOption", () => Jest.test("converts Ok to Some and Error to None
   undefined
 ])));
 
+Jest.describe("all", () => {
+  Jest.test("returns Ok empty array for empty input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.all([])), {
+    TAG: "Ok",
+    _0: []
+  }));
+  Jest.test("returns Ok array when all elements are Ok", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.all([
+    {
+      TAG: "Ok",
+      _0: 1
+    },
+    {
+      TAG: "Ok",
+      _0: 2
+    },
+    {
+      TAG: "Ok",
+      _0: 3
+    }
+  ])), {
+    TAG: "Ok",
+    _0: [
+      1,
+      2,
+      3
+    ]
+  }));
+  Jest.test("returns Error when a single element is Error", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.all([
+    {
+      TAG: "Ok",
+      _0: 1
+    },
+    {
+      TAG: "Error",
+      _0: "bad"
+    },
+    {
+      TAG: "Ok",
+      _0: 3
+    }
+  ])), {
+    TAG: "Error",
+    _0: "bad"
+  }));
+  Jest.test("returns the first Error when multiple elements are Error", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Result.all([
+    {
+      TAG: "Ok",
+      _0: 1
+    },
+    {
+      TAG: "Error",
+      _0: "first"
+    },
+    {
+      TAG: "Error",
+      _0: "second"
+    }
+  ])), {
+    TAG: "Error",
+    _0: "first"
+  }));
+});
+
 /*  Not a pure module */
