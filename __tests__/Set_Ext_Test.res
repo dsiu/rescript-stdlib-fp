@@ -1615,3 +1615,393 @@ describe("SetTuple3FloatFloatFloat", () => {
     ))
   })
 })
+
+describe("Set.Value.Tuple2.StringInt", () => {
+  module S = StdlibFp.Set.Value.Tuple2.StringInt
+  let s = S.make()
+
+  beforeEach(() => {
+    s->S.clear
+    s->S.add(("a:b:c", 1))
+    s->S.add(("", 0))
+    s->S.add(("neg", -42))
+  })
+
+  test("make creates empty set and isEmpty reflects emptiness", () => {
+    let empty = S.make()
+    expect((empty->S.size, empty->S.isEmpty, s->S.isEmpty))->toEqual((0, true, false))
+  })
+
+  test("add and has distinguish colons, empty strings, and negative ints", () => {
+    s->S.add(("a:b:c", 1))
+    s->S.add(("a:b", 1))
+    expect((
+      s->S.size,
+      s->S.has(("a:b:c", 1)),
+      s->S.has(("a:b", 1)),
+      s->S.has(("", 0)),
+      s->S.has(("neg", -42)),
+      s->S.has(("missing", 9)),
+    ))->toEqual((4, true, true, true, true, false))
+  })
+
+  test("delete removes existing entry and returns false for missing", () => {
+    let removed = s->S.delete(("a:b:c", 1))
+    let missing = s->S.delete(("nope", 0))
+    expect((removed, missing, s->S.has(("a:b:c", 1)), s->S.size))->toEqual((
+      true,
+      false,
+      false,
+      2,
+    ))
+  })
+
+  test("clear removes all values", () => {
+    s->S.clear
+    expect((s->S.size, s->S.isEmpty))->toEqual((0, true))
+  })
+
+  test("fromArray and fromIterator construct sets with decoded values", () => {
+    let items = [("x:y", -7), ("", 3)]
+    let fromArr = S.fromArray(items)
+    let fromIter = items->StdlibFp.Array.valuesIter->S.fromIterator
+    expect((fromArr->S.toArray, fromIter->S.toArray))->toEqual((items, items))
+  })
+
+  test("forEach, values, and toArray preserve round-tripped elements", () => {
+    let seen = []
+    s->S.forEach(v => seen->Array.push(v))
+    let expected = [("a:b:c", 1), ("", 0), ("neg", -42)]
+    expect((seen, s->S.values->Iterator.toArray, s->S.toArray))->toEqual((
+      expected,
+      expected,
+      expected,
+    ))
+  })
+
+  test("union, intersection, difference, and symmetricDifference", () => {
+    let other = S.fromArray([("", 0), ("extra:key", -1)])
+    expect((
+      S.union(s, other)->S.toArray,
+      S.intersection(s, other)->S.toArray,
+      S.difference(s, other)->S.toArray,
+      S.symmetricDifference(s, other)->S.toArray,
+    ))->toEqual((
+      [("a:b:c", 1), ("", 0), ("neg", -42), ("extra:key", -1)],
+      [("", 0)],
+      [("a:b:c", 1), ("neg", -42)],
+      [("a:b:c", 1), ("neg", -42), ("extra:key", -1)],
+    ))
+  })
+
+  test("isSubsetOf, isSupersetOf, and isDisjointFrom", () => {
+    let sub = S.fromArray([("", 0), ("neg", -42)])
+    let disjoint = S.fromArray([("other", 99)])
+    expect((
+      sub->S.isSubsetOf(s),
+      s->S.isSubsetOf(sub),
+      s->S.isSupersetOf(sub),
+      sub->S.isSupersetOf(s),
+      s->S.isDisjointFrom(disjoint),
+      s->S.isDisjointFrom(sub),
+    ))->toEqual((true, false, true, false, true, false))
+  })
+})
+
+describe("Set.Value.Tuple2.IntInt", () => {
+  module S = StdlibFp.Set.Value.Tuple2.IntInt
+  let minInt = Int.Constants.minValue
+  let maxInt = Int.Constants.maxValue
+  let s = S.make()
+
+  beforeEach(() => {
+    s->S.clear
+    s->S.add((-1, -2))
+    s->S.add((minInt, maxInt))
+    s->S.add((maxInt, minInt))
+  })
+
+  test("make creates empty set and isEmpty reflects emptiness", () => {
+    let empty = S.make()
+    expect((empty->S.size, empty->S.isEmpty, s->S.isEmpty))->toEqual((0, true, false))
+  })
+
+  test("add and has preserve negative ints and 32-bit boundaries without collision", () => {
+    s->S.add((-1, -2))
+    s->S.add((minInt, minInt))
+    s->S.add((maxInt, maxInt))
+    expect((
+      s->S.size,
+      s->S.has((-1, -2)),
+      s->S.has((minInt, maxInt)),
+      s->S.has((maxInt, minInt)),
+      s->S.has((minInt, minInt)),
+      s->S.has((maxInt, maxInt)),
+      s->S.has((0, 0)),
+    ))->toEqual((5, true, true, true, true, true, false))
+  })
+
+  test("delete removes existing entry and returns false for missing", () => {
+    let removed = s->S.delete((minInt, maxInt))
+    let missing = s->S.delete((0, 0))
+    expect((removed, missing, s->S.has((minInt, maxInt)), s->S.size))->toEqual((
+      true,
+      false,
+      false,
+      2,
+    ))
+  })
+
+  test("clear removes all values", () => {
+    s->S.clear
+    expect((s->S.size, s->S.isEmpty))->toEqual((0, true))
+  })
+
+  test("fromArray and fromIterator construct sets with boundary values", () => {
+    let items = [(minInt, minInt), (-5, 7), (maxInt, maxInt)]
+    let fromArr = S.fromArray(items)
+    let fromIter = items->StdlibFp.Array.valuesIter->S.fromIterator
+    expect((fromArr->S.toArray, fromIter->S.toArray))->toEqual((items, items))
+  })
+
+  test("forEach, values, and toArray round-trip boundary values", () => {
+    let seen = []
+    s->S.forEach(v => seen->Array.push(v))
+    let expected = [(-1, -2), (minInt, maxInt), (maxInt, minInt)]
+    expect((seen, s->S.values->Iterator.toArray, s->S.toArray))->toEqual((
+      expected,
+      expected,
+      expected,
+    ))
+  })
+
+  test("union, intersection, difference, and symmetricDifference", () => {
+    let other = S.fromArray([(-1, -2), (0, -1)])
+    expect((
+      S.union(s, other)->S.toArray,
+      S.intersection(s, other)->S.toArray,
+      S.difference(s, other)->S.toArray,
+      S.symmetricDifference(s, other)->S.toArray,
+    ))->toEqual((
+      [(-1, -2), (minInt, maxInt), (maxInt, minInt), (0, -1)],
+      [(-1, -2)],
+      [(minInt, maxInt), (maxInt, minInt)],
+      [(minInt, maxInt), (maxInt, minInt), (0, -1)],
+    ))
+  })
+
+  test("isSubsetOf, isSupersetOf, and isDisjointFrom", () => {
+    let sub = S.fromArray([(-1, -2), (minInt, maxInt)])
+    let disjoint = S.fromArray([(1, 2)])
+    expect((
+      sub->S.isSubsetOf(s),
+      s->S.isSubsetOf(sub),
+      s->S.isSupersetOf(sub),
+      sub->S.isSupersetOf(s),
+      s->S.isDisjointFrom(disjoint),
+      s->S.isDisjointFrom(sub),
+    ))->toEqual((true, false, true, false, true, false))
+  })
+})
+
+module SetRole = {
+  type t =
+    | Admin(int)
+    | Member(int)
+
+  let toString = r =>
+    switch r {
+    | Admin(id) => `admin:${Int.toString(id)}`
+    | Member(id) => `member:${Int.toString(id)}`
+    }
+
+  let fromString = s =>
+    switch String.split(s, ":") {
+    | ["admin", id] => id->Int.fromString->Option.map(n => Admin(n))
+    | ["member", id] => id->Int.fromString->Option.map(n => Member(n))
+    | _ => None
+    }
+}
+
+module RoleSet = StdlibFp.Set.Make(SetRole)
+
+describe("Set.Make functor", () => {
+  open SetRole
+
+  test("supports CRUD, iteration, and conversion for a custom variant type", () => {
+    let s = RoleSet.make()
+    let emptyCheck = s->RoleSet.isEmpty
+    s->RoleSet.add(Admin(1))
+    s->RoleSet.add(Member(2))
+    s->RoleSet.add(Admin(1))
+    let seen = []
+    s->RoleSet.forEach(r => seen->Array.push(r))
+    let deleted = s->RoleSet.delete(Admin(1))
+    let afterDelete = s->RoleSet.toArray
+    s->RoleSet.clear
+    expect((
+      emptyCheck,
+      seen,
+      deleted,
+      afterDelete,
+      s->RoleSet.isEmpty,
+      s->RoleSet.size,
+    ))->toEqual((true, [Admin(1), Member(2)], true, [Member(2)], true, 0))
+  })
+
+  test("supports fromArray, fromIterator, values, and set algebra", () => {
+    let a = RoleSet.fromArray([Admin(1), Member(2)])
+    let b = [Member(2), Admin(3)]->StdlibFp.Array.valuesIter->RoleSet.fromIterator
+    let c = RoleSet.fromArray([Member(9)])
+    expect((
+      a->RoleSet.has(Admin(1)),
+      a->RoleSet.values->Iterator.toArray,
+      RoleSet.union(a, b)->RoleSet.toArray,
+      RoleSet.intersection(a, b)->RoleSet.toArray,
+      RoleSet.difference(a, b)->RoleSet.toArray,
+      RoleSet.symmetricDifference(a, b)->RoleSet.toArray,
+      RoleSet.fromArray([Admin(1)])->RoleSet.isSubsetOf(a),
+      a->RoleSet.isSupersetOf(RoleSet.fromArray([Member(2)])),
+      a->RoleSet.isDisjointFrom(c),
+    ))->toEqual((
+      true,
+      [Admin(1), Member(2)],
+      [Admin(1), Member(2), Admin(3)],
+      [Member(2)],
+      [Admin(1)],
+      [Admin(1), Admin(3)],
+      true,
+      true,
+      true,
+    ))
+  })
+})
+
+module SetChannel = {
+  type t =
+    | @as("email") Email
+    | @as("sms") Sms
+    | @as("push") Push
+}
+
+module ChannelSet = StdlibFp.Set.MakeWithPrimitive(SetChannel)
+
+describe("Set.MakeWithPrimitive functor", () => {
+  open SetChannel
+
+  test("supports CRUD, iteration, and conversion for a primitive domain type", () => {
+    let s = ChannelSet.make()
+    let emptyCheck = s->ChannelSet.isEmpty
+    s->ChannelSet.add(Email)
+    s->ChannelSet.add(Sms)
+    s->ChannelSet.add(Email)
+    let seen = []
+    s->ChannelSet.forEach(c => seen->Array.push(c))
+    let deleted = s->ChannelSet.delete(Email)
+    let afterDelete = s->ChannelSet.toArray
+    s->ChannelSet.clear
+    expect((
+      emptyCheck,
+      seen,
+      deleted,
+      afterDelete,
+      s->ChannelSet.isEmpty,
+      s->ChannelSet.size,
+    ))->toEqual((true, [Email, Sms], true, [Sms], true, 0))
+  })
+
+  test("supports fromArray, fromIterator, values, and set algebra", () => {
+    let a = ChannelSet.fromArray([Email, Sms])
+    let b = [Sms, Push]->StdlibFp.Array.valuesIter->ChannelSet.fromIterator
+    let c = ChannelSet.fromArray([Push])
+    expect((
+      a->ChannelSet.has(Email),
+      a->ChannelSet.values->Iterator.toArray,
+      ChannelSet.union(a, b)->ChannelSet.toArray,
+      ChannelSet.intersection(a, b)->ChannelSet.toArray,
+      ChannelSet.difference(a, b)->ChannelSet.toArray,
+      ChannelSet.symmetricDifference(a, b)->ChannelSet.toArray,
+      ChannelSet.fromArray([Email])->ChannelSet.isSubsetOf(a),
+      a->ChannelSet.isSupersetOf(ChannelSet.fromArray([Sms])),
+      a->ChannelSet.isDisjointFrom(c),
+    ))->toEqual((
+      true,
+      [Email, Sms],
+      [Email, Sms, Push],
+      [Sms],
+      [Email],
+      [Email, Push],
+      true,
+      true,
+      true,
+    ))
+  })
+})
+
+module SetPoint = {
+  type t = {x: int, y: int}
+  type encoded = BigInt.t
+
+  let encode = ({x, y}) => StdlibFp.Serializable.CodecIntInt.encode((x, y))
+  let decodeUnsafe = k => {
+    let (x, y) = StdlibFp.Serializable.CodecIntInt.decodeUnsafe(k)
+    {x, y}
+  }
+}
+
+module PointSet = StdlibFp.Set.MakeWithCodec(SetPoint)
+
+describe("Set.MakeWithCodec functor", () => {
+  open SetPoint
+
+  test("supports CRUD, iteration, and conversion for a custom record codec", () => {
+    let s = PointSet.make()
+    let emptyCheck = s->PointSet.isEmpty
+    s->PointSet.add({x: -3, y: 4})
+    s->PointSet.add({x: 10, y: -20})
+    s->PointSet.add({x: -3, y: 4})
+    let seen = []
+    s->PointSet.forEach(p => seen->Array.push(p))
+    let deleted = s->PointSet.delete({x: -3, y: 4})
+    let afterDelete = s->PointSet.toArray
+    s->PointSet.clear
+    expect((
+      emptyCheck,
+      seen,
+      deleted,
+      afterDelete,
+      s->PointSet.isEmpty,
+      s->PointSet.size,
+    ))->toEqual((true, [{x: -3, y: 4}, {x: 10, y: -20}], true, [{x: 10, y: -20}], true, 0))
+  })
+
+  test("supports fromArray, fromIterator, values, and set algebra", () => {
+    let p1 = {x: 1, y: 2}
+    let p2 = {x: 3, y: 4}
+    let p3 = {x: 5, y: 6}
+    let a = PointSet.fromArray([p1, p2])
+    let b = [p2, p3]->StdlibFp.Array.valuesIter->PointSet.fromIterator
+    let c = PointSet.fromArray([p3])
+    expect((
+      a->PointSet.has(p1),
+      a->PointSet.values->Iterator.toArray,
+      PointSet.union(a, b)->PointSet.toArray,
+      PointSet.intersection(a, b)->PointSet.toArray,
+      PointSet.difference(a, b)->PointSet.toArray,
+      PointSet.symmetricDifference(a, b)->PointSet.toArray,
+      PointSet.fromArray([p1])->PointSet.isSubsetOf(a),
+      a->PointSet.isSupersetOf(PointSet.fromArray([p2])),
+      a->PointSet.isDisjointFrom(c),
+    ))->toEqual((
+      true,
+      [p1, p2],
+      [p1, p2, p3],
+      [p2],
+      [p1],
+      [p1, p3],
+      true,
+      true,
+      true,
+    ))
+  })
+})

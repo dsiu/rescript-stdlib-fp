@@ -28,6 +28,13 @@ Jest.describe("or_", () => {
   Jest.test("returns none", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.or_(undefined, undefined)), undefined));
 });
 
+Jest.describe("orElse", () => {
+  Jest.test("returns first Some when both are Some", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.orElse(1, 15)), 1));
+  Jest.test("returns first Some when second is None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.orElse(1, undefined)), 1));
+  Jest.test("returns second Some when first is None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.orElse(undefined, 15)), 15));
+  Jest.test("returns None when both are None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.orElse(undefined, undefined)), undefined));
+});
+
 Jest.describe("both", () => {
   Jest.test("returns both as pair", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.both(3004, "Ant")), [
     3004,
@@ -143,5 +150,59 @@ Jest.describe("listToMaybe", () => Jest.test("returns None for empty list and So
   undefined,
   10
 ])));
+
+Jest.describe("all", () => {
+  Jest.test("returns Some empty array for empty input", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.all([])), []));
+  Jest.test("returns Some array when all elements are Some", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.all([
+    1,
+    2,
+    3
+  ])), [
+    1,
+    2,
+    3
+  ]));
+  Jest.test("returns None when any element is None", () => Jest.Expect.toEqual(Jest.Expect.expect(Stdlib__Option.all([
+    1,
+    undefined,
+    3
+  ])), undefined));
+  Jest.test("handles single element arrays", () => Jest.Expect.toEqual(Jest.Expect.expect([
+    Stdlib__Option.all([42]),
+    Stdlib__Option.all([undefined])
+  ]), [
+    [42],
+    undefined
+  ]));
+});
+
+Jest.describe("tap", () => {
+  Jest.test("runs side effect for Some", () => {
+    let seen = [];
+    let result = Stdlib__Option.tap(42, v => {
+      seen.push(v);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      result,
+      seen
+    ]), [
+      undefined,
+      [42]
+    ]);
+  });
+  Jest.test("skips side effect for None", () => {
+    let seen = [];
+    let result = Stdlib__Option.tap(undefined, v => {
+      seen.push(v);
+    });
+    return Jest.Expect.toEqual(Jest.Expect.expect([
+      result,
+      seen
+    ]), [
+      undefined,
+      []
+    ]);
+  });
+});
 
 /*  Not a pure module */

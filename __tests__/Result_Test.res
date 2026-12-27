@@ -231,3 +231,21 @@ describe("toOption", () => {
     expect((Result.toOption(Ok(42)), Result.toOption(Error("missing"))))->toEqual((Some(42), None))
   )
 })
+
+describe("all", () => {
+  test("returns Ok empty array for empty input", () =>
+    expect(Result.all([]))->toEqual(Ok([]))
+  )
+
+  test("returns Ok array when all elements are Ok", () =>
+    expect(Result.all([Ok(1), Ok(2), Ok(3)]))->toEqual(Ok([1, 2, 3]))
+  )
+
+  test("returns Error when a single element is Error", () =>
+    expect(Result.all([Ok(1), Error("bad"), Ok(3)]))->toEqual(Error("bad"))
+  )
+
+  test("returns the first Error when multiple elements are Error", () =>
+    expect(Result.all([Ok(1), Error("first"), Error("second")]))->toEqual(Error("first"))
+  )
+})

@@ -1199,3 +1199,244 @@ describe("Tuple3.FloatFloatFloat", () => {
     ))
   })
 })
+
+module MapRole = {
+  type t =
+    | Admin(int)
+    | Member(int)
+
+  let toString = r =>
+    switch r {
+    | Admin(id) => `admin:${Int.toString(id)}`
+    | Member(id) => `member:${Int.toString(id)}`
+    }
+
+  let fromString = s =>
+    switch String.split(s, ":") {
+    | ["admin", id] => id->Int.fromString->Option.map(n => Admin(n))
+    | ["member", id] => id->Int.fromString->Option.map(n => Member(n))
+    | _ => None
+    }
+}
+
+module RoleMap = StdlibFp.Map.Make(MapRole)
+
+describe("Map.Make functor", () => {
+  open MapRole
+
+  test("supports make, set, get, has, delete, size, isEmpty, and clear", () => {
+    let m = RoleMap.make()
+    let initiallyEmpty = m->RoleMap.isEmpty
+    m->RoleMap.set(Admin(1), "root")
+    m->RoleMap.set(Member(2), "alice")
+    m->RoleMap.set(Admin(1), "super")
+    let beforeDelete = (
+      m->RoleMap.size,
+      m->RoleMap.isEmpty,
+      m->RoleMap.get(Admin(1)),
+      m->RoleMap.get(Member(9)),
+      m->RoleMap.has(Member(2)),
+      m->RoleMap.has(Member(9)),
+    )
+    let deleted = m->RoleMap.delete(Admin(1))
+    let missingDelete = m->RoleMap.delete(Admin(99))
+    let hasAfterDelete = m->RoleMap.has(Admin(1))
+    m->RoleMap.clear
+    expect((
+      initiallyEmpty,
+      beforeDelete,
+      deleted,
+      missingDelete,
+      hasAfterDelete,
+      m->RoleMap.size,
+      m->RoleMap.isEmpty,
+    ))->toEqual((
+      true,
+      (2, false, Some("super"), None, true, false),
+      true,
+      false,
+      false,
+      0,
+      true,
+    ))
+  })
+
+  test("supports fromArray, fromIterator, keys, values, entries, forEach, and forEachWithKey", () => {
+    let items = [(Admin(1), "root"), (Member(2), "alice")]
+    let m1 = RoleMap.fromArray(items)
+    let m2 = items->StdlibFp.Array.valuesIter->RoleMap.fromIterator
+    let vals = []
+    m1->RoleMap.forEach(v => vals->Array.push(v))
+    let pairs = []
+    m1->RoleMap.forEachWithKey((v, k) => pairs->Array.push((k, v)))
+    expect((
+      m1->RoleMap.keys->Iterator.toArray,
+      m1->RoleMap.values->Iterator.toArray,
+      m1->RoleMap.entries->Iterator.toArray,
+      m2->RoleMap.entries->Iterator.toArray,
+      vals,
+      pairs,
+    ))->toEqual((
+      [Admin(1), Member(2)],
+      ["root", "alice"],
+      items,
+      items,
+      ["root", "alice"],
+      items,
+    ))
+  })
+})
+
+module MapEnv = {
+  type t =
+    | @as("dev") Dev
+    | @as("staging") Staging
+    | @as("prod") Prod
+}
+
+module EnvMap = StdlibFp.Map.MakeWithPrimitive(MapEnv)
+
+describe("Map.MakeWithPrimitive functor", () => {
+  open MapEnv
+
+  test("supports make, set, get, has, delete, size, isEmpty, and clear", () => {
+    let m = EnvMap.make()
+    let initiallyEmpty = m->EnvMap.isEmpty
+    m->EnvMap.set(Dev, "localhost")
+    m->EnvMap.set(Prod, "example.com")
+    m->EnvMap.set(Dev, "127.0.0.1")
+    let beforeDelete = (
+      m->EnvMap.size,
+      m->EnvMap.isEmpty,
+      m->EnvMap.get(Dev),
+      m->EnvMap.get(Staging),
+      m->EnvMap.has(Prod),
+      m->EnvMap.has(Staging),
+    )
+    let deleted = m->EnvMap.delete(Dev)
+    let missingDelete = m->EnvMap.delete(Staging)
+    let hasAfterDelete = m->EnvMap.has(Dev)
+    m->EnvMap.clear
+    expect((
+      initiallyEmpty,
+      beforeDelete,
+      deleted,
+      missingDelete,
+      hasAfterDelete,
+      m->EnvMap.size,
+      m->EnvMap.isEmpty,
+    ))->toEqual((
+      true,
+      (2, false, Some("127.0.0.1"), None, true, false),
+      true,
+      false,
+      false,
+      0,
+      true,
+    ))
+  })
+
+  test("supports fromArray, fromIterator, keys, values, entries, forEach, and forEachWithKey", () => {
+    let items = [(Dev, "localhost"), (Prod, "example.com")]
+    let m1 = EnvMap.fromArray(items)
+    let m2 = items->StdlibFp.Array.valuesIter->EnvMap.fromIterator
+    let vals = []
+    m1->EnvMap.forEach(v => vals->Array.push(v))
+    let pairs = []
+    m1->EnvMap.forEachWithKey((v, k) => pairs->Array.push((k, v)))
+    expect((
+      m1->EnvMap.keys->Iterator.toArray,
+      m1->EnvMap.values->Iterator.toArray,
+      m1->EnvMap.entries->Iterator.toArray,
+      m2->EnvMap.entries->Iterator.toArray,
+      vals,
+      pairs,
+    ))->toEqual((
+      [Dev, Prod],
+      ["localhost", "example.com"],
+      items,
+      items,
+      ["localhost", "example.com"],
+      items,
+    ))
+  })
+})
+
+module MapCoord = {
+  type t = {row: int, col: int}
+  type encoded = BigInt.t
+
+  let encode = ({row, col}) => StdlibFp.Serializable.CodecIntInt.encode((row, col))
+  let decodeUnsafe = k => {
+    let (row, col) = StdlibFp.Serializable.CodecIntInt.decodeUnsafe(k)
+    {row, col}
+  }
+}
+
+module CoordMap = StdlibFp.Map.MakeWithCodec(MapCoord)
+
+describe("Map.MakeWithCodec functor", () => {
+  open MapCoord
+
+  test("supports make, set, get, has, delete, size, isEmpty, and clear", () => {
+    let m = CoordMap.make()
+    let initiallyEmpty = m->CoordMap.isEmpty
+    m->CoordMap.set({row: -1, col: 2}, "a")
+    m->CoordMap.set({row: 3, col: -4}, "b")
+    m->CoordMap.set({row: -1, col: 2}, "A")
+    let beforeDelete = (
+      m->CoordMap.size,
+      m->CoordMap.isEmpty,
+      m->CoordMap.get({row: -1, col: 2}),
+      m->CoordMap.get({row: 0, col: 0}),
+      m->CoordMap.has({row: 3, col: -4}),
+      m->CoordMap.has({row: 0, col: 0}),
+    )
+    let deleted = m->CoordMap.delete({row: -1, col: 2})
+    let missingDelete = m->CoordMap.delete({row: 9, col: 9})
+    let hasAfterDelete = m->CoordMap.has({row: -1, col: 2})
+    m->CoordMap.clear
+    expect((
+      initiallyEmpty,
+      beforeDelete,
+      deleted,
+      missingDelete,
+      hasAfterDelete,
+      m->CoordMap.size,
+      m->CoordMap.isEmpty,
+    ))->toEqual((
+      true,
+      (2, false, Some("A"), None, true, false),
+      true,
+      false,
+      false,
+      0,
+      true,
+    ))
+  })
+
+  test("supports fromArray, fromIterator, keys, values, entries, forEach, and forEachWithKey", () => {
+    let items = [({row: -1, col: 2}, "a"), ({row: 3, col: -4}, "b")]
+    let m1 = CoordMap.fromArray(items)
+    let m2 = items->StdlibFp.Array.valuesIter->CoordMap.fromIterator
+    let vals = []
+    m1->CoordMap.forEach(v => vals->Array.push(v))
+    let pairs = []
+    m1->CoordMap.forEachWithKey((v, k) => pairs->Array.push((k, v)))
+    expect((
+      m1->CoordMap.keys->Iterator.toArray,
+      m1->CoordMap.values->Iterator.toArray,
+      m1->CoordMap.entries->Iterator.toArray,
+      m2->CoordMap.entries->Iterator.toArray,
+      vals,
+      pairs,
+    ))->toEqual((
+      [{row: -1, col: 2}, {row: 3, col: -4}],
+      ["a", "b"],
+      items,
+      items,
+      ["a", "b"],
+      items,
+    ))
+  })
+})
