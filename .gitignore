@@ -4,6 +4,7 @@ lib/ocaml
 
 npm-debug.log
 .vscode
+.idea/
 
 .merlin
 .bsb.lock
