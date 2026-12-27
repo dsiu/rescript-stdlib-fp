@@ -5,7 +5,7 @@
   - Data-first, uncurried functions designed for ReScript pipe-first (`->`).
   - Unlabeled primary callbacks; labels are used only to disambiguate same-type parameters.
   - Callback order for folds: `reduce` / `reduceReverse` follow ReScript Stdlib `(acc, item)`.
-    `foldLeft0` passes `(acc, item)`. `foldRight0` follows Haskell/OCaml `(item, acc)`.
+    `foldl1` passes `(acc, item)`. `foldr1` follows Haskell/OCaml `(item, acc)`.
 */
 
 /**
@@ -17,7 +17,7 @@
 let listToOption: list<'a> => option<'a>
 
 /**
-  `foldLeft0(xs, f)` folds a non-empty list from left to right using the first element as the initial accumulator.
+  `foldl1(xs, f)` folds a non-empty list from left to right using the first element as the initial accumulator.
   Callback `f` receives `(acc, item)`.
   Throws a JS `Error` if the list is empty.
 
@@ -25,11 +25,11 @@ let listToOption: list<'a> => option<'a>
   @param {('a, 'a) => 'a} f - The combining function `(acc, item) => nextAcc`.
   @return {'a} - The accumulated result.
 */
-let foldLeft0: (list<'a>, ('a, 'a) => 'a) => 'a
+let foldl1: (list<'a>, ('a, 'a) => 'a) => 'a
 
 /**
-  `foldRight0(xs, f)` folds a non-empty list from right to left using the last element as the initial accumulator.
-  Callback `f` receives `(item, acc)`, matching Haskell `foldr1` so `foldRight0(list{1, 2, 3}, (x, acc) => x - acc) == 2`.
+  `foldr1(xs, f)` folds a non-empty list from right to left using the last element as the initial accumulator.
+  Callback `f` receives `(item, acc)`, matching Haskell `foldr1` so `foldr1(list{1, 2, 3}, (x, acc) => x - acc) == 2`.
   Contrast with `List.reduceReverse`, which passes `(acc, item)`.
   Throws a JS `Error` if the list is empty.
 
@@ -37,7 +37,7 @@ let foldLeft0: (list<'a>, ('a, 'a) => 'a) => 'a
   @param {('a, 'a) => 'a} f - The combining function `(item, acc) => nextAcc`.
   @return {'a} - The accumulated result.
 */
-let foldRight0: (list<'a>, ('a, 'a) => 'a) => 'a
+let foldr1: (list<'a>, ('a, 'a) => 'a) => 'a
 
 /**
   `transpose(xss)` transposes the rows and columns of a list of lists.
@@ -78,11 +78,11 @@ let combinationIf2: (list<'a>, list<'b>, ('a, 'b) => option<'c>) => list<'c>
 let combination2: (list<'a>, list<'b>, ('a, 'b) => 'c) => list<'c>
 
 /**
-  `unfold(p, g, b)` builds a list from a seed value `b` by repeatedly applying `g` until predicate `p` returns `true`.
+  `unfold(b, p, g)` builds a list from a seed value `b` by repeatedly applying `g` until predicate `p` returns `true`.
 
+  @param {'b} b - The initial seed value.
   @param {'b => bool} p - The termination predicate.
   @param {'b => ('a, 'b)} g - The step function returning the next element and next seed.
-  @param {'b} b - The initial seed value.
   @return {list<'a>} - The generated list.
 */
-let unfold: ('b => bool, 'b => ('a, 'b), 'b) => list<'a>
+let unfold: ('b, 'b => bool, 'b => ('a, 'b)) => list<'a>

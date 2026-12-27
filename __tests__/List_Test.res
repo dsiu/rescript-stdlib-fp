@@ -812,34 +812,34 @@ describe("listToOption", () => {
   )
 })
 
-describe("foldLeft0", () => {
+describe("foldl1", () => {
   test("throws on an empty list", () =>
-    expect(() => foldLeft0(list{}, \"+"))->toThrow
+    expect(() => foldl1(list{}, \"+"))->toThrow
   )
   test("returns the sole element for a singleton list", () =>
-    expect(foldLeft0(list{42}, \"-"))->toEqual(42)
+    expect(foldl1(list{42}, \"-"))->toEqual(42)
   )
   test("folds from left to right using the first element as initial accumulator", () =>
-    expect(foldLeft0(list{10, 3, 2}, \"-"))->toEqual(5)
+    expect(foldl1(list{10, 3, 2}, \"-"))->toEqual(5)
   )
 })
 
-describe("foldRight0", () => {
+describe("foldr1", () => {
   test("throws on an empty list", () =>
-    expect(() => foldRight0(list{}, \"+"))->toThrow
+    expect(() => foldr1(list{}, \"+"))->toThrow
   )
   test("returns the sole element for a singleton list", () =>
-    expect(foldRight0(list{"a"}, (x, acc) => x ++ acc))->toEqual("a")
+    expect(foldr1(list{"a"}, (x, acc) => x ++ acc))->toEqual("a")
   )
   test("folds from right to left with Haskell (item, acc) argument order", () =>
-    expect(foldRight0(list{1, 2, 3}, (x, acc) => x - acc))->toEqual(2)
+    expect(foldr1(list{1, 2, 3}, (x, acc) => x - acc))->toEqual(2)
   )
   test("concatenates strings preserving right-associated order", () =>
-    expect(foldRight0(list{"a", "b", "c"}, (x, acc) => x ++ acc))->toEqual("abc")
+    expect(foldr1(list{"a", "b", "c"}, (x, acc) => x ++ acc))->toEqual("abc")
   )
   test("is stack safe on large lists", () => {
     let xs = List.make(~length=20000, 1)
-    expect(foldRight0(xs, (x, acc) => x + acc))->toEqual(20000)
+    expect(foldr1(xs, (x, acc) => x + acc))->toEqual(20000)
   })
 })
 
@@ -887,16 +887,16 @@ describe("zipWith", () => {
 
 describe("unfold", () => {
   test("returns empty list when predicate holds immediately", () =>
-    expect(unfold(x => x >= 0, x => (x, x + 1), 0))->toEqual(list{})
+    expect(unfold(0, x => x >= 0, x => (x, x + 1)))->toEqual(list{})
   )
   test("generates elements in order", () =>
-    expect(unfold(x => x > 5, x => (x, x + 1), 1))->toEqual(list{1, 2, 3, 4, 5})
+    expect(1->unfold(x => x > 5, x => (x, x + 1)))->toEqual(list{1, 2, 3, 4, 5})
   )
   test("generates mapped elements until predicate returns true", () =>
-    expect(unfold(n => n > 4, n => (n * 10, n + 1), 1))->toEqual(list{10, 20, 30, 40})
+    expect(unfold(1, n => n > 4, n => (n * 10, n + 1)))->toEqual(list{10, 20, 30, 40})
   )
   test("handles 25,000 elements without stack overflow", () => {
-    let result = unfold(x => x >= 25000, x => (x, x + 1), 0)
+    let result = unfold(0, x => x >= 25000, x => (x, x + 1))
     expect((length(result), head(result), last(result)))->toEqual((25000, Some(0), Some(24999)))
   })
 })

@@ -11,20 +11,20 @@ function listToOption(l) {
   }
 }
 
-function foldLeft0(xs, f) {
+function foldl1(xs, f) {
   if (xs !== 0) {
     return Stdlib_List.reduce(xs.tl, xs.hd, f);
   } else {
-    return Stdlib_JsError.throwWithMessage("List.foldLeft0: empty list");
+    return Stdlib_JsError.throwWithMessage("List.foldl1: empty list");
   }
 }
 
-function foldRight0(xs, f) {
+function foldr1(xs, f) {
   let match = Stdlib_List.reverse(xs);
   if (match !== 0) {
     return Stdlib_List.reduce(match.tl, match.hd, (acc, x) => f(x, acc));
   } else {
-    return Stdlib_JsError.throwWithMessage("List.foldRight0: empty list");
+    return Stdlib_JsError.throwWithMessage("List.foldr1: empty list");
   }
 }
 
@@ -107,7 +107,7 @@ function combination2(a, b, f) {
   return combinationIf2(a, b, (x, y) => Primitive_option.some(f(x, y)));
 }
 
-function unfold(p, g, b) {
+function unfold(b, p, g) {
   let _acc = /* [] */0;
   let _seed = b;
   while (true) {
@@ -130,8 +130,8 @@ let zipWith = TableclothList.map2;
 
 export {
   listToOption,
-  foldLeft0,
-  foldRight0,
+  foldl1,
+  foldr1,
   transpose,
   zipWith,
   combinationIf2,

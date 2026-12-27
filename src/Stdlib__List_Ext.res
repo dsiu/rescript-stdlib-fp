@@ -25,15 +25,15 @@ let listToOption = l => {
   }
 }
 
-let foldLeft0: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) =>
+let foldl1: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) =>
   switch xs {
-  | list{} => JsError.throwWithMessage("List.foldLeft0: empty list")
+  | list{} => JsError.throwWithMessage("List.foldl1: empty list")
   | list{init, ...rest} => rest->reduce(init, f)
   }
 
-let foldRight0: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) =>
+let foldr1: (list<'a>, ('a, 'a) => 'a) => 'a = (xs, f) =>
   switch xs->reverse {
-  | list{} => JsError.throwWithMessage("List.foldRight0: empty list")
+  | list{} => JsError.throwWithMessage("List.foldr1: empty list")
   | list{init, ...rest} => rest->reduce(init, (acc, x) => f(x, acc))
   }
 
@@ -94,8 +94,8 @@ let combination2: (list<'a>, list<'b>, ('a, 'b) => 'c) => list<'c> = (a, b, f) =
 // Iterate / Unfold2
 // ref: https://thealmarty.com/2018/12/18/using-unfolds-to-iterate-in-haskell-and-ocaml/
 
-// The unfold function takes in a predicate (p) and a function (g) which takes an input (b).
-let unfold = (p, g, b) => {
+// The unfold function takes a seed (b), a predicate (p), and a step function (g).
+let unfold = (b, p, g) => {
   let rec loop = (acc, seed) =>
     if p(seed) {
       L.reverse(acc)
@@ -114,7 +114,7 @@ let unfold = (p, g, b) => {
 // nOops!  We get a stack overflow error!  Because OCaml is eager by default, it tells us that there
 // is a never ending loop as it runs out of stack.  If we give unfold a predicate, the list can end:
 
-// let iterate = f => unfold(x => false, x => (x, f(x)))
+// let iterate = (seed, f) => seed->unfold(_ => false, x => (x, f(x)))
 
 /* Giving unfold a predicate of x > 20 returns a list. */
-// let iterate_p = f => unfold(x => x > 20, x => (x, f(x)))
+// let iterate_p = (seed, f) => seed->unfold(x => x > 20, x => (x, f(x)))
