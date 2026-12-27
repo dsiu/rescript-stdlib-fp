@@ -233,12 +233,7 @@ let $$BigInt$1 = {
   fromString: Stdlib_BigInt.fromString
 };
 
-let JSONSerializable;
-
 export {
-  JSONSerializable,
-  parseJson,
-  parseIntStrict,
   MakeArray,
   MakeTuple2,
   MakeTuple3,
