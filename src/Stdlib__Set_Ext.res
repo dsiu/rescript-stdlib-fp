@@ -38,88 +38,113 @@ module type T = {
   type t
 }
 
-module MakeWithPrimitive = (T: T): (S with type a = T.t) => {
-  type a = T.t
-  type t = Set.t<a>
+module Primitive = {
+  let make = () => Set.make()
 
-  let make = Set.make
+  let fromArray = arr => Set.fromArray(arr)
+  let fromIterator = iter => Set.fromIterator(iter)
 
-  let fromArray = Set.fromArray
-  let fromIterator = Set.fromIterator
-
-  let size = Set.size
+  let size = s => Set.size(s)
   let isEmpty = Set.isEmpty
-  let clear = Set.clear
+  let clear = s => Set.clear(s)
 
-  let add = Set.add
-  let delete = Set.delete
-  let has = Set.has
+  let add = (s, a) => Set.add(s, a)
+  let delete = (s, a) => Set.delete(s, a)
+  let has = (s, a) => Set.has(s, a)
 
-  let forEach = Set.forEach
+  let forEach = (s, f) => Set.forEach(s, f)
 
-  let values = Set.values
+  let values = s => Set.values(s)
 
-  let difference = Set.difference
-  let intersection = Set.intersection
-  let union = Set.union
-  let symmetricDifference = Set.symmetricDifference
-  let isSubsetOf = Set.isSubsetOf
-  let isSupersetOf = Set.isSupersetOf
-  let isDisjointFrom = Set.isDisjointFrom
+  let difference = (s1, s2) => Set.difference(s1, s2)
+  let intersection = (s1, s2) => Set.intersection(s1, s2)
+  let union = (s1, s2) => Set.union(s1, s2)
+  let symmetricDifference = (s1, s2) => Set.symmetricDifference(s1, s2)
+  let isSubsetOf = (s1, s2) => Set.isSubsetOf(s1, s2)
+  let isSupersetOf = (s1, s2) => Set.isSupersetOf(s1, s2)
+  let isDisjointFrom = (s1, s2) => Set.isDisjointFrom(s1, s2)
 
-  let toArray = Set.toArray
-  let ignore = Set.ignore
+  let toArray = s => Set.toArray(s)
+  let ignore = s => Set.ignore(s)
 }
 
-module MakeWithCodec = (Codec: Serializable.Codec): (S with type a = Codec.t) => {
-  type a = Codec.t
-  type t = Set.t<Codec.encoded>
-
-  let make: unit => t = Set.make
-
-  let fromArray = arr => {
-    let s = Set.make()
-    arr->Array.forEach(a => Set.add(s, Codec.encode(a)))
-    s
+let makePrimitive = (type a, ()): module(S with type a = a and type t = Set.t<a>) => {
+  module M = {
+    type a = a
+    type t = Set.t<a>
+    include Primitive
   }
-
-  let fromIterator = iter => {
-    let s = Set.make()
-    iter->Iterator.forEach(a => Set.add(s, Codec.encode(a)))
-    s
-  }
-
-  let size = Set.size
-  let isEmpty = Set.isEmpty
-  let clear = Set.clear
-
-  let add = (t, a) => t->Set.add(Codec.encode(a))
-  let delete = (t, a) => t->Set.delete(Codec.encode(a))
-  let has = (t, a) => t->Set.has(Codec.encode(a))
-
-  let forEach = (t, f) => t->Set.forEach(a => f(Codec.decodeUnsafe(a)))
-
-  let values = t => t->Set.values->Iterator.map(Codec.decodeUnsafe)
-
-  let difference = Set.difference
-  let intersection = Set.intersection
-  let union = Set.union
-  let symmetricDifference = Set.symmetricDifference
-  let isSubsetOf = Set.isSubsetOf
-  let isSupersetOf = Set.isSupersetOf
-  let isDisjointFrom = Set.isDisjointFrom
-
-  let toArray = t => t->Set.toArray->Array.map(Codec.decodeUnsafe)
-  let ignore = Set.ignore
+  module(M)
 }
 
-module Make = (Serializable: Serializable.S): (S with type a = Serializable.t) =>
-  MakeWithCodec({
-    type t = Serializable.t
-    type encoded = string
-    let encode = Serializable.toString
-    let decodeUnsafe = s => s->Serializable.fromString->Option.getExn
-  })
+let makeWithCodec = (type a e, ~encode: a => e, ~decodeUnsafe: e => a): module(S with
+  type a = a
+  and type t = Set.t<e>
+) => {
+  module M = {
+    type a = a
+    type t = Set.t<e>
+
+    let make = Primitive.make
+
+    let fromArray = arr => {
+      let s = Set.make()
+      arr->Array.forEach(a => Set.add(s, encode(a)))
+      s
+    }
+
+    let fromIterator = iter => {
+      let s = Set.make()
+      iter->Iterator.forEach(a => Set.add(s, encode(a)))
+      s
+    }
+
+    let size = Primitive.size
+    let isEmpty = Primitive.isEmpty
+    let clear = Primitive.clear
+
+    let add = (t, a) => t->Set.add(encode(a))
+    let delete = (t, a) => t->Set.delete(encode(a))
+    let has = (t, a) => t->Set.has(encode(a))
+
+    let forEach = (t, f) => t->Set.forEach(a => f(decodeUnsafe(a)))
+
+    let values = t => t->Set.values->Iterator.map(decodeUnsafe)
+
+    let difference = Primitive.difference
+    let intersection = Primitive.intersection
+    let union = Primitive.union
+    let symmetricDifference = Primitive.symmetricDifference
+    let isSubsetOf = Primitive.isSubsetOf
+    let isSupersetOf = Primitive.isSupersetOf
+    let isDisjointFrom = Primitive.isDisjointFrom
+
+    let toArray = t => t->Set.toArray->Array.map(decodeUnsafe)
+    let ignore = Primitive.ignore
+  }
+  module(M)
+}
+
+let makeWithSerializable = (
+  type a,
+  ~toString: a => string,
+  ~fromString: string => option<a>,
+): module(S with type a = a and type t = Set.t<string>) =>
+  makeWithCodec(~encode=toString, ~decodeUnsafe=s => s->fromString->Option.getExn)
+
+module MakeWithPrimitive = (T: T): (S with type a = T.t) => unpack(
+  makePrimitive(): S with type a = T.t and type t = Set.t<T.t>
+)
+
+module MakeWithCodec = (Codec: Serializable.Codec): (S with type a = Codec.t) => unpack(
+  makeWithCodec(~encode=Codec.encode, ~decodeUnsafe=Codec.decodeUnsafe):
+    S with type a = Codec.t and type t = Set.t<Codec.encoded>
+)
+
+module Make = (Serializable: Serializable.S): (S with type a = Serializable.t) => unpack(
+  makeWithSerializable(~toString=Serializable.toString, ~fromString=Serializable.fromString):
+    S with type a = Serializable.t and type t = Set.t<string>
+)
 
 module Value = {
   module Int = MakeWithPrimitive({
