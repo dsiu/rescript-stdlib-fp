@@ -1,5 +1,3 @@
-@@warning("-32-26")
-
 @send external valuesIter: array<'a> => Iterator.t<'a> = "values"
 
 let append = Array.concat
