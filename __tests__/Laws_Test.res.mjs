@@ -19,6 +19,8 @@ import * as Primitive_object from "@rescript/runtime/lib/es6/Primitive_object.js
 import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js";
 import * as Stdlib__Function from "../src/Stdlib__Function.res.mjs";
 import * as Stdlib__Ordering from "../src/Stdlib__Ordering.res.mjs";
+import * as Stdlib__ImmutableMap from "../src/Stdlib__ImmutableMap.res.mjs";
+import * as Stdlib__ImmutableSet from "../src/Stdlib__ImmutableSet.res.mjs";
 import * as Stdlib__Serializable from "../src/Stdlib__Serializable.res.mjs";
 import * as Stdlib__JSONSerializable from "../src/Stdlib__JSONSerializable.res.mjs";
 
@@ -1542,6 +1544,1150 @@ Jest.describe("Serializable and JSONSerializable round-trip laws", () => {
   });
 });
 
+function MakeImmutableSetLaws(S) {
+  let run = (name, compareElem, genElem, seed) => {
+    let genSet = state => {
+      let match = array(genElem, 10)(state);
+      return [
+        S.fromArray(match[0]),
+        match[1]
+      ];
+    };
+    let singles = sample(genSet, seed, 60, [S.empty]);
+    let pairs = sample(tuple2(genSet, genSet), seed + 1 | 0, 60, [[
+        S.empty,
+        S.empty
+      ]]);
+    let triples = sample(tuple3(genSet, genSet, genSet), seed + 2 | 0, 60, [[
+        S.empty,
+        S.empty,
+        S.empty
+      ]]);
+    let setAndElem = sample(tuple2(genSet, genElem), seed + 3 | 0, 60, undefined);
+    Jest.describe(name, () => {
+      Jest.test("union commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.union(a, b), S.union(b, a));
+      })), "Pass"));
+      Jest.test("union associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.union(S.union(a, b), c), S.union(a, S.union(b, c)));
+      })), "Pass"));
+      Jest.test("union idempotence", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.equal(S.union(a, a), a))), "Pass"));
+      Jest.test("union identity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+        if (S.equal(S.union(a, S.empty), a)) {
+          return S.equal(S.union(S.empty, a), a);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("intersection commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.intersection(a, b), S.intersection(b, a));
+      })), "Pass"));
+      Jest.test("intersection associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.intersection(S.intersection(a, b), c), S.intersection(a, S.intersection(b, c)));
+      })), "Pass"));
+      Jest.test("intersection idempotence", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.equal(S.intersection(a, a), a))), "Pass"));
+      Jest.test("intersection with empty is empty", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+        if (S.isEmpty(S.intersection(a, S.empty))) {
+          return S.isEmpty(S.intersection(S.empty, a));
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("absorption laws", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        if (S.equal(S.union(a, S.intersection(a, b)), a)) {
+          return S.equal(S.intersection(a, S.union(a, b)), a);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("distributivity of intersection over union", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.intersection(a, S.union(b, c)), S.union(S.intersection(a, b), S.intersection(a, c)));
+      })), "Pass"));
+      Jest.test("distributivity of union over intersection", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.union(a, S.intersection(b, c)), S.intersection(S.union(a, b), S.union(a, c)));
+      })), "Pass"));
+      Jest.test("De Morgan's laws", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let b = param[1];
+        let a = param[0];
+        let u = S.union(S.union(a, b), param[2]);
+        let law1 = S.equal(S.difference(u, S.union(a, b)), S.intersection(S.difference(u, a), S.difference(u, b)));
+        let law2 = S.equal(S.difference(u, S.intersection(a, b)), S.union(S.difference(u, a), S.difference(u, b)));
+        if (law1) {
+          return law2;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("symmetricDifference commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.symmetricDifference(a, b), S.symmetricDifference(b, a));
+      })), "Pass"));
+      Jest.test("symmetricDifference associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.symmetricDifference(S.symmetricDifference(a, b), c), S.symmetricDifference(a, S.symmetricDifference(b, c)));
+      })), "Pass"));
+      Jest.test("symmetricDifference identity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+        if (S.equal(S.symmetricDifference(a, S.empty), a)) {
+          return S.equal(S.symmetricDifference(S.empty, a), a);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("symmetricDifference self-inverse", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.isEmpty(S.symmetricDifference(a, a)))), "Pass"));
+      Jest.test("split partition invariant", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(setAndElem, param => {
+        let x = param[1];
+        let s = param[0];
+        let match = S.split(s, x);
+        let greater = match[2];
+        let present = match[1];
+        let less = match[0];
+        let combined = S.union(less, greater);
+        let reconstructed = present ? S.add(combined, x) : combined;
+        if (present === S.has(s, x) && S.every(less, e => Stdlib__Ordering.isLess(compareElem(e, x))) && S.every(greater, e => Stdlib__Ordering.isGreater(compareElem(e, x)))) {
+          return S.equal(reconstructed, s);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("min and max invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, s => {
+        let m = S.min(s);
+        let minOk;
+        if (m !== undefined) {
+          let m$1 = Primitive_option.valFromOption(m);
+          minOk = S.has(s, m$1) && S.every(s, e => !Stdlib__Ordering.isLess(compareElem(e, m$1)));
+        } else {
+          minOk = S.isEmpty(s);
+        }
+        let m$2 = S.max(s);
+        let maxOk;
+        if (m$2 !== undefined) {
+          let m$3 = Primitive_option.valFromOption(m$2);
+          maxOk = S.has(s, m$3) && S.every(s, e => !Stdlib__Ordering.isGreater(compareElem(e, m$3)));
+        } else {
+          maxOk = S.isEmpty(s);
+        }
+        if (minOk) {
+          return maxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("popMin and popMax invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, s => {
+        let match = S.popMin(s);
+        let popMinOk;
+        if (match !== undefined) {
+          let rest = match[1];
+          let m = match[0];
+          popMinOk = Primitive_object.equal(S.min(s), Primitive_option.some(m)) && !S.has(rest, m) && S.size(rest) === (S.size(s) - 1 | 0) && S.equal(S.add(rest, m), s);
+        } else {
+          popMinOk = S.isEmpty(s);
+        }
+        let match$1 = S.popMax(s);
+        let popMaxOk;
+        if (match$1 !== undefined) {
+          let rest$1 = match$1[1];
+          let m$1 = match$1[0];
+          popMaxOk = Primitive_object.equal(S.max(s), Primitive_option.some(m$1)) && !S.has(rest$1, m$1) && S.size(rest$1) === (S.size(s) - 1 | 0) && S.equal(S.add(rest$1, m$1), s);
+        } else {
+          popMaxOk = S.isEmpty(s);
+        }
+        if (popMinOk) {
+          return popMaxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("equal agrees with compare", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(a, b) === Stdlib__Ordering.isEqual(S.compare(a, b));
+      })), "Pass"));
+      Jest.test("compare reflexivity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.compare(a, a) === 0)), "Pass"));
+      Jest.test("compare antisymmetry", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.compare(a, b) === Stdlib__Ordering.invert(S.compare(b, a));
+      })), "Pass"));
+      Jest.test("compare transitivity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        let ab = S.compare(a, b);
+        let bc = S.compare(b, c);
+        let ac = S.compare(a, c);
+        let weakOk = !Stdlib__Ordering.isGreater(ab) && !Stdlib__Ordering.isGreater(bc) ? !Stdlib__Ordering.isGreater(ac) : true;
+        let strictOk = Stdlib__Ordering.isLess(ab) && Stdlib__Ordering.isLess(bc) ? Stdlib__Ordering.isLess(ac) : true;
+        if (weakOk) {
+          return strictOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("persistence across add and delete", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(setAndElem, param => {
+        let x = param[1];
+        let s = param[0];
+        let before = S.toArray(s);
+        S.add(s, x);
+        S.$$delete(s, x);
+        if (Primitive_object.equal(S.toArray(s), before)) {
+          return S.equal(s, S.fromArray(before));
+        } else {
+          return false;
+        }
+      })), "Pass"));
+    });
+  };
+  return {
+    run: run
+  };
+}
+
+Jest.describe("Immutable.Set algebraic laws", () => {
+  let S = Stdlib__ImmutableSet.Value.Int;
+  let run = (name, compareElem, genElem, seed) => {
+    let genSet = state => {
+      let match = array(genElem, 10)(state);
+      return [
+        S.fromArray(match[0]),
+        match[1]
+      ];
+    };
+    let singles = sample(genSet, seed, 60, [S.empty]);
+    let pairs = sample(tuple2(genSet, genSet), seed + 1 | 0, 60, [[
+        S.empty,
+        S.empty
+      ]]);
+    let triples = sample(tuple3(genSet, genSet, genSet), seed + 2 | 0, 60, [[
+        S.empty,
+        S.empty,
+        S.empty
+      ]]);
+    let setAndElem = sample(tuple2(genSet, genElem), seed + 3 | 0, 60, undefined);
+    Jest.describe(name, () => {
+      Jest.test("union commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.union(a, b), S.union(b, a));
+      })), "Pass"));
+      Jest.test("union associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.union(S.union(a, b), c), S.union(a, S.union(b, c)));
+      })), "Pass"));
+      Jest.test("union idempotence", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.equal(S.union(a, a), a))), "Pass"));
+      Jest.test("union identity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+        if (S.equal(S.union(a, S.empty), a)) {
+          return S.equal(S.union(S.empty, a), a);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("intersection commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.intersection(a, b), S.intersection(b, a));
+      })), "Pass"));
+      Jest.test("intersection associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.intersection(S.intersection(a, b), c), S.intersection(a, S.intersection(b, c)));
+      })), "Pass"));
+      Jest.test("intersection idempotence", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.equal(S.intersection(a, a), a))), "Pass"));
+      Jest.test("intersection with empty is empty", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+        if (S.isEmpty(S.intersection(a, S.empty))) {
+          return S.isEmpty(S.intersection(S.empty, a));
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("absorption laws", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        if (S.equal(S.union(a, S.intersection(a, b)), a)) {
+          return S.equal(S.intersection(a, S.union(a, b)), a);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("distributivity of intersection over union", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.intersection(a, S.union(b, c)), S.union(S.intersection(a, b), S.intersection(a, c)));
+      })), "Pass"));
+      Jest.test("distributivity of union over intersection", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.union(a, S.intersection(b, c)), S.intersection(S.union(a, b), S.union(a, c)));
+      })), "Pass"));
+      Jest.test("De Morgan's laws", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let b = param[1];
+        let a = param[0];
+        let u = S.union(S.union(a, b), param[2]);
+        let law1 = S.equal(S.difference(u, S.union(a, b)), S.intersection(S.difference(u, a), S.difference(u, b)));
+        let law2 = S.equal(S.difference(u, S.intersection(a, b)), S.union(S.difference(u, a), S.difference(u, b)));
+        if (law1) {
+          return law2;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("symmetricDifference commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.symmetricDifference(a, b), S.symmetricDifference(b, a));
+      })), "Pass"));
+      Jest.test("symmetricDifference associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return S.equal(S.symmetricDifference(S.symmetricDifference(a, b), c), S.symmetricDifference(a, S.symmetricDifference(b, c)));
+      })), "Pass"));
+      Jest.test("symmetricDifference identity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+        if (S.equal(S.symmetricDifference(a, S.empty), a)) {
+          return S.equal(S.symmetricDifference(S.empty, a), a);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("symmetricDifference self-inverse", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.isEmpty(S.symmetricDifference(a, a)))), "Pass"));
+      Jest.test("split partition invariant", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(setAndElem, param => {
+        let x = param[1];
+        let s = param[0];
+        let match = S.split(s, x);
+        let greater = match[2];
+        let present = match[1];
+        let less = match[0];
+        let combined = S.union(less, greater);
+        let reconstructed = present ? S.add(combined, x) : combined;
+        if (present === S.has(s, x) && S.every(less, e => Stdlib__Ordering.isLess(compareElem(e, x))) && S.every(greater, e => Stdlib__Ordering.isGreater(compareElem(e, x)))) {
+          return S.equal(reconstructed, s);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("min and max invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, s => {
+        let m = S.min(s);
+        let minOk;
+        if (m !== undefined) {
+          let m$1 = Primitive_option.valFromOption(m);
+          minOk = S.has(s, m$1) && S.every(s, e => !Stdlib__Ordering.isLess(compareElem(e, m$1)));
+        } else {
+          minOk = S.isEmpty(s);
+        }
+        let m$2 = S.max(s);
+        let maxOk;
+        if (m$2 !== undefined) {
+          let m$3 = Primitive_option.valFromOption(m$2);
+          maxOk = S.has(s, m$3) && S.every(s, e => !Stdlib__Ordering.isGreater(compareElem(e, m$3)));
+        } else {
+          maxOk = S.isEmpty(s);
+        }
+        if (minOk) {
+          return maxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("popMin and popMax invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, s => {
+        let match = S.popMin(s);
+        let popMinOk;
+        if (match !== undefined) {
+          let rest = match[1];
+          let m = match[0];
+          popMinOk = Primitive_object.equal(S.min(s), Primitive_option.some(m)) && !S.has(rest, m) && S.size(rest) === (S.size(s) - 1 | 0) && S.equal(S.add(rest, m), s);
+        } else {
+          popMinOk = S.isEmpty(s);
+        }
+        let match$1 = S.popMax(s);
+        let popMaxOk;
+        if (match$1 !== undefined) {
+          let rest$1 = match$1[1];
+          let m$1 = match$1[0];
+          popMaxOk = Primitive_object.equal(S.max(s), Primitive_option.some(m$1)) && !S.has(rest$1, m$1) && S.size(rest$1) === (S.size(s) - 1 | 0) && S.equal(S.add(rest$1, m$1), s);
+        } else {
+          popMaxOk = S.isEmpty(s);
+        }
+        if (popMinOk) {
+          return popMaxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("equal agrees with compare", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.equal(a, b) === Stdlib__Ordering.isEqual(S.compare(a, b));
+      })), "Pass"));
+      Jest.test("compare reflexivity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S.compare(a, a) === 0)), "Pass"));
+      Jest.test("compare antisymmetry", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+        let b = param[1];
+        let a = param[0];
+        return S.compare(a, b) === Stdlib__Ordering.invert(S.compare(b, a));
+      })), "Pass"));
+      Jest.test("compare transitivity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        let ab = S.compare(a, b);
+        let bc = S.compare(b, c);
+        let ac = S.compare(a, c);
+        let weakOk = !Stdlib__Ordering.isGreater(ab) && !Stdlib__Ordering.isGreater(bc) ? !Stdlib__Ordering.isGreater(ac) : true;
+        let strictOk = Stdlib__Ordering.isLess(ab) && Stdlib__Ordering.isLess(bc) ? Stdlib__Ordering.isLess(ac) : true;
+        if (weakOk) {
+          return strictOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("persistence across add and delete", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(setAndElem, param => {
+        let x = param[1];
+        let s = param[0];
+        let before = S.toArray(s);
+        S.add(s, x);
+        S.$$delete(s, x);
+        if (Primitive_object.equal(S.toArray(s), before)) {
+          return S.equal(s, S.fromArray(before));
+        } else {
+          return false;
+        }
+      })), "Pass"));
+    });
+  };
+  let S$1 = Stdlib__ImmutableSet.Value.Tuple2.IntInt;
+  let compareIntInt = (param, param$1) => {
+    let c = Primitive_int.compare(param[0], param$1[0]);
+    if (Stdlib__Ordering.isEqual(c)) {
+      return Primitive_int.compare(param[1], param$1[1]);
+    } else {
+      return c;
+    }
+  };
+  run("Immutable.Set.Value.Int", Primitive_int.compare, intRange(-8, 8), 900);
+  let name = "Immutable.Set.Value.Tuple2.IntInt";
+  let genElem = tuple2(intRange(-3, 3), intRange(-3, 3));
+  let seed = 910;
+  let genSet = state => {
+    let match = array(genElem, 10)(state);
+    return [
+      S$1.fromArray(match[0]),
+      match[1]
+    ];
+  };
+  let singles = sample(genSet, seed, 60, [S$1.empty]);
+  let pairs = sample(tuple2(genSet, genSet), seed + 1 | 0, 60, [[
+      S$1.empty,
+      S$1.empty
+    ]]);
+  let triples = sample(tuple3(genSet, genSet, genSet), seed + 2 | 0, 60, [[
+      S$1.empty,
+      S$1.empty,
+      S$1.empty
+    ]]);
+  let setAndElem = sample(tuple2(genSet, genElem), seed + 3 | 0, 60, undefined);
+  Jest.describe(name, () => {
+    Jest.test("union commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.union(a, b), S$1.union(b, a));
+    })), "Pass"));
+    Jest.test("union associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+      let c = param[2];
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.union(S$1.union(a, b), c), S$1.union(a, S$1.union(b, c)));
+    })), "Pass"));
+    Jest.test("union idempotence", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S$1.equal(S$1.union(a, a), a))), "Pass"));
+    Jest.test("union identity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+      if (S$1.equal(S$1.union(a, S$1.empty), a)) {
+        return S$1.equal(S$1.union(S$1.empty, a), a);
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("intersection commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.intersection(a, b), S$1.intersection(b, a));
+    })), "Pass"));
+    Jest.test("intersection associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+      let c = param[2];
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.intersection(S$1.intersection(a, b), c), S$1.intersection(a, S$1.intersection(b, c)));
+    })), "Pass"));
+    Jest.test("intersection idempotence", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S$1.equal(S$1.intersection(a, a), a))), "Pass"));
+    Jest.test("intersection with empty is empty", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+      if (S$1.isEmpty(S$1.intersection(a, S$1.empty))) {
+        return S$1.isEmpty(S$1.intersection(S$1.empty, a));
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("absorption laws", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+      let b = param[1];
+      let a = param[0];
+      if (S$1.equal(S$1.union(a, S$1.intersection(a, b)), a)) {
+        return S$1.equal(S$1.intersection(a, S$1.union(a, b)), a);
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("distributivity of intersection over union", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+      let c = param[2];
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.intersection(a, S$1.union(b, c)), S$1.union(S$1.intersection(a, b), S$1.intersection(a, c)));
+    })), "Pass"));
+    Jest.test("distributivity of union over intersection", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+      let c = param[2];
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.union(a, S$1.intersection(b, c)), S$1.intersection(S$1.union(a, b), S$1.union(a, c)));
+    })), "Pass"));
+    Jest.test("De Morgan's laws", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+      let b = param[1];
+      let a = param[0];
+      let u = S$1.union(S$1.union(a, b), param[2]);
+      let law1 = S$1.equal(S$1.difference(u, S$1.union(a, b)), S$1.intersection(S$1.difference(u, a), S$1.difference(u, b)));
+      let law2 = S$1.equal(S$1.difference(u, S$1.intersection(a, b)), S$1.union(S$1.difference(u, a), S$1.difference(u, b)));
+      if (law1) {
+        return law2;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("symmetricDifference commutativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.symmetricDifference(a, b), S$1.symmetricDifference(b, a));
+    })), "Pass"));
+    Jest.test("symmetricDifference associativity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+      let c = param[2];
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(S$1.symmetricDifference(S$1.symmetricDifference(a, b), c), S$1.symmetricDifference(a, S$1.symmetricDifference(b, c)));
+    })), "Pass"));
+    Jest.test("symmetricDifference identity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => {
+      if (S$1.equal(S$1.symmetricDifference(a, S$1.empty), a)) {
+        return S$1.equal(S$1.symmetricDifference(S$1.empty, a), a);
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("symmetricDifference self-inverse", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S$1.isEmpty(S$1.symmetricDifference(a, a)))), "Pass"));
+    Jest.test("split partition invariant", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(setAndElem, param => {
+      let x = param[1];
+      let s = param[0];
+      let match = S$1.split(s, x);
+      let greater = match[2];
+      let present = match[1];
+      let less = match[0];
+      let combined = S$1.union(less, greater);
+      let reconstructed = present ? S$1.add(combined, x) : combined;
+      if (present === S$1.has(s, x) && S$1.every(less, e => Stdlib__Ordering.isLess(compareIntInt(e, x))) && S$1.every(greater, e => Stdlib__Ordering.isGreater(compareIntInt(e, x)))) {
+        return S$1.equal(reconstructed, s);
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("min and max invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, s => {
+      let m = S$1.min(s);
+      let minOk;
+      if (m !== undefined) {
+        let m$1 = Primitive_option.valFromOption(m);
+        minOk = S$1.has(s, m$1) && S$1.every(s, e => !Stdlib__Ordering.isLess(compareIntInt(e, m$1)));
+      } else {
+        minOk = S$1.isEmpty(s);
+      }
+      let m$2 = S$1.max(s);
+      let maxOk;
+      if (m$2 !== undefined) {
+        let m$3 = Primitive_option.valFromOption(m$2);
+        maxOk = S$1.has(s, m$3) && S$1.every(s, e => !Stdlib__Ordering.isGreater(compareIntInt(e, m$3)));
+      } else {
+        maxOk = S$1.isEmpty(s);
+      }
+      if (minOk) {
+        return maxOk;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("popMin and popMax invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, s => {
+      let match = S$1.popMin(s);
+      let popMinOk;
+      if (match !== undefined) {
+        let rest = match[1];
+        let m = match[0];
+        popMinOk = Primitive_object.equal(S$1.min(s), Primitive_option.some(m)) && !S$1.has(rest, m) && S$1.size(rest) === (S$1.size(s) - 1 | 0) && S$1.equal(S$1.add(rest, m), s);
+      } else {
+        popMinOk = S$1.isEmpty(s);
+      }
+      let match$1 = S$1.popMax(s);
+      let popMaxOk;
+      if (match$1 !== undefined) {
+        let rest$1 = match$1[1];
+        let m$1 = match$1[0];
+        popMaxOk = Primitive_object.equal(S$1.max(s), Primitive_option.some(m$1)) && !S$1.has(rest$1, m$1) && S$1.size(rest$1) === (S$1.size(s) - 1 | 0) && S$1.equal(S$1.add(rest$1, m$1), s);
+      } else {
+        popMaxOk = S$1.isEmpty(s);
+      }
+      if (popMinOk) {
+        return popMaxOk;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("equal agrees with compare", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+      let b = param[1];
+      let a = param[0];
+      return S$1.equal(a, b) === Stdlib__Ordering.isEqual(S$1.compare(a, b));
+    })), "Pass"));
+    Jest.test("compare reflexivity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, a => S$1.compare(a, a) === 0)), "Pass"));
+    Jest.test("compare antisymmetry", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(pairs, param => {
+      let b = param[1];
+      let a = param[0];
+      return S$1.compare(a, b) === Stdlib__Ordering.invert(S$1.compare(b, a));
+    })), "Pass"));
+    Jest.test("compare transitivity", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+      let c = param[2];
+      let b = param[1];
+      let a = param[0];
+      let ab = S$1.compare(a, b);
+      let bc = S$1.compare(b, c);
+      let ac = S$1.compare(a, c);
+      let weakOk = !Stdlib__Ordering.isGreater(ab) && !Stdlib__Ordering.isGreater(bc) ? !Stdlib__Ordering.isGreater(ac) : true;
+      let strictOk = Stdlib__Ordering.isLess(ab) && Stdlib__Ordering.isLess(bc) ? Stdlib__Ordering.isLess(ac) : true;
+      if (weakOk) {
+        return strictOk;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("persistence across add and delete", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(setAndElem, param => {
+      let x = param[1];
+      let s = param[0];
+      let before = S$1.toArray(s);
+      S$1.add(s, x);
+      S$1.$$delete(s, x);
+      if (Primitive_object.equal(S$1.toArray(s), before)) {
+        return S$1.equal(s, S$1.fromArray(before));
+      } else {
+        return false;
+      }
+    })), "Pass"));
+  });
+});
+
+function MakeImmutableMapLaws(M) {
+  let intEq = (a, b) => a === b;
+  let run = (name, compareKey, genKey, seed) => {
+    let genMap = state => {
+      let match = array(tuple2(genKey, smallInt), 10)(state);
+      return [
+        M.fromArray(match[0]),
+        match[1]
+      ];
+    };
+    let singles = sample(genMap, seed, 60, [M.empty]);
+    let triples = sample(tuple3(genMap, genMap, genMap), seed + 1 | 0, 60, [[
+        M.empty,
+        M.empty,
+        M.empty
+      ]]);
+    let mapKeyVal = sample(tuple3(genMap, genKey, smallInt), seed + 2 | 0, 60, undefined);
+    let mapKeyKeyVal = sample(tuple4(genMap, genKey, genKey, smallInt), seed + 3 | 0, 60, undefined);
+    let mapAndKey = sample(tuple2(genMap, genKey), seed + 4 | 0, 60, undefined);
+    let g = x => ((x * 3 | 0) + 1 | 0).toString();
+    let f = s => (s.length << 1) - 5 | 0;
+    Jest.describe(name, () => {
+      Jest.test("functor identity: map(id) == id", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => M.equal(M.map(m, prim => prim), m, intEq))), "Pass"));
+      Jest.test("functor composition: map(compose(f, g)) == map(g)->map(f)", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => M.equal(M.map(m, Stdlib__Function.compose(f, g)), M.map(M.map(m, g), f), intEq))), "Pass"));
+      Jest.test("lookup after insert returns inserted value and leaves other keys unchanged", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyKeyVal, param => {
+        let v = param[3];
+        let k2 = param[2];
+        let k = param[1];
+        let m = param[0];
+        let m2 = M.set(m, k, v);
+        let insertedOk = Primitive_object.equal(M.get(m2, k), v);
+        let otherOk = Stdlib__Ordering.isEqual(compareKey(k2, k)) ? true : Primitive_object.equal(M.get(m2, k2), M.get(m, k2));
+        if (insertedOk) {
+          return otherOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("lookup after delete returns None and leaves other keys unchanged", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyKeyVal, param => {
+        let k2 = param[2];
+        let k = param[1];
+        let m = param[0];
+        let m2 = M.$$delete(m, k);
+        let deletedOk = M.get(m2, k) === undefined;
+        let otherOk = Stdlib__Ordering.isEqual(compareKey(k2, k)) ? true : Primitive_object.equal(M.get(m2, k2), M.get(m, k2));
+        if (deletedOk) {
+          return otherOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("split partition invariant", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapAndKey, param => {
+        let k = param[1];
+        let m = param[0];
+        let match = M.split(m, k);
+        let greater = match[2];
+        let valOpt = match[1];
+        let less = match[0];
+        let combined = M.unionWith(less, greater, (a, param) => a);
+        let reconstructed = valOpt !== undefined ? M.set(combined, k, valOpt) : combined;
+        if (Primitive_object.equal(valOpt, M.get(m, k)) && M.every(less, (k2, param) => Stdlib__Ordering.isLess(compareKey(k2, k))) && M.every(greater, (k2, param) => Stdlib__Ordering.isGreater(compareKey(k2, k)))) {
+          return M.equal(reconstructed, m, intEq);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("minEntry and maxEntry invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => {
+        let match = M.minEntry(m);
+        let minOk;
+        if (match !== undefined) {
+          let k = match[0];
+          minOk = Primitive_object.equal(M.get(m, k), match[1]) && M.every(m, (k2, param) => !Stdlib__Ordering.isLess(compareKey(k2, k)));
+        } else {
+          minOk = M.isEmpty(m);
+        }
+        let match$1 = M.maxEntry(m);
+        let maxOk;
+        if (match$1 !== undefined) {
+          let k$1 = match$1[0];
+          maxOk = Primitive_object.equal(M.get(m, k$1), match$1[1]) && M.every(m, (k2, param) => !Stdlib__Ordering.isGreater(compareKey(k2, k$1)));
+        } else {
+          maxOk = M.isEmpty(m);
+        }
+        if (minOk) {
+          return maxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("popMin and popMax invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => {
+        let match = M.popMin(m);
+        let popMinOk;
+        if (match !== undefined) {
+          let rest = match[1];
+          let match$1 = match[0];
+          let v = match$1[1];
+          let k = match$1[0];
+          popMinOk = Primitive_object.equal(M.minEntry(m), [
+            k,
+            v
+          ]) && !M.has(rest, k) && M.size(rest) === (M.size(m) - 1 | 0) && M.equal(M.set(rest, k, v), m, intEq);
+        } else {
+          popMinOk = M.isEmpty(m);
+        }
+        let match$2 = M.popMax(m);
+        let popMaxOk;
+        if (match$2 !== undefined) {
+          let rest$1 = match$2[1];
+          let match$3 = match$2[0];
+          let v$1 = match$3[1];
+          let k$1 = match$3[0];
+          popMaxOk = Primitive_object.equal(M.maxEntry(m), [
+            k$1,
+            v$1
+          ]) && !M.has(rest$1, k$1) && M.size(rest$1) === (M.size(m) - 1 | 0) && M.equal(M.set(rest$1, k$1, v$1), m, intEq);
+        } else {
+          popMaxOk = M.isEmpty(m);
+        }
+        if (popMinOk) {
+          return popMaxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("unionWith associativity for associative combiner", () => {
+        let combine = (a, b) => a + b | 0;
+        return Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+          let c = param[2];
+          let b = param[1];
+          let a = param[0];
+          return M.equal(M.unionWith(M.unionWith(a, b, combine), c, combine), M.unionWith(a, M.unionWith(b, c, combine), combine), intEq);
+        })), "Pass");
+      });
+      Jest.test("persistence across set, delete, and update", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyVal, param => {
+        let v = param[2];
+        let k = param[1];
+        let m = param[0];
+        let before = M.toArray(m);
+        M.set(m, k, v);
+        M.$$delete(m, k);
+        M.update(m, k, opt => {
+          if (opt !== undefined) {
+            return opt + 1 | 0;
+          } else {
+            return v;
+          }
+        });
+        if (Primitive_object.equal(M.toArray(m), before)) {
+          return M.equal(m, M.fromArray(before), intEq);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+    });
+  };
+  return {
+    intEq: intEq,
+    run: run
+  };
+}
+
+Jest.describe("Immutable.Map algebraic laws", () => {
+  let M = Stdlib__ImmutableMap.Key.Int;
+  let intEq = (a, b) => a === b;
+  let run = (name, compareKey, genKey, seed) => {
+    let genMap = state => {
+      let match = array(tuple2(genKey, smallInt), 10)(state);
+      return [
+        M.fromArray(match[0]),
+        match[1]
+      ];
+    };
+    let singles = sample(genMap, seed, 60, [M.empty]);
+    let triples = sample(tuple3(genMap, genMap, genMap), seed + 1 | 0, 60, [[
+        M.empty,
+        M.empty,
+        M.empty
+      ]]);
+    let mapKeyVal = sample(tuple3(genMap, genKey, smallInt), seed + 2 | 0, 60, undefined);
+    let mapKeyKeyVal = sample(tuple4(genMap, genKey, genKey, smallInt), seed + 3 | 0, 60, undefined);
+    let mapAndKey = sample(tuple2(genMap, genKey), seed + 4 | 0, 60, undefined);
+    let g = x => ((x * 3 | 0) + 1 | 0).toString();
+    let f = s => (s.length << 1) - 5 | 0;
+    Jest.describe(name, () => {
+      Jest.test("functor identity: map(id) == id", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => M.equal(M.map(m, prim => prim), m, intEq))), "Pass"));
+      Jest.test("functor composition: map(compose(f, g)) == map(g)->map(f)", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => M.equal(M.map(m, Stdlib__Function.compose(f, g)), M.map(M.map(m, g), f), intEq))), "Pass"));
+      Jest.test("lookup after insert returns inserted value and leaves other keys unchanged", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyKeyVal, param => {
+        let v = param[3];
+        let k2 = param[2];
+        let k = param[1];
+        let m = param[0];
+        let m2 = M.set(m, k, v);
+        let insertedOk = Primitive_object.equal(M.get(m2, k), v);
+        let otherOk = Stdlib__Ordering.isEqual(compareKey(k2, k)) ? true : Primitive_object.equal(M.get(m2, k2), M.get(m, k2));
+        if (insertedOk) {
+          return otherOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("lookup after delete returns None and leaves other keys unchanged", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyKeyVal, param => {
+        let k2 = param[2];
+        let k = param[1];
+        let m = param[0];
+        let m2 = M.$$delete(m, k);
+        let deletedOk = M.get(m2, k) === undefined;
+        let otherOk = Stdlib__Ordering.isEqual(compareKey(k2, k)) ? true : Primitive_object.equal(M.get(m2, k2), M.get(m, k2));
+        if (deletedOk) {
+          return otherOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("split partition invariant", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapAndKey, param => {
+        let k = param[1];
+        let m = param[0];
+        let match = M.split(m, k);
+        let greater = match[2];
+        let valOpt = match[1];
+        let less = match[0];
+        let combined = M.unionWith(less, greater, (a, param) => a);
+        let reconstructed = valOpt !== undefined ? M.set(combined, k, valOpt) : combined;
+        if (Primitive_object.equal(valOpt, M.get(m, k)) && M.every(less, (k2, param) => Stdlib__Ordering.isLess(compareKey(k2, k))) && M.every(greater, (k2, param) => Stdlib__Ordering.isGreater(compareKey(k2, k)))) {
+          return M.equal(reconstructed, m, intEq);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("minEntry and maxEntry invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => {
+        let match = M.minEntry(m);
+        let minOk;
+        if (match !== undefined) {
+          let k = match[0];
+          minOk = Primitive_object.equal(M.get(m, k), match[1]) && M.every(m, (k2, param) => !Stdlib__Ordering.isLess(compareKey(k2, k)));
+        } else {
+          minOk = M.isEmpty(m);
+        }
+        let match$1 = M.maxEntry(m);
+        let maxOk;
+        if (match$1 !== undefined) {
+          let k$1 = match$1[0];
+          maxOk = Primitive_object.equal(M.get(m, k$1), match$1[1]) && M.every(m, (k2, param) => !Stdlib__Ordering.isGreater(compareKey(k2, k$1)));
+        } else {
+          maxOk = M.isEmpty(m);
+        }
+        if (minOk) {
+          return maxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("popMin and popMax invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => {
+        let match = M.popMin(m);
+        let popMinOk;
+        if (match !== undefined) {
+          let rest = match[1];
+          let match$1 = match[0];
+          let v = match$1[1];
+          let k = match$1[0];
+          popMinOk = Primitive_object.equal(M.minEntry(m), [
+            k,
+            v
+          ]) && !M.has(rest, k) && M.size(rest) === (M.size(m) - 1 | 0) && M.equal(M.set(rest, k, v), m, intEq);
+        } else {
+          popMinOk = M.isEmpty(m);
+        }
+        let match$2 = M.popMax(m);
+        let popMaxOk;
+        if (match$2 !== undefined) {
+          let rest$1 = match$2[1];
+          let match$3 = match$2[0];
+          let v$1 = match$3[1];
+          let k$1 = match$3[0];
+          popMaxOk = Primitive_object.equal(M.maxEntry(m), [
+            k$1,
+            v$1
+          ]) && !M.has(rest$1, k$1) && M.size(rest$1) === (M.size(m) - 1 | 0) && M.equal(M.set(rest$1, k$1, v$1), m, intEq);
+        } else {
+          popMaxOk = M.isEmpty(m);
+        }
+        if (popMinOk) {
+          return popMaxOk;
+        } else {
+          return false;
+        }
+      })), "Pass"));
+      Jest.test("unionWith associativity for associative combiner", () => {
+        let combine = (a, b) => a + b | 0;
+        return Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+          let c = param[2];
+          let b = param[1];
+          let a = param[0];
+          return M.equal(M.unionWith(M.unionWith(a, b, combine), c, combine), M.unionWith(a, M.unionWith(b, c, combine), combine), intEq);
+        })), "Pass");
+      });
+      Jest.test("persistence across set, delete, and update", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyVal, param => {
+        let v = param[2];
+        let k = param[1];
+        let m = param[0];
+        let before = M.toArray(m);
+        M.set(m, k, v);
+        M.$$delete(m, k);
+        M.update(m, k, opt => {
+          if (opt !== undefined) {
+            return opt + 1 | 0;
+          } else {
+            return v;
+          }
+        });
+        if (Primitive_object.equal(M.toArray(m), before)) {
+          return M.equal(m, M.fromArray(before), intEq);
+        } else {
+          return false;
+        }
+      })), "Pass"));
+    });
+  };
+  let M$1 = Stdlib__ImmutableMap.Key.Tuple2.IntInt;
+  let intEq$1 = (a, b) => a === b;
+  let compareIntInt = (param, param$1) => {
+    let c = Primitive_int.compare(param[0], param$1[0]);
+    if (Stdlib__Ordering.isEqual(c)) {
+      return Primitive_int.compare(param[1], param$1[1]);
+    } else {
+      return c;
+    }
+  };
+  run("Immutable.Map.Key.Int", Primitive_int.compare, intRange(-8, 8), 950);
+  let name = "Immutable.Map.Key.Tuple2.IntInt";
+  let genKey = tuple2(intRange(-3, 3), intRange(-3, 3));
+  let seed = 960;
+  let genMap = state => {
+    let match = array(tuple2(genKey, smallInt), 10)(state);
+    return [
+      M$1.fromArray(match[0]),
+      match[1]
+    ];
+  };
+  let singles = sample(genMap, seed, 60, [M$1.empty]);
+  let triples = sample(tuple3(genMap, genMap, genMap), seed + 1 | 0, 60, [[
+      M$1.empty,
+      M$1.empty,
+      M$1.empty
+    ]]);
+  let mapKeyVal = sample(tuple3(genMap, genKey, smallInt), seed + 2 | 0, 60, undefined);
+  let mapKeyKeyVal = sample(tuple4(genMap, genKey, genKey, smallInt), seed + 3 | 0, 60, undefined);
+  let mapAndKey = sample(tuple2(genMap, genKey), seed + 4 | 0, 60, undefined);
+  let g = x => ((x * 3 | 0) + 1 | 0).toString();
+  let f = s => (s.length << 1) - 5 | 0;
+  Jest.describe(name, () => {
+    Jest.test("functor identity: map(id) == id", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => M$1.equal(M$1.map(m, prim => prim), m, intEq$1))), "Pass"));
+    Jest.test("functor composition: map(compose(f, g)) == map(g)->map(f)", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => M$1.equal(M$1.map(m, Stdlib__Function.compose(f, g)), M$1.map(M$1.map(m, g), f), intEq$1))), "Pass"));
+    Jest.test("lookup after insert returns inserted value and leaves other keys unchanged", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyKeyVal, param => {
+      let v = param[3];
+      let k2 = param[2];
+      let k = param[1];
+      let m = param[0];
+      let m2 = M$1.set(m, k, v);
+      let insertedOk = Primitive_object.equal(M$1.get(m2, k), v);
+      let otherOk = Stdlib__Ordering.isEqual(compareIntInt(k2, k)) ? true : Primitive_object.equal(M$1.get(m2, k2), M$1.get(m, k2));
+      if (insertedOk) {
+        return otherOk;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("lookup after delete returns None and leaves other keys unchanged", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyKeyVal, param => {
+      let k2 = param[2];
+      let k = param[1];
+      let m = param[0];
+      let m2 = M$1.$$delete(m, k);
+      let deletedOk = M$1.get(m2, k) === undefined;
+      let otherOk = Stdlib__Ordering.isEqual(compareIntInt(k2, k)) ? true : Primitive_object.equal(M$1.get(m2, k2), M$1.get(m, k2));
+      if (deletedOk) {
+        return otherOk;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("split partition invariant", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapAndKey, param => {
+      let k = param[1];
+      let m = param[0];
+      let match = M$1.split(m, k);
+      let greater = match[2];
+      let valOpt = match[1];
+      let less = match[0];
+      let combined = M$1.unionWith(less, greater, (a, param) => a);
+      let reconstructed = valOpt !== undefined ? M$1.set(combined, k, valOpt) : combined;
+      if (Primitive_object.equal(valOpt, M$1.get(m, k)) && M$1.every(less, (k2, param) => Stdlib__Ordering.isLess(compareIntInt(k2, k))) && M$1.every(greater, (k2, param) => Stdlib__Ordering.isGreater(compareIntInt(k2, k)))) {
+        return M$1.equal(reconstructed, m, intEq$1);
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("minEntry and maxEntry invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => {
+      let match = M$1.minEntry(m);
+      let minOk;
+      if (match !== undefined) {
+        let k = match[0];
+        minOk = Primitive_object.equal(M$1.get(m, k), match[1]) && M$1.every(m, (k2, param) => !Stdlib__Ordering.isLess(compareIntInt(k2, k)));
+      } else {
+        minOk = M$1.isEmpty(m);
+      }
+      let match$1 = M$1.maxEntry(m);
+      let maxOk;
+      if (match$1 !== undefined) {
+        let k$1 = match$1[0];
+        maxOk = Primitive_object.equal(M$1.get(m, k$1), match$1[1]) && M$1.every(m, (k2, param) => !Stdlib__Ordering.isGreater(compareIntInt(k2, k$1)));
+      } else {
+        maxOk = M$1.isEmpty(m);
+      }
+      if (minOk) {
+        return maxOk;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("popMin and popMax invariants", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(singles, m => {
+      let match = M$1.popMin(m);
+      let popMinOk;
+      if (match !== undefined) {
+        let rest = match[1];
+        let match$1 = match[0];
+        let v = match$1[1];
+        let k = match$1[0];
+        popMinOk = Primitive_object.equal(M$1.minEntry(m), [
+          k,
+          v
+        ]) && !M$1.has(rest, k) && M$1.size(rest) === (M$1.size(m) - 1 | 0) && M$1.equal(M$1.set(rest, k, v), m, intEq$1);
+      } else {
+        popMinOk = M$1.isEmpty(m);
+      }
+      let match$2 = M$1.popMax(m);
+      let popMaxOk;
+      if (match$2 !== undefined) {
+        let rest$1 = match$2[1];
+        let match$3 = match$2[0];
+        let v$1 = match$3[1];
+        let k$1 = match$3[0];
+        popMaxOk = Primitive_object.equal(M$1.maxEntry(m), [
+          k$1,
+          v$1
+        ]) && !M$1.has(rest$1, k$1) && M$1.size(rest$1) === (M$1.size(m) - 1 | 0) && M$1.equal(M$1.set(rest$1, k$1, v$1), m, intEq$1);
+      } else {
+        popMaxOk = M$1.isEmpty(m);
+      }
+      if (popMinOk) {
+        return popMaxOk;
+      } else {
+        return false;
+      }
+    })), "Pass"));
+    Jest.test("unionWith associativity for associative combiner", () => {
+      let combine = (a, b) => a + b | 0;
+      return Jest.Expect.toEqual(Jest.Expect.expect(checkAll(triples, param => {
+        let c = param[2];
+        let b = param[1];
+        let a = param[0];
+        return M$1.equal(M$1.unionWith(M$1.unionWith(a, b, combine), c, combine), M$1.unionWith(a, M$1.unionWith(b, c, combine), combine), intEq$1);
+      })), "Pass");
+    });
+    Jest.test("persistence across set, delete, and update", () => Jest.Expect.toEqual(Jest.Expect.expect(checkAll(mapKeyVal, param => {
+      let v = param[2];
+      let k = param[1];
+      let m = param[0];
+      let before = M$1.toArray(m);
+      M$1.set(m, k, v);
+      M$1.$$delete(m, k);
+      M$1.update(m, k, opt => {
+        if (opt !== undefined) {
+          return opt + 1 | 0;
+        } else {
+          return v;
+        }
+      });
+      if (Primitive_object.equal(M$1.toArray(m), before)) {
+        return M$1.equal(m, M$1.fromArray(before), intEq$1);
+      } else {
+        return false;
+      }
+    })), "Pass"));
+  });
+});
+
 export {
   checkAll,
   Rng,
@@ -1554,5 +2700,7 @@ export {
   bigIntCorpus,
   floatEq,
   MakeSetLaws,
+  MakeImmutableSetLaws,
+  MakeImmutableMapLaws,
 }
 /* smallInt Not a pure module */

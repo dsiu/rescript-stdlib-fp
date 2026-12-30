@@ -13,6 +13,8 @@ import * as Opt from "../src/Stdlib__Option.res.mjs";
 import * as Res from "../src/Stdlib__Result.res.mjs";
 import * as MapExt from "../src/Stdlib__Map.res.mjs";
 import * as SetExt from "../src/Stdlib__Set.res.mjs";
+import * as ImmMap from "../src/Stdlib__ImmutableMap.res.mjs";
+import * as ImmSet from "../src/Stdlib__ImmutableSet.res.mjs";
 import * as Ser from "../src/Stdlib__Serializable.res.mjs";
 import * as JSONSer from "../src/Stdlib__JSONSerializable.res.mjs";
 
@@ -158,6 +160,9 @@ const preSetIntB = SetExt.Value.Int.fromArray(ints50k.slice(12_500, 37_500));
 const preSetIntInt = SetExt.Value.Tuple2.IntInt.fromArray(pairs50k);
 const preSetIntIntA = SetExt.Value.Tuple2.IntInt.fromArray(pairs25kA);
 const preSetIntIntB = SetExt.Value.Tuple2.IntInt.fromArray(pairs25kB);
+const preImmMapInt1k = ImmMap.Key.Int.fromArray(ints1k.map((k, i) => [k, i]));
+const preImmSetIntA = ImmSet.Value.Int.fromArray(ints50k.slice(0, 25_000));
+const preImmSetIntB = ImmSet.Value.Int.fromArray(ints50k.slice(12_500, 37_500));
 
 const SerTuple2 = Ser.MakeTuple2(JSONSer.Int)(JSONSer.$$String);
 const SerArrayInt = Ser.MakeArray(JSONSer.Int);
@@ -493,6 +498,70 @@ const benchmarks = [
     fn: () =>
       SetExt.Value.Tuple2.IntInt.size(SetExt.Value.Tuple2.IntInt.union(preSetIntIntA, preSetIntIntB)) +
       SetExt.Value.Tuple2.IntInt.size(SetExt.Value.Tuple2.IntInt.intersection(preSetIntIntA, preSetIntIntB)),
+  },
+
+  // --- Immutable ---
+  {
+    name: "Immutable.Map.Key.Int set+get (50k)",
+    fn: () => {
+      let m = ImmMap.Key.Int.empty;
+      for (let i = 0; i < N_MAP; i++) m = ImmMap.Key.Int.set(m, ints50k[i], i);
+      let s = 0;
+      for (let i = 0; i < N_MAP; i++) s += ImmMap.Key.Int.get(m, ints50k[i]) ?? 0;
+      return s;
+    },
+    retain: () => {
+      let m = ImmMap.Key.Int.empty;
+      for (let i = 0; i < N_MAP; i++) m = ImmMap.Key.Int.set(m, ints50k[i], i);
+      return m;
+    },
+  },
+  {
+    name: "Immutable.Map.Key.Tuple2.IntInt set+get (50k)",
+    fn: () => {
+      let m = ImmMap.Key.Tuple2.IntInt.empty;
+      for (let i = 0; i < N_MAP; i++) m = ImmMap.Key.Tuple2.IntInt.set(m, pairs50k[i], i);
+      let s = 0;
+      for (let i = 0; i < N_MAP; i++) s += ImmMap.Key.Tuple2.IntInt.get(m, pairs50k[i]) ?? 0;
+      return s;
+    },
+    retain: () => {
+      let m = ImmMap.Key.Tuple2.IntInt.empty;
+      for (let i = 0; i < N_MAP; i++) m = ImmMap.Key.Tuple2.IntInt.set(m, pairs50k[i], i);
+      return m;
+    },
+  },
+  {
+    name: "Immutable.Map.Key.Int 1k snapshots (n=1k)",
+    fn: () => {
+      const versions = new Array(1_000);
+      let m = preImmMapInt1k;
+      for (let i = 0; i < 1_000; i++) {
+        m = ImmMap.Key.Int.set(m, ints1k[i], i + 1_000);
+        versions[i] = m;
+      }
+      return (
+        (ImmMap.Key.Int.get(versions[0], ints1k[0]) ?? 0) +
+        (ImmMap.Key.Int.get(versions[999], ints1k[999]) ?? 0) +
+        versions.length
+      );
+    },
+    retain: () => {
+      const versions = new Array(1_000);
+      let m = preImmMapInt1k;
+      for (let i = 0; i < 1_000; i++) {
+        m = ImmMap.Key.Int.set(m, ints1k[i], i + 1_000);
+        versions[i] = m;
+      }
+      return versions;
+    },
+  },
+  {
+    name: "Immutable.Set.Value.Int union+inter+diff (25k)",
+    fn: () =>
+      ImmSet.Value.Int.size(ImmSet.Value.Int.union(preImmSetIntA, preImmSetIntB)) +
+      ImmSet.Value.Int.size(ImmSet.Value.Int.intersection(preImmSetIntA, preImmSetIntB)) +
+      ImmSet.Value.Int.size(ImmSet.Value.Int.difference(preImmSetIntA, preImmSetIntB)),
   },
 
   // --- End-to-End ---

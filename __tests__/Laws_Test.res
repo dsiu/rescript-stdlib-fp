@@ -1572,3 +1572,625 @@ describe("Serializable and JSONSerializable round-trip laws", () => {
     )
   })
 })
+
+module MakeImmutableSetLaws = (S: Immutable.Set.S) => {
+  let run = (
+    name: string,
+    compareElem: (S.a, S.a) => Ordering.t,
+    genElem: Rng.gen<S.a>,
+    seed: int,
+  ) => {
+    let genSet = state => {
+      let (arr, s1) = Rng.array(genElem, ~maxLen=10)(state)
+      (S.fromArray(arr), s1)
+    }
+
+    let singles = Rng.sample(genSet, ~seed, ~count=60, ~corpus=[S.empty])
+    let pairs = Rng.sample(
+      Rng.tuple2(genSet, genSet),
+      ~seed=seed + 1,
+      ~count=60,
+      ~corpus=[(S.empty, S.empty)],
+    )
+    let triples = Rng.sample(
+      Rng.tuple3(genSet, genSet, genSet),
+      ~seed=seed + 2,
+      ~count=60,
+      ~corpus=[(S.empty, S.empty, S.empty)],
+    )
+    let setAndElem = Rng.sample(Rng.tuple2(genSet, genElem), ~seed=seed + 3, ~count=60)
+
+    describe(name, () => {
+      test(
+        "union commutativity",
+        () => {
+          expect(checkAll(pairs, ((a, b)) => S.equal(S.union(a, b), S.union(b, a))))->toEqual(Pass)
+        },
+      )
+
+      test(
+        "union associativity",
+        () => {
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) => S.equal(S.union(S.union(a, b), c), S.union(a, S.union(b, c))),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "union idempotence",
+        () => {
+          expect(checkAll(singles, a => S.equal(S.union(a, a), a)))->toEqual(Pass)
+        },
+      )
+
+      test(
+        "union identity",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              a => S.equal(S.union(a, S.empty), a) && S.equal(S.union(S.empty, a), a),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "intersection commutativity",
+        () => {
+          expect(
+            checkAll(pairs, ((a, b)) => S.equal(S.intersection(a, b), S.intersection(b, a))),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "intersection associativity",
+        () => {
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) =>
+                S.equal(
+                  S.intersection(S.intersection(a, b), c),
+                  S.intersection(a, S.intersection(b, c)),
+                ),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "intersection idempotence",
+        () => {
+          expect(checkAll(singles, a => S.equal(S.intersection(a, a), a)))->toEqual(Pass)
+        },
+      )
+
+      test(
+        "intersection with empty is empty",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              a => S.isEmpty(S.intersection(a, S.empty)) && S.isEmpty(S.intersection(S.empty, a)),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "absorption laws",
+        () => {
+          expect(
+            checkAll(
+              pairs,
+              ((a, b)) =>
+                S.equal(S.union(a, S.intersection(a, b)), a) &&
+                S.equal(S.intersection(a, S.union(a, b)), a),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "distributivity of intersection over union",
+        () => {
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) =>
+                S.equal(
+                  S.intersection(a, S.union(b, c)),
+                  S.union(S.intersection(a, b), S.intersection(a, c)),
+                ),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "distributivity of union over intersection",
+        () => {
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) =>
+                S.equal(
+                  S.union(a, S.intersection(b, c)),
+                  S.intersection(S.union(a, b), S.union(a, c)),
+                ),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "De Morgan's laws",
+        () => {
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) => {
+                let u = S.union(S.union(a, b), c)
+                let law1 = S.equal(
+                  S.difference(u, S.union(a, b)),
+                  S.intersection(S.difference(u, a), S.difference(u, b)),
+                )
+                let law2 = S.equal(
+                  S.difference(u, S.intersection(a, b)),
+                  S.union(S.difference(u, a), S.difference(u, b)),
+                )
+                law1 && law2
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "symmetricDifference commutativity",
+        () => {
+          expect(
+            checkAll(
+              pairs,
+              ((a, b)) => S.equal(S.symmetricDifference(a, b), S.symmetricDifference(b, a)),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "symmetricDifference associativity",
+        () => {
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) =>
+                S.equal(
+                  S.symmetricDifference(S.symmetricDifference(a, b), c),
+                  S.symmetricDifference(a, S.symmetricDifference(b, c)),
+                ),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "symmetricDifference identity",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              a =>
+                S.equal(S.symmetricDifference(a, S.empty), a) &&
+                S.equal(S.symmetricDifference(S.empty, a), a),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "symmetricDifference self-inverse",
+        () => {
+          expect(checkAll(singles, a => S.isEmpty(S.symmetricDifference(a, a))))->toEqual(Pass)
+        },
+      )
+
+      test(
+        "split partition invariant",
+        () => {
+          expect(
+            checkAll(
+              setAndElem,
+              ((s, x)) => {
+                let (less, present, greater) = S.split(s, x)
+                let combined = S.union(less, greater)
+                let reconstructed = present ? S.add(combined, x) : combined
+                present == S.has(s, x) &&
+                S.every(less, e => Ordering.isLess(compareElem(e, x))) &&
+                S.every(greater, e => Ordering.isGreater(compareElem(e, x))) &&
+                S.equal(reconstructed, s)
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "min and max invariants",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              s => {
+                let minOk = switch S.min(s) {
+                | None => S.isEmpty(s)
+                | Some(m) =>
+                  S.has(s, m) && S.every(s, e => !Ordering.isLess(compareElem(e, m)))
+                }
+                let maxOk = switch S.max(s) {
+                | None => S.isEmpty(s)
+                | Some(m) =>
+                  S.has(s, m) && S.every(s, e => !Ordering.isGreater(compareElem(e, m)))
+                }
+                minOk && maxOk
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "popMin and popMax invariants",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              s => {
+                let popMinOk = switch S.popMin(s) {
+                | None => S.isEmpty(s)
+                | Some((m, rest)) =>
+                  S.min(s) == Some(m) &&
+                  !S.has(rest, m) &&
+                  S.size(rest) == S.size(s) - 1 &&
+                  S.equal(S.add(rest, m), s)
+                }
+                let popMaxOk = switch S.popMax(s) {
+                | None => S.isEmpty(s)
+                | Some((m, rest)) =>
+                  S.max(s) == Some(m) &&
+                  !S.has(rest, m) &&
+                  S.size(rest) == S.size(s) - 1 &&
+                  S.equal(S.add(rest, m), s)
+                }
+                popMinOk && popMaxOk
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "equal agrees with compare",
+        () => {
+          expect(
+            checkAll(pairs, ((a, b)) => S.equal(a, b) == Ordering.isEqual(S.compare(a, b))),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "compare reflexivity",
+        () => {
+          expect(checkAll(singles, a => S.compare(a, a) == Ordering.equal))->toEqual(Pass)
+        },
+      )
+
+      test(
+        "compare antisymmetry",
+        () => {
+          expect(
+            checkAll(pairs, ((a, b)) => S.compare(a, b) == Ordering.invert(S.compare(b, a))),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "compare transitivity",
+        () => {
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) => {
+                let ab = S.compare(a, b)
+                let bc = S.compare(b, c)
+                let ac = S.compare(a, c)
+                let weakOk =
+                  !Ordering.isGreater(ab) && !Ordering.isGreater(bc)
+                    ? !Ordering.isGreater(ac)
+                    : true
+                let strictOk =
+                  Ordering.isLess(ab) && Ordering.isLess(bc) ? Ordering.isLess(ac) : true
+                weakOk && strictOk
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "persistence across add and delete",
+        () => {
+          expect(
+            checkAll(
+              setAndElem,
+              ((s, x)) => {
+                let before = S.toArray(s)
+                let _ = S.add(s, x)
+                let _ = S.delete(s, x)
+                S.toArray(s) == before && S.equal(s, S.fromArray(before))
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+    })
+  }
+}
+
+describe("Immutable.Set algebraic laws", () => {
+  module IntSetLaws = MakeImmutableSetLaws(Immutable.Set.Value.Int)
+  module Tuple2IntIntSetLaws = MakeImmutableSetLaws(Immutable.Set.Value.Tuple2.IntInt)
+
+  let compareIntInt = ((a1, b1), (a2, b2)) => {
+    let c = Int.compare(a1, a2)
+    Ordering.isEqual(c) ? Int.compare(b1, b2) : c
+  }
+
+  IntSetLaws.run("Immutable.Set.Value.Int", Int.compare, Rng.intRange(-8, 8), 900)
+  Tuple2IntIntSetLaws.run(
+    "Immutable.Set.Value.Tuple2.IntInt",
+    compareIntInt,
+    Rng.tuple2(Rng.intRange(-3, 3), Rng.intRange(-3, 3)),
+    910,
+  )
+})
+
+module MakeImmutableMapLaws = (M: Immutable.Map.S) => {
+  let intEq = (a: int, b: int): bool => a == b
+
+  let run = (
+    name: string,
+    compareKey: (M.key, M.key) => Ordering.t,
+    genKey: Rng.gen<M.key>,
+    seed: int,
+  ) => {
+    let genMap = state => {
+      let (entries, s1) = Rng.array(Rng.tuple2(genKey, smallInt), ~maxLen=10)(state)
+      (M.fromArray(entries), s1)
+    }
+
+    let singles = Rng.sample(genMap, ~seed, ~count=60, ~corpus=[M.empty])
+    let triples = Rng.sample(
+      Rng.tuple3(genMap, genMap, genMap),
+      ~seed=seed + 1,
+      ~count=60,
+      ~corpus=[(M.empty, M.empty, M.empty)],
+    )
+    let mapKeyVal = Rng.sample(Rng.tuple3(genMap, genKey, smallInt), ~seed=seed + 2, ~count=60)
+    let mapKeyKeyVal = Rng.sample(
+      Rng.tuple4(genMap, genKey, genKey, smallInt),
+      ~seed=seed + 3,
+      ~count=60,
+    )
+    let mapAndKey = Rng.sample(Rng.tuple2(genMap, genKey), ~seed=seed + 4, ~count=60)
+
+    let g = (x: int): string => Int.toString(x * 3 + 1)
+    let f = (s: string): int => String.length(s) * 2 - 5
+
+    describe(name, () => {
+      test(
+        "functor identity: map(id) == id",
+        () => {
+          expect(checkAll(singles, m => M.equal(M.map(m, Function.id), m, intEq)))->toEqual(Pass)
+        },
+      )
+
+      test(
+        "functor composition: map(compose(f, g)) == map(g)->map(f)",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              m => M.equal(M.map(m, Function.compose(f, g)), m->M.map(g)->M.map(f), intEq),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "lookup after insert returns inserted value and leaves other keys unchanged",
+        () => {
+          expect(
+            checkAll(
+              mapKeyKeyVal,
+              ((m, k, k2, v)) => {
+                let m2 = M.set(m, k, v)
+                let insertedOk = M.get(m2, k) == Some(v)
+                let otherOk = Ordering.isEqual(compareKey(k2, k))
+                  ? true
+                  : M.get(m2, k2) == M.get(m, k2)
+                insertedOk && otherOk
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "lookup after delete returns None and leaves other keys unchanged",
+        () => {
+          expect(
+            checkAll(
+              mapKeyKeyVal,
+              ((m, k, k2, _v)) => {
+                let m2 = M.delete(m, k)
+                let deletedOk = M.get(m2, k) == None
+                let otherOk = Ordering.isEqual(compareKey(k2, k))
+                  ? true
+                  : M.get(m2, k2) == M.get(m, k2)
+                deletedOk && otherOk
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "split partition invariant",
+        () => {
+          expect(
+            checkAll(
+              mapAndKey,
+              ((m, k)) => {
+                let (less, valOpt, greater) = M.split(m, k)
+                let combined = M.unionWith(less, greater, (a, _) => a)
+                let reconstructed = switch valOpt {
+                | Some(v) => M.set(combined, k, v)
+                | None => combined
+                }
+                valOpt == M.get(m, k) &&
+                M.every(less, (k2, _) => Ordering.isLess(compareKey(k2, k))) &&
+                M.every(greater, (k2, _) => Ordering.isGreater(compareKey(k2, k))) &&
+                M.equal(reconstructed, m, intEq)
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "minEntry and maxEntry invariants",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              m => {
+                let minOk = switch M.minEntry(m) {
+                | None => M.isEmpty(m)
+                | Some((k, v)) =>
+                  M.get(m, k) == Some(v) &&
+                  M.every(m, (k2, _) => !Ordering.isLess(compareKey(k2, k)))
+                }
+                let maxOk = switch M.maxEntry(m) {
+                | None => M.isEmpty(m)
+                | Some((k, v)) =>
+                  M.get(m, k) == Some(v) &&
+                  M.every(m, (k2, _) => !Ordering.isGreater(compareKey(k2, k)))
+                }
+                minOk && maxOk
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "popMin and popMax invariants",
+        () => {
+          expect(
+            checkAll(
+              singles,
+              m => {
+                let popMinOk = switch M.popMin(m) {
+                | None => M.isEmpty(m)
+                | Some(((k, v), rest)) =>
+                  M.minEntry(m) == Some((k, v)) &&
+                  !M.has(rest, k) &&
+                  M.size(rest) == M.size(m) - 1 &&
+                  M.equal(M.set(rest, k, v), m, intEq)
+                }
+                let popMaxOk = switch M.popMax(m) {
+                | None => M.isEmpty(m)
+                | Some(((k, v), rest)) =>
+                  M.maxEntry(m) == Some((k, v)) &&
+                  !M.has(rest, k) &&
+                  M.size(rest) == M.size(m) - 1 &&
+                  M.equal(M.set(rest, k, v), m, intEq)
+                }
+                popMinOk && popMaxOk
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "unionWith associativity for associative combiner",
+        () => {
+          let combine = (a, b) => a + b
+          expect(
+            checkAll(
+              triples,
+              ((a, b, c)) =>
+                M.equal(
+                  M.unionWith(M.unionWith(a, b, combine), c, combine),
+                  M.unionWith(a, M.unionWith(b, c, combine), combine),
+                  intEq,
+                ),
+            ),
+          )->toEqual(Pass)
+        },
+      )
+
+      test(
+        "persistence across set, delete, and update",
+        () => {
+          expect(
+            checkAll(
+              mapKeyVal,
+              ((m, k, v)) => {
+                let before = M.toArray(m)
+                let _ = M.set(m, k, v)
+                let _ = M.delete(m, k)
+                let _ = M.update(
+                  m,
+                  k,
+                  opt =>
+                    switch opt {
+                    | Some(x) => Some(x + 1)
+                    | None => Some(v)
+                    },
+                )
+                M.toArray(m) == before && M.equal(m, M.fromArray(before), intEq)
+              },
+            ),
+          )->toEqual(Pass)
+        },
+      )
+    })
+  }
+}
+
+describe("Immutable.Map algebraic laws", () => {
+  module IntMapLaws = MakeImmutableMapLaws(Immutable.Map.Key.Int)
+  module Tuple2IntIntMapLaws = MakeImmutableMapLaws(Immutable.Map.Key.Tuple2.IntInt)
+
+  let compareIntInt = ((a1, b1), (a2, b2)) => {
+    let c = Int.compare(a1, a2)
+    Ordering.isEqual(c) ? Int.compare(b1, b2) : c
+  }
+
+  IntMapLaws.run("Immutable.Map.Key.Int", Int.compare, Rng.intRange(-8, 8), 950)
+  Tuple2IntIntMapLaws.run(
+    "Immutable.Map.Key.Tuple2.IntInt",
+    compareIntInt,
+    Rng.tuple2(Rng.intRange(-3, 3), Rng.intRange(-3, 3)),
+    960,
+  )
+})
