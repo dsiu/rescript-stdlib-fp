@@ -49,85 +49,91 @@ module type S = {
 }
 
 module Tree = {
-  type rec t<'a> =
-    | Empty
-    | Node({left: t<'a>, value: 'a, right: t<'a>, height: int})
+  type rec node<'a> = {
+    mutable left: t<'a>,
+    value: 'a,
+    mutable right: t<'a>,
+    mutable height: int,
+  }
+  and t<'a> = option<node<'a>>
 
   type rec enum<'a> =
     | End
     | More('a, t<'a>, enum<'a>)
 
-  let empty = Empty
+  let empty = None
 
   let height = t =>
     switch t {
-    | Empty => 0
-    | Node({height}) => height
+    | None => 0
+    | Some(n) => n.height
     }
+
+  let calcHeight = (a, b) => (a >= b ? a : b) + 1
 
   let create = (left, value, right) => {
     let hl = height(left)
     let hr = height(right)
-    Node({left, value, right, height: (hl >= hr ? hl : hr) + 1})
+    Some({left, value, right, height: calcHeight(hl, hr)})
   }
 
-  let singleton = value => Node({left: Empty, value, right: Empty, height: 1})
+  let singleton = value => Some({left: None, value, right: None, height: 1})
 
   let bal = (left, value, right) => {
     let hl = height(left)
     let hr = height(right)
     if hl > hr + 2 {
       switch left {
-      | Empty => create(left, value, right)
-      | Node({left: ll, value: lv, right: lr}) =>
+      | None => create(left, value, right)
+      | Some({left: ll, value: lv, right: lr}) =>
         if height(ll) >= height(lr) {
           create(ll, lv, create(lr, value, right))
         } else {
           switch lr {
-          | Empty => create(left, value, right)
-          | Node({left: lrl, value: lrv, right: lrr}) =>
+          | None => create(left, value, right)
+          | Some({left: lrl, value: lrv, right: lrr}) =>
             create(create(ll, lv, lrl), lrv, create(lrr, value, right))
           }
         }
       }
     } else if hr > hl + 2 {
       switch right {
-      | Empty => create(left, value, right)
-      | Node({left: rl, value: rv, right: rr}) =>
+      | None => create(left, value, right)
+      | Some({left: rl, value: rv, right: rr}) =>
         if height(rr) >= height(rl) {
           create(create(left, value, rl), rv, rr)
         } else {
           switch rl {
-          | Empty => create(left, value, right)
-          | Node({left: rll, value: rlv, right: rlr}) =>
+          | None => create(left, value, right)
+          | Some({left: rll, value: rlv, right: rlr}) =>
             create(create(left, value, rll), rlv, create(rlr, rv, rr))
           }
         }
       }
     } else {
-      Node({left, value, right, height: (hl >= hr ? hl : hr) + 1})
+      Some({left, value, right, height: calcHeight(hl, hr)})
     }
   }
 
   let rec addMinElement = (x, t) =>
     switch t {
-    | Empty => singleton(x)
-    | Node({left, value, right}) => bal(addMinElement(x, left), value, right)
+    | None => singleton(x)
+    | Some({left, value, right}) => bal(addMinElement(x, left), value, right)
     }
 
   let rec addMaxElement = (x, t) =>
     switch t {
-    | Empty => singleton(x)
-    | Node({left, value, right}) => bal(left, value, addMaxElement(x, right))
+    | None => singleton(x)
+    | Some({left, value, right}) => bal(left, value, addMaxElement(x, right))
     }
 
   let rec join = (left, value, right) =>
     switch (left, right) {
-    | (Empty, _) => addMinElement(value, right)
-    | (_, Empty) => addMaxElement(value, left)
+    | (None, _) => addMinElement(value, right)
+    | (_, None) => addMaxElement(value, left)
     | (
-        Node({left: ll, value: lv, right: lr, height: lh}),
-        Node({left: rl, value: rv, right: rr, height: rh}),
+        Some({left: ll, value: lv, right: lr, height: lh}),
+        Some({left: rl, value: rv, right: rr, height: rh}),
       ) =>
       if lh > rh + 2 {
         bal(ll, lv, join(lr, value, right))
@@ -140,23 +146,23 @@ module Tree = {
 
   let rec min = t =>
     switch t {
-    | Empty => None
-    | Node({left: Empty, value}) => Some(value)
-    | Node({left}) => min(left)
+    | None => None
+    | Some({left: None, value}) => Some(value)
+    | Some({left}) => min(left)
     }
 
   let rec max = t =>
     switch t {
-    | Empty => None
-    | Node({value, right: Empty}) => Some(value)
-    | Node({right}) => max(right)
+    | None => None
+    | Some({value, right: None}) => Some(value)
+    | Some({right}) => max(right)
     }
 
   let rec popMin = t =>
     switch t {
-    | Empty => None
-    | Node({left: Empty, value, right}) => Some((value, right))
-    | Node({left, value, right}) =>
+    | None => None
+    | Some({left: None, value, right}) => Some((value, right))
+    | Some({left, value, right}) =>
       switch popMin(left) {
       | None => Some((value, right))
       | Some((minVal, newLeft)) => Some((minVal, bal(newLeft, value, right)))
@@ -165,9 +171,9 @@ module Tree = {
 
   let rec popMax = t =>
     switch t {
-    | Empty => None
-    | Node({left, value, right: Empty}) => Some((value, left))
-    | Node({left, value, right}) =>
+    | None => None
+    | Some({left, value, right: None}) => Some((value, left))
+    | Some({left, value, right}) =>
       switch popMax(right) {
       | None => Some((value, left))
       | Some((maxVal, newRight)) => Some((maxVal, bal(left, value, newRight)))
@@ -176,8 +182,8 @@ module Tree = {
 
   let merge = (t1, t2) =>
     switch (t1, t2) {
-    | (Empty, t) => t
-    | (t, Empty) => t
+    | (None, t) => t
+    | (t, None) => t
     | (_, _) =>
       switch popMin(t2) {
       | None => t1
@@ -187,8 +193,8 @@ module Tree = {
 
   let concat = (t1, t2) =>
     switch (t1, t2) {
-    | (Empty, t) => t
-    | (t, Empty) => t
+    | (None, t) => t
+    | (t, None) => t
     | (_, _) =>
       switch popMin(t2) {
       | None => t1
@@ -198,24 +204,24 @@ module Tree = {
 
   let isEmpty = t =>
     switch t {
-    | Empty => true
-    | Node(_) => false
+    | None => true
+    | Some(_) => false
     }
 
   let rec size = t =>
     switch t {
-    | Empty => 0
-    | Node({left, right}) => size(left) + 1 + size(right)
+    | None => 0
+    | Some({left, right}) => size(left) + 1 + size(right)
     }
 
   let rec has = (t, x, cmp) =>
     switch t {
-    | Empty => false
-    | Node({left, value, right}) =>
+    | None => false
+    | Some({left, value, right}) =>
       let c = cmp(x, value)
-      if Ordering.isEqual(c) {
+      if c == Ordering.equal {
         true
-      } else if Ordering.isLess(c) {
+      } else if c < Ordering.equal {
         has(left, x, cmp)
       } else {
         has(right, x, cmp)
@@ -224,12 +230,12 @@ module Tree = {
 
   let rec add = (t, x, cmp) =>
     switch t {
-    | Empty => singleton(x)
-    | Node({left, value, right}) =>
+    | None => singleton(x)
+    | Some({left, value, right}) =>
       let c = cmp(x, value)
-      if Ordering.isEqual(c) {
+      if c == Ordering.equal {
         t
-      } else if Ordering.isLess(c) {
+      } else if c < Ordering.equal {
         let newLeft = add(left, x, cmp)
         if newLeft === left {
           t
@@ -248,12 +254,12 @@ module Tree = {
 
   let rec delete = (t, x, cmp) =>
     switch t {
-    | Empty => Empty
-    | Node({left, value, right}) =>
+    | None => None
+    | Some({left, value, right}) =>
       let c = cmp(x, value)
-      if Ordering.isEqual(c) {
+      if c == Ordering.equal {
         merge(left, right)
-      } else if Ordering.isLess(c) {
+      } else if c < Ordering.equal {
         let newLeft = delete(left, x, cmp)
         if newLeft === left {
           t
@@ -272,41 +278,64 @@ module Tree = {
 
   let rec toggle = (t, x, cmp) =>
     switch t {
-    | Empty => singleton(x)
-    | Node({left, value, right}) =>
+    | None => singleton(x)
+    | Some({left, value, right}) =>
       let c = cmp(x, value)
-      if Ordering.isEqual(c) {
+      if c == Ordering.equal {
         merge(left, right)
-      } else if Ordering.isLess(c) {
+      } else if c < Ordering.equal {
         bal(toggle(left, x, cmp), value, right)
       } else {
         bal(left, value, toggle(right, x, cmp))
       }
     }
 
-  let rec split = (t, x, cmp) =>
+  let rec splitNoPivot = (t, x, cmp) =>
     switch t {
-    | Empty => (Empty, false, Empty)
-    | Node({left, value, right}) =>
+    | None => (None, None)
+    | Some({left, value, right}) =>
       let c = cmp(x, value)
-      if Ordering.isEqual(c) {
-        (left, true, right)
-      } else if Ordering.isLess(c) {
-        let (ll, present, rl) = split(left, x, cmp)
-        (ll, present, join(rl, value, right))
+      if c == Ordering.equal {
+        (left, right)
+      } else if c < Ordering.equal {
+        let (ll, rl) = splitNoPivot(left, x, cmp)
+        (ll, join(rl, value, right))
       } else {
-        let (lr, present, rr) = split(right, x, cmp)
-        (join(left, value, lr), present, rr)
+        let (lr, rr) = splitNoPivot(right, x, cmp)
+        (join(left, value, lr), rr)
       }
     }
 
+  let rec splitPivot = (t, x, pres: ref<bool>, cmp) =>
+    switch t {
+    | None => (None, None)
+    | Some({left, value, right}) =>
+      let c = cmp(x, value)
+      if c == Ordering.equal {
+        pres.contents = true
+        (left, right)
+      } else if c < Ordering.equal {
+        let (ll, rl) = splitPivot(left, x, pres, cmp)
+        (ll, join(rl, value, right))
+      } else {
+        let (lr, rr) = splitPivot(right, x, pres, cmp)
+        (join(left, value, lr), rr)
+      }
+    }
+
+  let split = (t, x, cmp) => {
+    let pres = ref(false)
+    let (l, r) = splitPivot(t, x, pres, cmp)
+    (l, pres.contents, r)
+  }
+
   let rec union = (s1, s2, cmp) =>
     switch (s1, s2) {
-    | (Empty, t2) => t2
-    | (t1, Empty) => t1
+    | (None, t2) => t2
+    | (t1, None) => t1
     | (
-        Node({left: l1, value: v1, right: r1, height: h1}),
-        Node({left: l2, value: v2, right: r2, height: h2}),
+        Some({left: l1, value: v1, right: r1, height: h1}),
+        Some({left: l2, value: v2, right: r2, height: h2}),
       ) =>
       if s1 === s2 {
         s1
@@ -314,26 +343,27 @@ module Tree = {
         if h2 == 1 {
           add(s1, v2, cmp)
         } else {
-          let (l2s, _, r2s) = split(s2, v1, cmp)
+          let (l2s, r2s) = splitNoPivot(s2, v1, cmp)
           join(union(l1, l2s, cmp), v1, union(r1, r2s, cmp))
         }
       } else if h1 == 1 {
         add(s2, v1, cmp)
       } else {
-        let (l1s, _, r1s) = split(s1, v2, cmp)
+        let (l1s, r1s) = splitNoPivot(s1, v2, cmp)
         join(union(l1s, l2, cmp), v2, union(r1s, r2, cmp))
       }
     }
 
   let rec intersection = (s1, s2, cmp) =>
     switch (s1, s2) {
-    | (Empty, _) | (_, Empty) => Empty
-    | (Node({left: l1, value: v1, right: r1}), t2) =>
+    | (None, _) | (_, None) => None
+    | (Some({left: l1, value: v1, right: r1}), t2) =>
       if s1 === s2 {
         s1
       } else {
-        let (l2, present, r2) = split(t2, v1, cmp)
-        if present {
+        let pres = ref(false)
+        let (l2, r2) = splitPivot(t2, v1, pres, cmp)
+        if pres.contents {
           join(intersection(l1, l2, cmp), v1, intersection(r1, r2, cmp))
         } else {
           concat(intersection(l1, l2, cmp), intersection(r1, r2, cmp))
@@ -343,14 +373,15 @@ module Tree = {
 
   let rec difference = (s1, s2, cmp) =>
     switch (s1, s2) {
-    | (Empty, _) => Empty
-    | (t1, Empty) => t1
-    | (Node({left: l1, value: v1, right: r1}), t2) =>
+    | (None, _) => None
+    | (t1, None) => t1
+    | (Some({left: l1, value: v1, right: r1}), t2) =>
       if s1 === s2 {
-        Empty
+        None
       } else {
-        let (l2, present, r2) = split(t2, v1, cmp)
-        if present {
+        let pres = ref(false)
+        let (l2, r2) = splitPivot(t2, v1, pres, cmp)
+        if pres.contents {
           concat(difference(l1, l2, cmp), difference(r1, r2, cmp))
         } else {
           join(difference(l1, l2, cmp), v1, difference(r1, r2, cmp))
@@ -360,14 +391,15 @@ module Tree = {
 
   let rec symmetricDifference = (s1, s2, cmp) =>
     switch (s1, s2) {
-    | (Empty, t2) => t2
-    | (t1, Empty) => t1
-    | (Node({left: l1, value: v1, right: r1}), t2) =>
+    | (None, t2) => t2
+    | (t1, None) => t1
+    | (Some({left: l1, value: v1, right: r1}), t2) =>
       if s1 === s2 {
-        Empty
+        None
       } else {
-        let (l2, present, r2) = split(t2, v1, cmp)
-        if present {
+        let pres = ref(false)
+        let (l2, r2) = splitPivot(t2, v1, pres, cmp)
+        if pres.contents {
           concat(symmetricDifference(l1, l2, cmp), symmetricDifference(r1, r2, cmp))
         } else {
           join(symmetricDifference(l1, l2, cmp), v1, symmetricDifference(r1, r2, cmp))
@@ -377,8 +409,8 @@ module Tree = {
 
   let rec consEnum = (t, e) =>
     switch t {
-    | Empty => e
-    | Node({left, value, right}) => consEnum(left, More(value, right, e))
+    | None => e
+    | Some({left, value, right}) => consEnum(left, More(value, right, e))
     }
 
   let compare = (s1, s2, cmp) =>
@@ -392,7 +424,7 @@ module Tree = {
         | (More(_), End) => Ordering.greater
         | (More(v1, r1, t1), More(v2, r2, t2)) =>
           let c = cmp(v1, v2)
-          if !Ordering.isEqual(c) {
+          if c != Ordering.equal {
             c
           } else {
             loop(consEnum(r1, t1), consEnum(r2, t2))
@@ -401,24 +433,24 @@ module Tree = {
       loop(consEnum(s1, End), consEnum(s2, End))
     }
 
-  let equal = (s1, s2, cmp) => Ordering.isEqual(compare(s1, s2, cmp))
+  let equal = (s1, s2, cmp) => compare(s1, s2, cmp) == Ordering.equal
 
   let rec isSubsetOf = (s1, s2, cmp) =>
     switch (s1, s2) {
-    | (Empty, _) => true
-    | (_, Empty) => false
-    | (Node({left: l1, value: v1, right: r1}), Node({left: l2, value: v2, right: r2})) =>
+    | (None, _) => true
+    | (_, None) => false
+    | (Some({left: l1, value: v1, right: r1}), Some({left: l2, value: v2, right: r2})) =>
       if s1 === s2 {
         true
       } else {
         let c = cmp(v1, v2)
-        if Ordering.isEqual(c) {
+        if c == Ordering.equal {
           isSubsetOf(l1, l2, cmp) && isSubsetOf(r1, r2, cmp)
-        } else if Ordering.isLess(c) {
-          isSubsetOf(Node({left: l1, value: v1, right: Empty, height: 0}), l2, cmp) &&
+        } else if c < Ordering.equal {
+          isSubsetOf(Some({left: l1, value: v1, right: None, height: 0}), l2, cmp) &&
           isSubsetOf(r1, s2, cmp)
         } else {
-          isSubsetOf(Node({left: Empty, value: v1, right: r1, height: 0}), r2, cmp) &&
+          isSubsetOf(Some({left: None, value: v1, right: r1, height: 0}), r2, cmp) &&
           isSubsetOf(l1, s2, cmp)
         }
       }
@@ -428,7 +460,7 @@ module Tree = {
 
   let isDisjointFrom = (s1, s2, cmp) =>
     switch (s1, s2) {
-    | (Empty, _) | (_, Empty) => true
+    | (None, _) | (_, None) => true
     | _ =>
       if s1 === s2 {
         false
@@ -438,9 +470,9 @@ module Tree = {
           | (End, _) | (_, End) => true
           | (More(v1, r1, t1), More(v2, r2, t2)) =>
             let c = cmp(v1, v2)
-            if Ordering.isEqual(c) {
+            if c == Ordering.equal {
               false
-            } else if Ordering.isLess(c) {
+            } else if c < Ordering.equal {
               loop(consEnum(r1, t1), e2)
             } else {
               loop(e1, consEnum(r2, t2))
@@ -450,43 +482,192 @@ module Tree = {
       }
     }
 
-  let fromSortedUniqueArray = (arr, start, stop) => {
-    let rec build = (lo, hi) =>
-      if lo > hi {
-        Empty
-      } else if lo == hi {
-        singleton(Array.getUnsafe(arr, lo))
-      } else {
-        let mid = lo + (hi - lo) / 2
-        let left = build(lo, mid - 1)
-        let right = build(mid + 1, hi)
-        create(left, Array.getUnsafe(arr, mid), right)
+  let balMutate = (nt: node<'a>): node<'a> => {
+    let l = nt.left
+    let r = nt.right
+    let hl = height(l)
+    let hr = height(r)
+    if hl > 2 + hr {
+      switch l {
+      | None => nt
+      | Some(ln) =>
+        let ll = ln.left
+        let lr = ln.right
+        if height(ll) >= height(lr) {
+          nt.height = calcHeight(height(lr), hr)
+          nt.left = lr
+          ln.right = Some(nt)
+          ln.height = calcHeight(height(ll), nt.height)
+          ln
+        } else {
+          switch lr {
+          | None => nt
+          | Some(lrn) =>
+            let lrl = lrn.left
+            let lrr = lrn.right
+            ln.right = lrl
+            ln.height = calcHeight(height(ll), height(lrl))
+            nt.left = lrr
+            nt.height = calcHeight(height(lrr), hr)
+            lrn.left = Some(ln)
+            lrn.right = Some(nt)
+            lrn.height = calcHeight(ln.height, nt.height)
+            lrn
+          }
+        }
       }
-    build(start, stop)
+    } else if hr > 2 + hl {
+      switch r {
+      | None => nt
+      | Some(rn) =>
+        let rl = rn.left
+        let rr = rn.right
+        if height(rr) >= height(rl) {
+          nt.height = calcHeight(hl, height(rl))
+          nt.right = rl
+          rn.left = Some(nt)
+          rn.height = calcHeight(nt.height, height(rr))
+          rn
+        } else {
+          switch rl {
+          | None => nt
+          | Some(rln) =>
+            let rll = rln.left
+            let rlr = rln.right
+            nt.right = rll
+            nt.height = calcHeight(hl, height(rll))
+            rn.left = rlr
+            rn.height = calcHeight(height(rlr), height(rr))
+            rln.left = Some(nt)
+            rln.right = Some(rn)
+            rln.height = calcHeight(nt.height, rn.height)
+            rln
+          }
+        }
+      }
+    } else {
+      nt.height = calcHeight(hl, hr)
+      nt
+    }
+  }
+
+  let rec addMutate = (t, x, cmp) =>
+    switch t {
+    | None => singleton(x)
+    | Some(nt) =>
+      let c = cmp(x, nt.value)
+      if c == Ordering.equal {
+        t
+      } else if c < Ordering.equal {
+        nt.left = addMutate(nt.left, x, cmp)
+        Some(balMutate(nt))
+      } else {
+        nt.right = addMutate(nt.right, x, cmp)
+        Some(balMutate(nt))
+      }
+    }
+
+  let rec fromSortedArrayAux = (arr, off, len) =>
+    switch len {
+    | 0 => None
+    | 1 => singleton(Array.getUnsafe(arr, off))
+    | 2 =>
+      let x0 = Array.getUnsafe(arr, off)
+      let x1 = Array.getUnsafe(arr, off + 1)
+      Some({left: singleton(x0), value: x1, right: None, height: 2})
+    | 3 =>
+      let x0 = Array.getUnsafe(arr, off)
+      let x1 = Array.getUnsafe(arr, off + 1)
+      let x2 = Array.getUnsafe(arr, off + 2)
+      Some({left: singleton(x0), value: x1, right: singleton(x2), height: 2})
+    | _ =>
+      let nl = len / 2
+      let left = fromSortedArrayAux(arr, off, nl)
+      let mid = Array.getUnsafe(arr, off + nl)
+      let right = fromSortedArrayAux(arr, off + nl + 1, len - nl - 1)
+      create(left, mid, right)
+    }
+
+  let rec fromSortedArrayRevAux = (arr, off, len) =>
+    switch len {
+    | 0 => None
+    | 1 => singleton(Array.getUnsafe(arr, off))
+    | 2 =>
+      let x0 = Array.getUnsafe(arr, off)
+      let x1 = Array.getUnsafe(arr, off - 1)
+      Some({left: singleton(x0), value: x1, right: None, height: 2})
+    | 3 =>
+      let x0 = Array.getUnsafe(arr, off)
+      let x1 = Array.getUnsafe(arr, off - 1)
+      let x2 = Array.getUnsafe(arr, off - 2)
+      Some({left: singleton(x0), value: x1, right: singleton(x2), height: 2})
+    | _ =>
+      let nl = len / 2
+      let left = fromSortedArrayRevAux(arr, off, nl)
+      let mid = Array.getUnsafe(arr, off - nl)
+      let right = fromSortedArrayRevAux(arr, off - nl - 1, len - nl - 1)
+      create(left, mid, right)
+    }
+
+  let strictlySortedLength = (arr, cmp) => {
+    let len = Array.length(arr)
+    switch len {
+    | 0 | 1 => len
+    | _ =>
+      let x0 = Array.getUnsafe(arr, 0)
+      let x1 = Array.getUnsafe(arr, 1)
+      let c = cmp(x0, x1)
+      if c == Ordering.equal {
+        1
+      } else if c < Ordering.equal {
+        let rec asc = (prev, i) =>
+          if i >= len {
+            len
+          } else {
+            let cur = Array.getUnsafe(arr, i)
+            if cmp(prev, cur) < Ordering.equal {
+              asc(cur, i + 1)
+            } else {
+              i
+            }
+          }
+        asc(x1, 2)
+      } else {
+        let rec desc = (prev, i) =>
+          if i >= len {
+            -len
+          } else {
+            let cur = Array.getUnsafe(arr, i)
+            if cmp(prev, cur) > Ordering.equal {
+              desc(cur, i + 1)
+            } else {
+              -i
+            }
+          }
+        desc(x1, 2)
+      }
+    }
   }
 
   let fromArray = (arr, cmp) => {
     let len = Array.length(arr)
     if len == 0 {
-      Empty
-    } else if len == 1 {
-      singleton(Array.getUnsafe(arr, 0))
+      None
     } else {
-      let sorted = Array.toSorted(arr, cmp)
-      let first = Array.getUnsafe(sorted, 0)
-      let unique = [first]
-      let rec dedup = (i, prev) =>
-        if i < len {
-          let cur = Array.getUnsafe(sorted, i)
-          if !Ordering.isEqual(cmp(prev, cur)) {
-            Array.push(unique, cur)
-            dedup(i + 1, cur)
-          } else {
-            dedup(i + 1, prev)
-          }
+      let next = strictlySortedLength(arr, cmp)
+      let (result, start) = if next >= 0 {
+        (fromSortedArrayAux(arr, 0, next), next)
+      } else {
+        let n = -next
+        (fromSortedArrayRevAux(arr, n - 1, n), n)
+      }
+      let rec loop = (acc, i) =>
+        if i >= len {
+          acc
+        } else {
+          loop(addMutate(acc, Array.getUnsafe(arr, i), cmp), i + 1)
         }
-      dedup(1, first)
-      fromSortedUniqueArray(unique, 0, Array.length(unique) - 1)
+      loop(result, start)
     }
   }
 
@@ -494,8 +675,8 @@ module Tree = {
     let out = []
     let rec visit = node =>
       switch node {
-      | Empty => ()
-      | Node({left, value, right}) =>
+      | None => ()
+      | Some({left, value, right}) =>
         visit(left)
         Array.push(out, value)
         visit(right)
@@ -508,24 +689,24 @@ module Tree = {
     let rec loop = (rest, acc) =>
       switch rest {
       | list{} => acc
-      | list{head, ...tail} => loop(tail, add(acc, head, cmp))
+      | list{head, ...tail} => loop(tail, addMutate(acc, head, cmp))
       }
-    loop(xs, Empty)
+    loop(xs, None)
   }
 
   let toList = t => {
     let rec visit = (node, acc) =>
       switch node {
-      | Empty => acc
-      | Node({left, value, right}) => visit(left, list{value, ...visit(right, acc)})
+      | None => acc
+      | Some({left, value, right}) => visit(left, list{value, ...visit(right, acc)})
       }
     visit(t, list{})
   }
 
   let rec filter = (t, pred) =>
     switch t {
-    | Empty => Empty
-    | Node({left, value, right}) =>
+    | None => None
+    | Some({left, value, right}) =>
       let newLeft = filter(left, pred)
       let keep = pred(value)
       let newRight = filter(right, pred)
@@ -542,8 +723,8 @@ module Tree = {
 
   let rec partition = (t, pred) =>
     switch t {
-    | Empty => (Empty, Empty)
-    | Node({left, value, right}) =>
+    | None => (None, None)
+    | Some({left, value, right}) =>
       let (lt, lf) = partition(left, pred)
       let keep = pred(value)
       let (rt, rf) = partition(right, pred)
@@ -556,8 +737,8 @@ module Tree = {
 
   let rec forEach = (t, f) =>
     switch t {
-    | Empty => ()
-    | Node({left, value, right}) =>
+    | None => ()
+    | Some({left, value, right}) =>
       forEach(left, f)
       f(value)
       forEach(right, f)
@@ -565,8 +746,8 @@ module Tree = {
 
   let rec reduce = (t, init, f) =>
     switch t {
-    | Empty => init
-    | Node({left, value, right}) =>
+    | None => init
+    | Some({left, value, right}) =>
       let accLeft = reduce(left, init, f)
       let accMid = f(accLeft, value)
       reduce(right, accMid, f)
@@ -574,8 +755,8 @@ module Tree = {
 
   let rec reduceRight = (t, init, f) =>
     switch t {
-    | Empty => init
-    | Node({left, value, right}) =>
+    | None => init
+    | Some({left, value, right}) =>
       let accRight = reduceRight(right, init, f)
       let accMid = f(accRight, value)
       reduceRight(left, accMid, f)
@@ -583,20 +764,20 @@ module Tree = {
 
   let rec some = (t, pred) =>
     switch t {
-    | Empty => false
-    | Node({left, value, right}) => some(left, pred) || pred(value) || some(right, pred)
+    | None => false
+    | Some({left, value, right}) => some(left, pred) || pred(value) || some(right, pred)
     }
 
   let rec every = (t, pred) =>
     switch t {
-    | Empty => true
-    | Node({left, value, right}) => every(left, pred) && pred(value) && every(right, pred)
+    | None => true
+    | Some({left, value, right}) => every(left, pred) && pred(value) && every(right, pred)
     }
 
   let rec find = (t, pred) =>
     switch t {
-    | Empty => None
-    | Node({left, value, right}) =>
+    | None => None
+    | Some({left, value, right}) =>
       switch find(left, pred) {
       | Some(_) as found => found
       | None =>
