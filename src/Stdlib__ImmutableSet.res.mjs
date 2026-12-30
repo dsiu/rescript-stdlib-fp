@@ -8,10 +8,10 @@ import * as Primitive_option from "@rescript/runtime/lib/es6/Primitive_option.js
 import * as Primitive_string from "@rescript/runtime/lib/es6/Primitive_string.js";
 
 function height(t) {
-  if (typeof t !== "object") {
-    return 0;
-  } else {
+  if (t !== undefined) {
     return t.height;
+  } else {
+    return 0;
   }
 }
 
@@ -19,7 +19,6 @@ function create(left, value, right) {
   let hl = height(left);
   let hr = height(right);
   return {
-    TAG: "Node",
     left: left,
     value: value,
     right: right,
@@ -31,10 +30,9 @@ function create(left, value, right) {
 
 function singleton(value) {
   return {
-    TAG: "Node",
-    left: "Empty",
+    left: undefined,
     value: value,
-    right: "Empty",
+    right: undefined,
     height: 1
   };
 }
@@ -43,23 +41,24 @@ function bal(left, value, right) {
   let hl = height(left);
   let hr = height(right);
   if (hl > (hr + 2 | 0)) {
-    if (typeof left !== "object") {
+    if (left === undefined) {
       return create(left, value, right);
     }
-    let lr = left.right;
-    let lv = left.value;
     let ll = left.left;
+    let lv = left.value;
+    let lr = left.right;
     if (height(ll) >= height(lr)) {
       return create(ll, lv, create(lr, value, right));
-    } else if (typeof lr !== "object") {
-      return create(left, value, right);
-    } else {
-      return create(create(ll, lv, lr.left), lr.value, create(lr.right, value, right));
     }
+    if (lr === undefined) {
+      return create(left, value, right);
+    }
+    let lrl = lr.left;
+    let lrr = lr.right;
+    return create(create(ll, lv, lrl), lr.value, create(lrr, value, right));
   }
   if (hr <= (hl + 2 | 0)) {
     return {
-      TAG: "Node",
       left: left,
       value: value,
       right: right,
@@ -68,50 +67,58 @@ function bal(left, value, right) {
       ) + 1 | 0
     };
   }
-  if (typeof right !== "object") {
+  if (right === undefined) {
     return create(left, value, right);
   }
-  let rr = right.right;
-  let rv = right.value;
   let rl = right.left;
+  let rv = right.value;
+  let rr = right.right;
   if (height(rr) >= height(rl)) {
     return create(create(left, value, rl), rv, rr);
-  } else if (typeof rl !== "object") {
-    return create(left, value, right);
-  } else {
-    return create(create(left, value, rl.left), rl.value, create(rl.right, rv, rr));
   }
+  if (rl === undefined) {
+    return create(left, value, right);
+  }
+  let rll = rl.left;
+  let rlr = rl.right;
+  return create(create(left, value, rll), rl.value, create(rlr, rv, rr));
 }
 
 function addMinElement(x, t) {
-  if (typeof t !== "object") {
+  if (t === undefined) {
     return singleton(x);
-  } else {
-    return bal(addMinElement(x, t.left), t.value, t.right);
   }
+  let left = t.left;
+  let right = t.right;
+  return bal(addMinElement(x, left), t.value, right);
 }
 
 function addMaxElement(x, t) {
-  if (typeof t !== "object") {
+  if (t === undefined) {
     return singleton(x);
-  } else {
-    return bal(t.left, t.value, addMaxElement(x, t.right));
   }
+  let left = t.left;
+  let right = t.right;
+  return bal(left, t.value, addMaxElement(x, right));
 }
 
 function join(left, value, right) {
-  if (typeof left !== "object") {
+  if (left === undefined) {
     return addMinElement(value, right);
   }
+  let ll = left.left;
+  let lr = left.right;
   let lh = left.height;
-  if (typeof right !== "object") {
+  if (right === undefined) {
     return addMaxElement(value, left);
   }
+  let rl = right.left;
+  let rr = right.right;
   let rh = right.height;
   if (lh > (rh + 2 | 0)) {
-    return bal(left.left, left.value, join(left.right, value, right));
+    return bal(ll, left.value, join(lr, value, right));
   } else if (rh > (lh + 2 | 0)) {
-    return bal(join(left, value, right.left), right.value, right.right);
+    return bal(join(left, value, rl), right.value, rr);
   } else {
     return create(left, value, right);
   }
@@ -120,11 +127,11 @@ function join(left, value, right) {
 function min(_t) {
   while (true) {
     let t = _t;
-    if (typeof t !== "object") {
+    if (t === undefined) {
       return;
     }
     let left = t.left;
-    if (typeof left !== "object") {
+    if (left === undefined) {
       return Primitive_option.some(t.value);
     }
     _t = left;
@@ -135,11 +142,11 @@ function min(_t) {
 function max(_t) {
   while (true) {
     let t = _t;
-    if (typeof t !== "object") {
+    if (t === undefined) {
       return;
     }
     let right = t.right;
-    if (typeof right !== "object") {
+    if (right === undefined) {
       return Primitive_option.some(t.value);
     }
     _t = right;
@@ -147,41 +154,40 @@ function max(_t) {
   };
 }
 
-function popMin(t) {
-  if (typeof t !== "object") {
-    return;
-  }
-  let left = t.left;
-  if (typeof left !== "object") {
-    return [
-      t.value,
-      t.right
-    ];
-  }
-  let right = t.right;
-  let value = t.value;
-  let match = popMin(left);
-  if (match !== undefined) {
-    return [
-      match[0],
-      bal(match[1], value, right)
-    ];
+function removeMinWithRef(n, minRef) {
+  let l = n.left;
+  let v = n.value;
+  let r = n.right;
+  if (l !== undefined) {
+    return bal(removeMinWithRef(l, minRef), v, r);
   } else {
-    return [
-      value,
-      right
-    ];
+    minRef.contents = v;
+    return r;
   }
 }
 
-function popMax(t) {
-  if (typeof t !== "object") {
+function popMin(t) {
+  if (t === undefined) {
     return;
   }
-  let right = t.right;
-  let value = t.value;
+  let minRef = {
+    contents: t.value
+  };
+  let rest = removeMinWithRef(t, minRef);
+  return [
+    minRef.contents,
+    rest
+  ];
+}
+
+function popMax(t) {
+  if (t === undefined) {
+    return;
+  }
   let left = t.left;
-  if (typeof right !== "object") {
+  let value = t.value;
+  let right = t.right;
+  if (right === undefined) {
     return [
       value,
       left
@@ -202,59 +208,73 @@ function popMax(t) {
 }
 
 function merge(t1, t2) {
-  if (typeof t1 !== "object") {
+  if (t1 === undefined) {
     return t2;
   }
-  if (typeof t2 !== "object") {
+  if (t2 === undefined) {
     return t1;
   }
-  let match = popMin(t2);
-  if (match !== undefined) {
-    return bal(t1, match[0], match[1]);
-  } else {
-    return t1;
+  let ln = t2.left;
+  if (ln === undefined) {
+    return bal(t1, t2.value, t2.right);
   }
+  let minRef = {
+    contents: ln.value
+  };
+  let newLeft = removeMinWithRef(ln, minRef);
+  return bal(t1, minRef.contents, bal(newLeft, t2.value, t2.right));
 }
 
 function concat(t1, t2) {
-  if (typeof t1 !== "object") {
+  if (t1 === undefined) {
     return t2;
   }
-  if (typeof t2 !== "object") {
+  if (t2 === undefined) {
     return t1;
   }
-  let match = popMin(t2);
-  if (match !== undefined) {
-    return join(t1, match[0], match[1]);
-  } else {
-    return t1;
+  let ln = t2.left;
+  if (ln === undefined) {
+    return join(t1, t2.value, t2.right);
   }
+  let minRef = {
+    contents: ln.value
+  };
+  let newLeft = removeMinWithRef(ln, minRef);
+  return join(t1, minRef.contents, bal(newLeft, t2.value, t2.right));
 }
 
 function isEmpty(t) {
-  return typeof t !== "object";
+  return t === undefined;
+}
+
+function sizeNode(n) {
+  let l = n.left;
+  let r = n.right;
+  let sizeL = l !== undefined ? sizeNode(l) : 0;
+  let sizeR = r !== undefined ? sizeNode(r) : 0;
+  return (1 + sizeL | 0) + sizeR | 0;
 }
 
 function size(t) {
-  if (typeof t !== "object") {
-    return 0;
+  if (t !== undefined) {
+    return sizeNode(t);
   } else {
-    return (size(t.left) + 1 | 0) + size(t.right) | 0;
+    return 0;
   }
 }
 
 function add(t, x, cmp) {
-  if (typeof t !== "object") {
+  if (t === undefined) {
     return singleton(x);
   }
-  let right = t.right;
-  let value = t.value;
   let left = t.left;
+  let value = t.value;
+  let right = t.right;
   let c = cmp(x, value);
-  if (Stdlib_Ordering.isEqual(c)) {
+  if (c === 0) {
     return t;
   }
-  if (Stdlib_Ordering.isLess(c)) {
+  if (c < 0) {
     let newLeft = add(left, x, cmp);
     if (newLeft === left) {
       return t;
@@ -271,17 +291,17 @@ function add(t, x, cmp) {
 }
 
 function $$delete(t, x, cmp) {
-  if (typeof t !== "object") {
-    return "Empty";
+  if (t === undefined) {
+    return;
   }
-  let right = t.right;
-  let value = t.value;
   let left = t.left;
+  let value = t.value;
+  let right = t.right;
   let c = cmp(x, value);
-  if (Stdlib_Ordering.isEqual(c)) {
+  if (c === 0) {
     return merge(left, right);
   }
-  if (Stdlib_Ordering.isLess(c)) {
+  if (c < 0) {
     let newLeft = $$delete(left, x, cmp);
     if (newLeft === left) {
       return t;
@@ -298,102 +318,137 @@ function $$delete(t, x, cmp) {
 }
 
 function toggle(t, x, cmp) {
-  if (typeof t !== "object") {
+  if (t === undefined) {
     return singleton(x);
   }
-  let right = t.right;
-  let value = t.value;
   let left = t.left;
+  let value = t.value;
+  let right = t.right;
   let c = cmp(x, value);
-  if (Stdlib_Ordering.isEqual(c)) {
+  if (c === 0) {
     return merge(left, right);
-  } else if (Stdlib_Ordering.isLess(c)) {
+  } else if (c < 0) {
     return bal(toggle(left, x, cmp), value, right);
   } else {
     return bal(left, value, toggle(right, x, cmp));
   }
 }
 
-function split(t, x, cmp) {
-  if (typeof t !== "object") {
+function splitNoPivot(t, x, cmp) {
+  if (t === undefined) {
     return [
-      "Empty",
-      false,
-      "Empty"
+      undefined,
+      undefined
     ];
   }
-  let right = t.right;
-  let value = t.value;
   let left = t.left;
+  let value = t.value;
+  let right = t.right;
   let c = cmp(x, value);
-  if (Stdlib_Ordering.isEqual(c)) {
+  if (c === 0) {
     return [
       left,
-      true,
       right
     ];
   }
-  if (Stdlib_Ordering.isLess(c)) {
-    let match = split(left, x, cmp);
+  if (c < 0) {
+    let match = splitNoPivot(left, x, cmp);
     return [
       match[0],
-      match[1],
-      join(match[2], value, right)
+      join(match[1], value, right)
     ];
   }
-  let match$1 = split(right, x, cmp);
+  let match$1 = splitNoPivot(right, x, cmp);
   return [
     join(left, value, match$1[0]),
-    match$1[1],
-    match$1[2]
+    match$1[1]
+  ];
+}
+
+function splitPivot(t, x, pres, cmp) {
+  if (t === undefined) {
+    return [
+      undefined,
+      undefined
+    ];
+  }
+  let left = t.left;
+  let value = t.value;
+  let right = t.right;
+  let c = cmp(x, value);
+  if (c === 0) {
+    pres.contents = true;
+    return [
+      left,
+      right
+    ];
+  }
+  if (c < 0) {
+    let match = splitPivot(left, x, pres, cmp);
+    return [
+      match[0],
+      join(match[1], value, right)
+    ];
+  }
+  let match$1 = splitPivot(right, x, pres, cmp);
+  return [
+    join(left, value, match$1[0]),
+    match$1[1]
   ];
 }
 
 function union(s1, s2, cmp) {
-  if (typeof s1 !== "object") {
+  if (s1 === undefined) {
     return s2;
   }
-  let h1 = s1.height;
+  let l1 = s1.left;
   let v1 = s1.value;
-  if (typeof s2 !== "object") {
+  let r1 = s1.right;
+  let h1 = s1.height;
+  if (s2 === undefined) {
     return s1;
   }
+  let l2 = s2.left;
+  let v2 = s2.value;
+  let r2 = s2.right;
+  let h2 = s2.height;
   if (s1 === s2) {
     return s1;
   }
-  let h2 = s2.height;
-  let v2 = s2.value;
   if (h1 >= h2) {
     if (h2 === 1) {
       return add(s1, v2, cmp);
     }
-    let match = split(s2, v1, cmp);
-    return join(union(s1.left, match[0], cmp), v1, union(s1.right, match[2], cmp));
+    let match = splitNoPivot(s2, v1, cmp);
+    return join(union(l1, match[0], cmp), v1, union(r1, match[1], cmp));
   }
   if (h1 === 1) {
     return add(s2, v1, cmp);
   }
-  let match$1 = split(s1, v2, cmp);
-  return join(union(match$1[0], s2.left, cmp), v2, union(match$1[2], s2.right, cmp));
+  let match$1 = splitNoPivot(s1, v2, cmp);
+  return join(union(match$1[0], l2, cmp), v2, union(match$1[1], r2, cmp));
 }
 
 function intersection(s1, s2, cmp) {
-  if (typeof s1 !== "object") {
-    return "Empty";
+  if (s1 === undefined) {
+    return;
   }
-  if (typeof s2 !== "object") {
-    return "Empty";
+  if (s2 === undefined) {
+    return;
   }
+  let l1 = s1.left;
+  let v1 = s1.value;
+  let r1 = s1.right;
   if (s1 === s2) {
     return s1;
   }
-  let r1 = s1.right;
-  let v1 = s1.value;
-  let l1 = s1.left;
-  let match = split(s2, v1, cmp);
-  let r2 = match[2];
+  let pres = {
+    contents: false
+  };
+  let match = splitPivot(s2, v1, pres, cmp);
+  let r2 = match[1];
   let l2 = match[0];
-  if (match[1]) {
+  if (pres.contents) {
     return join(intersection(l1, l2, cmp), v1, intersection(r1, r2, cmp));
   } else {
     return concat(intersection(l1, l2, cmp), intersection(r1, r2, cmp));
@@ -401,22 +456,25 @@ function intersection(s1, s2, cmp) {
 }
 
 function difference(s1, s2, cmp) {
-  if (typeof s1 !== "object") {
-    return "Empty";
+  if (s1 === undefined) {
+    return;
   }
-  if (typeof s2 !== "object") {
+  if (s2 === undefined) {
     return s1;
   }
-  if (s1 === s2) {
-    return "Empty";
-  }
-  let r1 = s1.right;
-  let v1 = s1.value;
   let l1 = s1.left;
-  let match = split(s2, v1, cmp);
-  let r2 = match[2];
+  let v1 = s1.value;
+  let r1 = s1.right;
+  if (s1 === s2) {
+    return;
+  }
+  let pres = {
+    contents: false
+  };
+  let match = splitPivot(s2, v1, pres, cmp);
+  let r2 = match[1];
   let l2 = match[0];
-  if (match[1]) {
+  if (pres.contents) {
     return concat(difference(l1, l2, cmp), difference(r1, r2, cmp));
   } else {
     return join(difference(l1, l2, cmp), v1, difference(r1, r2, cmp));
@@ -424,40 +482,41 @@ function difference(s1, s2, cmp) {
 }
 
 function symmetricDifference(s1, s2, cmp) {
-  if (typeof s1 !== "object") {
+  if (s1 === undefined) {
     return s2;
   }
-  if (typeof s2 !== "object") {
+  if (s2 === undefined) {
     return s1;
   }
-  if (s1 === s2) {
-    return "Empty";
-  }
-  let r1 = s1.right;
-  let v1 = s1.value;
   let l1 = s1.left;
-  let match = split(s2, v1, cmp);
-  let r2 = match[2];
+  let v1 = s1.value;
+  let r1 = s1.right;
+  if (s1 === s2) {
+    return;
+  }
+  let pres = {
+    contents: false
+  };
+  let match = splitPivot(s2, v1, pres, cmp);
+  let r2 = match[1];
   let l2 = match[0];
-  if (match[1]) {
+  if (pres.contents) {
     return concat(symmetricDifference(l1, l2, cmp), symmetricDifference(r1, r2, cmp));
   } else {
     return join(symmetricDifference(l1, l2, cmp), v1, symmetricDifference(r1, r2, cmp));
   }
 }
 
-function consEnum(_t, _e) {
+function consEnum(_t, _acc) {
   while (true) {
-    let e = _e;
+    let acc = _acc;
     let t = _t;
-    if (typeof t !== "object") {
-      return e;
+    if (t === undefined) {
+      return acc;
     }
-    _e = {
-      TAG: "More",
-      _0: t.value,
-      _1: t.right,
-      _2: e
+    _acc = {
+      hd: t,
+      tl: acc
     };
     _t = t.left;
     continue;
@@ -467,52 +526,55 @@ function consEnum(_t, _e) {
 function compare(s1, s2, cmp) {
   if (s1 === s2) {
     return 0;
-  }
-  let _e1 = consEnum(s1, "End");
-  let _e2 = consEnum(s2, "End");
-  while (true) {
-    let e2 = _e2;
-    let e1 = _e1;
-    if (typeof e1 !== "object") {
-      if (typeof e2 !== "object") {
-        return 0;
-      } else {
-        return -1;
+  } else {
+    let _e1 = consEnum(s1, /* [] */0);
+    let _e2 = consEnum(s2, /* [] */0);
+    while (true) {
+      let e2 = _e2;
+      let e1 = _e1;
+      if (e1 === 0) {
+        if (e2 !== 0) {
+          return -1;
+        } else {
+          return 0;
+        }
       }
-    }
-    if (typeof e2 !== "object") {
-      return 1;
-    }
-    let c = cmp(e1._0, e2._0);
-    if (!Stdlib_Ordering.isEqual(c)) {
-      return c;
-    }
-    _e2 = consEnum(e2._1, e2._2);
-    _e1 = consEnum(e1._1, e1._2);
-    continue;
-  };
+      if (e2 === 0) {
+        return 1;
+      }
+      let n2 = e2.hd;
+      let n1 = e1.hd;
+      let c = cmp(n1.value, n2.value);
+      if (c !== 0) {
+        return c;
+      }
+      _e2 = consEnum(n2.right, e2.tl);
+      _e1 = consEnum(n1.right, e1.tl);
+      continue;
+    };
+  }
 }
 
 function isSubsetOf(_s1, _s2, cmp) {
   while (true) {
     let s2 = _s2;
     let s1 = _s1;
-    if (typeof s1 !== "object") {
+    if (s1 === undefined) {
       return true;
     }
-    let r1 = s1.right;
-    let v1 = s1.value;
     let l1 = s1.left;
-    if (typeof s2 !== "object") {
+    let v1 = s1.value;
+    let r1 = s1.right;
+    if (s2 === undefined) {
       return false;
     }
+    let l2 = s2.left;
+    let r2 = s2.right;
     if (s1 === s2) {
       return true;
     }
-    let r2 = s2.right;
-    let l2 = s2.left;
     let c = cmp(v1, s2.value);
-    if (Stdlib_Ordering.isEqual(c)) {
+    if (c === 0) {
       if (!isSubsetOf(l1, l2, cmp)) {
         return false;
       }
@@ -520,12 +582,11 @@ function isSubsetOf(_s1, _s2, cmp) {
       _s1 = r1;
       continue;
     }
-    if (Stdlib_Ordering.isLess(c)) {
+    if (c < 0) {
       if (!isSubsetOf({
-          TAG: "Node",
           left: l1,
           value: v1,
-          right: "Empty",
+          right: undefined,
           height: 0
         }, l2, cmp)) {
         return false;
@@ -534,8 +595,7 @@ function isSubsetOf(_s1, _s2, cmp) {
       continue;
     }
     if (!isSubsetOf({
-        TAG: "Node",
-        left: "Empty",
+        left: undefined,
         value: v1,
         right: r1,
         height: 0
@@ -547,22 +607,264 @@ function isSubsetOf(_s1, _s2, cmp) {
   };
 }
 
-function toArray(t) {
-  let out = [];
-  let visit = _node => {
+function balMutate(nt) {
+  let l = nt.left;
+  let r = nt.right;
+  let hl = height(l);
+  let hr = height(r);
+  if (hl > (2 + hr | 0)) {
+    if (l === undefined) {
+      return nt;
+    }
+    let ll = l.left;
+    let lr = l.right;
+    let hll = height(ll);
+    let hlr = height(lr);
+    if (hll >= hlr) {
+      let nth = (
+        hlr >= hr ? hlr : hr
+      ) + 1 | 0;
+      nt.height = nth;
+      nt.left = lr;
+      l.right = nt;
+      l.height = (
+        hll >= nth ? hll : nth
+      ) + 1 | 0;
+      return l;
+    }
+    if (lr === undefined) {
+      return nt;
+    }
+    let lrl = lr.left;
+    let lrr = lr.right;
+    let hlrl = height(lrl);
+    let hlrr = height(lrr);
+    let lnh = (
+      hll >= hlrl ? hll : hlrl
+    ) + 1 | 0;
+    l.right = lrl;
+    l.height = lnh;
+    let nth$1 = (
+      hlrr >= hr ? hlrr : hr
+    ) + 1 | 0;
+    nt.left = lrr;
+    nt.height = nth$1;
+    lr.left = l;
+    lr.right = nt;
+    lr.height = (
+      lnh >= nth$1 ? lnh : nth$1
+    ) + 1 | 0;
+    return lr;
+  }
+  if (hr > (2 + hl | 0)) {
+    if (r === undefined) {
+      return nt;
+    }
+    let rl = r.left;
+    let rr = r.right;
+    let hrl = height(rl);
+    let hrr = height(rr);
+    if (hrr >= hrl) {
+      let nth$2 = (
+        hl >= hrl ? hl : hrl
+      ) + 1 | 0;
+      nt.height = nth$2;
+      nt.right = rl;
+      r.left = nt;
+      r.height = (
+        nth$2 >= hrr ? nth$2 : hrr
+      ) + 1 | 0;
+      return r;
+    }
+    if (rl === undefined) {
+      return nt;
+    }
+    let rll = rl.left;
+    let rlr = rl.right;
+    let hrll = height(rll);
+    let hrlr = height(rlr);
+    let nth$3 = (
+      hl >= hrll ? hl : hrll
+    ) + 1 | 0;
+    nt.right = rll;
+    nt.height = nth$3;
+    let rnh = (
+      hrlr >= hrr ? hrlr : hrr
+    ) + 1 | 0;
+    r.left = rlr;
+    r.height = rnh;
+    rl.left = nt;
+    rl.right = r;
+    rl.height = (
+      nth$3 >= rnh ? nth$3 : rnh
+    ) + 1 | 0;
+    return rl;
+  }
+  nt.height = (
+    hl >= hr ? hl : hr
+  ) + 1 | 0;
+  return nt;
+}
+
+function addMutate(t, x, cmp) {
+  if (t === undefined) {
+    return singleton(x);
+  }
+  let c = cmp(x, t.value);
+  if (c === 0) {
+    return t;
+  } else {
+    if (c < 0) {
+      t.left = addMutate(t.left, x, cmp);
+    } else {
+      t.right = addMutate(t.right, x, cmp);
+    }
+    return balMutate(t);
+  }
+}
+
+function fromSortedArrayAux(arr, off, len) {
+  switch (len) {
+    case 0 :
+      return;
+    case 1 :
+      return singleton(arr[off]);
+    case 2 :
+      let x0 = arr[off];
+      let x1 = arr[off + 1 | 0];
+      return {
+        left: singleton(x0),
+        value: x1,
+        right: undefined,
+        height: 2
+      };
+    case 3 :
+      let x0$1 = arr[off];
+      let x1$1 = arr[off + 1 | 0];
+      let x2 = arr[off + 2 | 0];
+      return {
+        left: singleton(x0$1),
+        value: x1$1,
+        right: singleton(x2),
+        height: 2
+      };
+    default:
+      let nl = len / 2 | 0;
+      let left = fromSortedArrayAux(arr, off, nl);
+      let mid = arr[off + nl | 0];
+      let right = fromSortedArrayAux(arr, (off + nl | 0) + 1 | 0, (len - nl | 0) - 1 | 0);
+      return create(left, mid, right);
+  }
+}
+
+function fromSortedArrayRevAux(arr, off, len) {
+  switch (len) {
+    case 0 :
+      return;
+    case 1 :
+      return singleton(arr[off]);
+    case 2 :
+      let x0 = arr[off];
+      let x1 = arr[off - 1 | 0];
+      return {
+        left: singleton(x0),
+        value: x1,
+        right: undefined,
+        height: 2
+      };
+    case 3 :
+      let x0$1 = arr[off];
+      let x1$1 = arr[off - 1 | 0];
+      let x2 = arr[off - 2 | 0];
+      return {
+        left: singleton(x0$1),
+        value: x1$1,
+        right: singleton(x2),
+        height: 2
+      };
+    default:
+      let nl = len / 2 | 0;
+      let left = fromSortedArrayRevAux(arr, off, nl);
+      let mid = arr[off - nl | 0];
+      let right = fromSortedArrayRevAux(arr, (off - nl | 0) - 1 | 0, (len - nl | 0) - 1 | 0);
+      return create(left, mid, right);
+  }
+}
+
+function strictlySortedLength(arr, cmp) {
+  let len = arr.length;
+  if (len === 0 || len === 1) {
+    return len;
+  }
+  let x0 = arr[0];
+  let x1 = arr[1];
+  let c = cmp(x0, x1);
+  if (c === 0) {
+    return 1;
+  }
+  if (c < 0) {
+    let _prev = x1;
+    let _i = 2;
     while (true) {
-      let node = _node;
-      if (typeof node !== "object") {
-        return;
+      let i = _i;
+      let prev = _prev;
+      if (i >= len) {
+        return len;
       }
-      visit(node.left);
-      out.push(node.value);
-      _node = node.right;
+      let cur = arr[i];
+      if (cmp(prev, cur) >= 0) {
+        return i;
+      }
+      _i = i + 1 | 0;
+      _prev = cur;
       continue;
     };
+  }
+  let _prev$1 = x1;
+  let _i$1 = 2;
+  while (true) {
+    let i$1 = _i$1;
+    let prev$1 = _prev$1;
+    if (i$1 >= len) {
+      return -len | 0;
+    }
+    let cur$1 = arr[i$1];
+    if (cmp(prev$1, cur$1) <= 0) {
+      return -i$1 | 0;
+    }
+    _i$1 = i$1 + 1 | 0;
+    _prev$1 = cur$1;
+    continue;
   };
-  visit(t);
-  return out;
+}
+
+function fillArrayNode(_n, _i, arr) {
+  while (true) {
+    let i = _i;
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    let next = l !== undefined ? fillArrayNode(l, i, arr) : i;
+    arr[next] = v;
+    let rnext = next + 1 | 0;
+    if (r === undefined) {
+      return rnext;
+    }
+    _i = rnext;
+    _n = r;
+    continue;
+  };
+}
+
+function toArray(t) {
+  if (t === undefined) {
+    return [];
+  }
+  let len = sizeNode(t);
+  let arr = new Array(len);
+  fillArrayNode(t, 0, arr);
+  return arr;
 }
 
 function toList(t) {
@@ -570,65 +872,111 @@ function toList(t) {
     while (true) {
       let acc = _acc;
       let node = _node;
-      if (typeof node !== "object") {
+      if (node === undefined) {
         return acc;
       }
+      let left = node.left;
+      let right = node.right;
       _acc = {
         hd: node.value,
-        tl: visit(node.right, acc)
+        tl: visit(right, acc)
       };
-      _node = node.left;
+      _node = left;
       continue;
     };
   };
   return visit(t, /* [] */0);
 }
 
-function filter(t, pred) {
-  if (typeof t !== "object") {
-    return "Empty";
-  }
-  let right = t.right;
-  let value = t.value;
-  let left = t.left;
-  let newLeft = filter(left, pred);
-  let keep = pred(value);
-  let newRight = filter(right, pred);
-  if (keep) {
-    if (newLeft === left && newRight === right) {
-      return t;
-    } else {
-      return join(newLeft, value, newRight);
+function fillArrayWithFilter(_n, _i, arr, pred) {
+  while (true) {
+    let i = _i;
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    let next = l !== undefined ? fillArrayWithFilter(l, i, arr, pred) : i;
+    let rnext = pred(v) ? (arr[next] = v, next + 1 | 0) : next;
+    if (r === undefined) {
+      return rnext;
     }
+    _i = rnext;
+    _n = r;
+    continue;
+  };
+}
+
+function filter(t, pred) {
+  if (t === undefined) {
+    return;
+  }
+  let len = sizeNode(t);
+  let arr = new Array(len);
+  let count = fillArrayWithFilter(t, 0, arr, pred);
+  if (count === 0) {
+    return;
+  } else if (count === len) {
+    return t;
   } else {
-    return concat(newLeft, newRight);
+    return fromSortedArrayAux(arr, 0, count);
   }
 }
 
+function fillArrayWithPartition(_n, cursor, arr, pred) {
+  while (true) {
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    if (l !== undefined) {
+      fillArrayWithPartition(l, cursor, arr, pred);
+    }
+    if (pred(v)) {
+      let c = cursor.forward;
+      arr[c] = v;
+      cursor.forward = c + 1 | 0;
+    } else {
+      let c$1 = cursor.backward;
+      arr[c$1] = v;
+      cursor.backward = c$1 - 1 | 0;
+    }
+    if (r === undefined) {
+      return;
+    }
+    _n = r;
+    continue;
+  };
+}
+
 function partition(t, pred) {
-  if (typeof t !== "object") {
+  if (t === undefined) {
     return [
-      "Empty",
-      "Empty"
+      undefined,
+      undefined
     ];
   }
-  let value = t.value;
-  let match = partition(t.left, pred);
-  let lf = match[1];
-  let lt = match[0];
-  let keep = pred(value);
-  let match$1 = partition(t.right, pred);
-  let rf = match$1[1];
-  let rt = match$1[0];
-  if (keep) {
+  let len = sizeNode(t);
+  let arr = new Array(len);
+  let cursor = {
+    forward: 0,
+    backward: len - 1 | 0
+  };
+  fillArrayWithPartition(t, cursor, arr, pred);
+  let forward = cursor.forward;
+  if (forward === len) {
     return [
-      join(lt, value, rt),
-      concat(lf, rf)
+      t,
+      undefined
+    ];
+  } else if (forward === 0) {
+    return [
+      undefined,
+      t
     ];
   } else {
     return [
-      concat(lt, rt),
-      join(lf, value, rf)
+      fromSortedArrayAux(arr, 0, forward),
+      fromSortedArrayRevAux(arr, len - 1 | 0, len - forward | 0)
     ];
   }
 }
@@ -636,42 +984,57 @@ function partition(t, pred) {
 function forEach(_t, f) {
   while (true) {
     let t = _t;
-    if (typeof t !== "object") {
+    if (t === undefined) {
       return;
     }
-    forEach(t.left, f);
+    let left = t.left;
+    let right = t.right;
+    forEach(left, f);
     f(t.value);
-    _t = t.right;
+    _t = right;
     continue;
   };
 }
 
-function reduce(_t, _init, f) {
+function reduceNode(_n, _init, f) {
   while (true) {
     let init = _init;
-    let t = _t;
-    if (typeof t !== "object") {
-      return init;
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    let accLeft = l !== undefined ? reduceNode(l, init, f) : init;
+    let accMid = f(accLeft, v);
+    if (r === undefined) {
+      return accMid;
     }
-    let accLeft = reduce(t.left, init, f);
-    let accMid = f(accLeft, t.value);
     _init = accMid;
-    _t = t.right;
+    _n = r;
     continue;
   };
+}
+
+function reduce(t, init, f) {
+  if (t !== undefined) {
+    return reduceNode(t, init, f);
+  } else {
+    return init;
+  }
 }
 
 function reduceRight(_t, _init, f) {
   while (true) {
     let init = _init;
     let t = _t;
-    if (typeof t !== "object") {
+    if (t === undefined) {
       return init;
     }
-    let accRight = reduceRight(t.right, init, f);
+    let left = t.left;
+    let right = t.right;
+    let accRight = reduceRight(right, init, f);
     let accMid = f(accRight, t.value);
     _init = accMid;
-    _t = t.left;
+    _t = left;
     continue;
   };
 }
@@ -679,13 +1042,15 @@ function reduceRight(_t, _init, f) {
 function some(_t, pred) {
   while (true) {
     let t = _t;
-    if (typeof t !== "object") {
+    if (t === undefined) {
       return false;
     }
-    if (some(t.left, pred) || pred(t.value)) {
+    let left = t.left;
+    let right = t.right;
+    if (some(left, pred) || pred(t.value)) {
       return true;
     }
-    _t = t.right;
+    _t = right;
     continue;
   };
 }
@@ -693,13 +1058,15 @@ function some(_t, pred) {
 function every(_t, pred) {
   while (true) {
     let t = _t;
-    if (typeof t !== "object") {
+    if (t === undefined) {
       return true;
     }
-    if (!(every(t.left, pred) && pred(t.value))) {
+    let left = t.left;
+    let right = t.right;
+    if (!(every(left, pred) && pred(t.value))) {
       return false;
     }
-    _t = t.right;
+    _t = right;
     continue;
   };
 }
@@ -707,18 +1074,20 @@ function every(_t, pred) {
 function find(_t, pred) {
   while (true) {
     let t = _t;
-    if (typeof t !== "object") {
+    if (t === undefined) {
       return;
     }
+    let left = t.left;
     let value = t.value;
-    let found = find(t.left, pred);
+    let right = t.right;
+    let found = find(left, pred);
     if (found !== undefined) {
       return found;
     }
     if (pred(value)) {
       return Primitive_option.some(value);
     }
-    _t = t.right;
+    _t = right;
     continue;
   };
 }
@@ -727,59 +1096,45 @@ function makeWithOrd(cmp) {
   let fromArray = arr => {
     let len = arr.length;
     if (len === 0) {
-      return "Empty";
+      return;
     }
-    if (len === 1) {
-      return singleton(arr[0]);
+    let next = strictlySortedLength(arr, cmp);
+    let match;
+    if (next >= 0) {
+      match = [
+        fromSortedArrayAux(arr, 0, next),
+        next
+      ];
+    } else {
+      let n = -next | 0;
+      match = [
+        fromSortedArrayRevAux(arr, n - 1 | 0, n),
+        n
+      ];
     }
-    let sorted = arr.toSorted(cmp);
-    let first = sorted[0];
-    let unique = [first];
-    let dedup = (_i, _prev) => {
-      while (true) {
-        let prev = _prev;
-        let i = _i;
-        if (i >= len) {
-          return;
-        }
-        let cur = sorted[i];
-        if (Stdlib_Ordering.isEqual(cmp(prev, cur))) {
-          _i = i + 1 | 0;
-          continue;
-        }
-        unique.push(cur);
-        _prev = cur;
-        _i = i + 1 | 0;
-        continue;
-      };
-    };
-    dedup(1, first);
-    let start = 0;
-    let stop = unique.length - 1 | 0;
-    let build = (lo, hi) => {
-      if (lo > hi) {
-        return "Empty";
+    let _acc = match[0];
+    let _i = match[1];
+    while (true) {
+      let i = _i;
+      let acc = _acc;
+      if (i >= len) {
+        return acc;
       }
-      if (lo === hi) {
-        return singleton(unique[lo]);
-      }
-      let mid = lo + ((hi - lo | 0) / 2 | 0) | 0;
-      let left = build(lo, mid - 1 | 0);
-      let right = build(mid + 1 | 0, hi);
-      return create(left, unique[mid], right);
+      _i = i + 1 | 0;
+      _acc = addMutate(acc, arr[i], cmp);
+      continue;
     };
-    return build(start, stop);
   };
   let fromList = xs => {
     let _rest = xs;
-    let _acc = "Empty";
+    let _acc;
     while (true) {
       let acc = _acc;
       let rest = _rest;
       if (rest === 0) {
         return acc;
       }
-      _acc = add(acc, rest.hd, cmp);
+      _acc = addMutate(acc, rest.hd, cmp);
       _rest = rest.tl;
       continue;
     };
@@ -788,18 +1143,20 @@ function makeWithOrd(cmp) {
     let _t = s;
     while (true) {
       let t = _t;
-      if (typeof t !== "object") {
+      if (t === undefined) {
         return false;
       }
+      let left = t.left;
+      let right = t.right;
       let c = cmp(x, t.value);
-      if (Stdlib_Ordering.isEqual(c)) {
+      if (c === 0) {
         return true;
       }
-      if (Stdlib_Ordering.isLess(c)) {
-        _t = t.left;
+      if (c < 0) {
+        _t = left;
         continue;
       }
-      _t = t.right;
+      _t = right;
       continue;
     };
   };
@@ -813,43 +1170,54 @@ function makeWithOrd(cmp) {
   let isSubsetOf$1 = (s1, s2) => isSubsetOf(s1, s2, cmp);
   let isSupersetOf = (s1, s2) => isSubsetOf(s2, s1, cmp);
   let isDisjointFrom = (s1, s2) => {
-    if (typeof s1 !== "object") {
-      return true;
-    }
-    if (typeof s2 !== "object") {
-      return true;
-    }
-    if (s1 === s2) {
-      return false;
-    }
-    let _e1 = consEnum(s1, "End");
-    let _e2 = consEnum(s2, "End");
-    while (true) {
-      let e2 = _e2;
-      let e1 = _e1;
-      if (typeof e1 !== "object") {
-        return true;
-      }
-      if (typeof e2 !== "object") {
-        return true;
-      }
-      let c = cmp(e1._0, e2._0);
-      if (Stdlib_Ordering.isEqual(c)) {
+    if (s1 !== undefined && s2 !== undefined) {
+      if (s1 === s2) {
         return false;
+      } else {
+        let _e1 = consEnum(s1, /* [] */0);
+        let _e2 = consEnum(s2, /* [] */0);
+        while (true) {
+          let e2 = _e2;
+          let e1 = _e1;
+          if (e1 === 0) {
+            return true;
+          }
+          if (e2 === 0) {
+            return true;
+          }
+          let n2 = e2.hd;
+          let n1 = e1.hd;
+          let c = cmp(n1.value, n2.value);
+          if (c === 0) {
+            return false;
+          }
+          if (c < 0) {
+            _e1 = consEnum(n1.right, e1.tl);
+            continue;
+          }
+          _e2 = consEnum(n2.right, e2.tl);
+          continue;
+        };
       }
-      if (Stdlib_Ordering.isLess(c)) {
-        _e1 = consEnum(e1._1, e1._2);
-        continue;
-      }
-      _e2 = consEnum(e2._1, e2._2);
-      continue;
-    };
+    } else {
+      return true;
+    }
   };
-  let equal = (s1, s2) => Stdlib_Ordering.isEqual(compare(s1, s2, cmp));
+  let equal = (s1, s2) => compare(s1, s2, cmp) === 0;
   let compare$1 = (s1, s2) => compare(s1, s2, cmp);
-  let split$1 = (s, x) => split(s, x, cmp);
+  let split = (s, x) => {
+    let pres = {
+      contents: false
+    };
+    let match = splitPivot(s, x, pres, cmp);
+    return [
+      match[0],
+      pres.contents,
+      match[1]
+    ];
+  };
   return {
-    empty: "Empty",
+    empty: undefined,
     singleton: singleton,
     fromArray: fromArray,
     toArray: toArray,
@@ -874,7 +1242,7 @@ function makeWithOrd(cmp) {
     max: max,
     popMin: popMin,
     popMax: popMax,
-    split: split$1,
+    split: split,
     filter: filter,
     partition: partition,
     forEach: forEach,
