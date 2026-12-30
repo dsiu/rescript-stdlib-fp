@@ -160,36 +160,40 @@ module Tree = {
       }
     }
 
-  let rec popMinNode = (l: t<'k, 'v>, k: 'k, v: 'v, r: t<'k, 'v>): ('k, 'v, t<'k, 'v>) =>
-    switch l {
-    | None => (k, v, r)
-    | Some(ln) =>
-      let (mk, mv, l') = popMinNode(ln.left, ln.key, ln.value, ln.right)
-      (mk, mv, bal(l', k, v, r))
+  let rec removeMinWithRef = (n: node<'k, 'v>, minNodeRef: ref<node<'k, 'v>>): t<'k, 'v> =>
+    switch n.left {
+    | None =>
+      minNodeRef.contents = n
+      n.right
+    | Some(ln) => bal(removeMinWithRef(ln, minNodeRef), n.key, n.value, n.right)
     }
 
-  let rec popMaxNode = (l: t<'k, 'v>, k: 'k, v: 'v, r: t<'k, 'v>): ('k, 'v, t<'k, 'v>) =>
-    switch r {
-    | None => (k, v, l)
-    | Some(rn) =>
-      let (mk, mv, r') = popMaxNode(rn.left, rn.key, rn.value, rn.right)
-      (mk, mv, bal(l, k, v, r'))
+  let rec removeMaxWithRef = (n: node<'k, 'v>, maxNodeRef: ref<node<'k, 'v>>): t<'k, 'v> =>
+    switch n.right {
+    | None =>
+      maxNodeRef.contents = n
+      n.left
+    | Some(rn) => bal(n.left, n.key, n.value, removeMaxWithRef(rn, maxNodeRef))
     }
 
   let popMin = (t: t<'k, 'v>): option<(('k, 'v), t<'k, 'v>)> =>
     switch t {
     | None => None
     | Some(n) =>
-      let (mk, mv, rest) = popMinNode(n.left, n.key, n.value, n.right)
-      Some(((mk, mv), rest))
+      let minNodeRef = ref(n)
+      let rest = removeMinWithRef(n, minNodeRef)
+      let minNode = minNodeRef.contents
+      Some(((minNode.key, minNode.value), rest))
     }
 
   let popMax = (t: t<'k, 'v>): option<(('k, 'v), t<'k, 'v>)> =>
     switch t {
     | None => None
     | Some(n) =>
-      let (mk, mv, rest) = popMaxNode(n.left, n.key, n.value, n.right)
-      Some(((mk, mv), rest))
+      let maxNodeRef = ref(n)
+      let rest = removeMaxWithRef(n, maxNodeRef)
+      let maxNode = maxNodeRef.contents
+      Some(((maxNode.key, maxNode.value), rest))
     }
 
   let mergeNodes = (t1: t<'k, 'v>, t2: t<'k, 'v>): t<'k, 'v> =>
@@ -197,8 +201,14 @@ module Tree = {
     | (None, t) => t
     | (t, None) => t
     | (_, Some(n2)) =>
-      let (mk, mv, r') = popMinNode(n2.left, n2.key, n2.value, n2.right)
-      bal(t1, mk, mv, r')
+      switch n2.left {
+      | None => bal(t1, n2.key, n2.value, n2.right)
+      | Some(ln) =>
+        let minNodeRef = ref(ln)
+        let l' = removeMinWithRef(ln, minNodeRef)
+        let minNode = minNodeRef.contents
+        bal(t1, minNode.key, minNode.value, bal(l', n2.key, n2.value, n2.right))
+      }
     }
 
   let concat = (t1: t<'k, 'v>, t2: t<'k, 'v>): t<'k, 'v> =>
@@ -206,8 +216,14 @@ module Tree = {
     | (None, t) => t
     | (t, None) => t
     | (_, Some(n2)) =>
-      let (mk, mv, r') = popMinNode(n2.left, n2.key, n2.value, n2.right)
-      join(t1, mk, mv, r')
+      switch n2.left {
+      | None => join(t1, n2.key, n2.value, n2.right)
+      | Some(ln) =>
+        let minNodeRef = ref(ln)
+        let l' = removeMinWithRef(ln, minNodeRef)
+        let minNode = minNodeRef.contents
+        join(t1, minNode.key, minNode.value, bal(l', n2.key, n2.value, n2.right))
+      }
     }
 
   let concatOrJoin = (t1: t<'k, 'v>, k: 'k, vOpt: option<'v>, t2: t<'k, 'v>): t<'k, 'v> =>
@@ -222,10 +238,22 @@ module Tree = {
     | Some(_) => false
     }
 
-  let rec size = (t: t<'k, 'v>): int =>
+  let rec sizeNode = (n: node<'k, 'v>): int => {
+    let sizeL = switch n.left {
+    | None => 0
+    | Some(ln) => sizeNode(ln)
+    }
+    let sizeR = switch n.right {
+    | None => 0
+    | Some(rn) => sizeNode(rn)
+    }
+    1 + sizeL + sizeR
+  }
+
+  let size = (t: t<'k, 'v>): int =>
     switch t {
     | None => 0
-    | Some(n) => 1 + size(n.left) + size(n.right)
+    | Some(n) => sizeNode(n)
     }
 
   let rec get = (t: t<'k, 'v>, key: 'k, cmp: ('k, 'k) => Ordering.t): option<'v> =>
@@ -366,6 +394,8 @@ module Tree = {
         }
       }
     }
+
+  @new external makeUninitializedUnsafe: int => array<'a> = "Array"
 
   let rec fromSortedArray = (arr: array<('k, 'v)>, lo: int, hi: int): t<'k, 'v> =>
     if lo > hi {
@@ -609,20 +639,62 @@ module Tree = {
     }
   }
 
-  let rec fillEntries = (t: t<'k, 'v>, acc: array<('k, 'v)>): unit =>
-    switch t {
-    | None => ()
-    | Some(n) =>
-      fillEntries(n.left, acc)
-      Array.push(acc, (n.key, n.value))
-      fillEntries(n.right, acc)
+  let rec fromSortedKeyValArrays = (
+    ks: array<'k>,
+    vs: array<'v>,
+    lo: int,
+    hi: int,
+  ): t<'k, 'v> =>
+    if lo > hi {
+      None
+    } else if lo == hi {
+      singleton(Array.getUnsafe(ks, lo), Array.getUnsafe(vs, lo))
+    } else {
+      let mid = lo + (hi - lo) / 2
+      let left = fromSortedKeyValArrays(ks, vs, lo, mid - 1)
+      let right = fromSortedKeyValArrays(ks, vs, mid + 1, hi)
+      create(left, Array.getUnsafe(ks, mid), Array.getUnsafe(vs, mid), right)
     }
 
-  let toArray = (t: t<'k, 'v>): array<('k, 'v)> => {
-    let acc = []
-    fillEntries(t, acc)
-    acc
+  let rec fromSortedKeyValArraysRev = (
+    ks: array<'k>,
+    vs: array<'v>,
+    lo: int,
+    hi: int,
+  ): t<'k, 'v> =>
+    if lo > hi {
+      None
+    } else if lo == hi {
+      singleton(Array.getUnsafe(ks, lo), Array.getUnsafe(vs, lo))
+    } else {
+      let mid = lo + (hi - lo) / 2
+      let left = fromSortedKeyValArraysRev(ks, vs, mid + 1, hi)
+      let right = fromSortedKeyValArraysRev(ks, vs, lo, mid - 1)
+      create(left, Array.getUnsafe(ks, mid), Array.getUnsafe(vs, mid), right)
+    }
+
+  let rec fillEntriesNode = (n: node<'k, 'v>, arr: array<('k, 'v)>, idx: int): int => {
+    let idx = switch n.left {
+    | None => idx
+    | Some(ln) => fillEntriesNode(ln, arr, idx)
+    }
+    Array.setUnsafe(arr, idx, (n.key, n.value))
+    let idx = idx + 1
+    switch n.right {
+    | None => idx
+    | Some(rn) => fillEntriesNode(rn, arr, idx)
+    }
   }
+
+  let toArray = (t: t<'k, 'v>): array<('k, 'v)> =>
+    switch t {
+    | None => []
+    | Some(node) =>
+      let n = sizeNode(node)
+      let arr = makeUninitializedUnsafe(n)
+      let _ = fillEntriesNode(node, arr, 0)
+      arr
+    }
 
   let entries = toArray
 
@@ -637,127 +709,299 @@ module Tree = {
 
   let toList = (t: t<'k, 'v>): list<('k, 'v)> => toListAux(t, list{})
 
-  let rec fillKeys = (t: t<'k, 'v>, acc: array<'k>): unit =>
-    switch t {
-    | None => ()
-    | Some(n) =>
-      fillKeys(n.left, acc)
-      Array.push(acc, n.key)
-      fillKeys(n.right, acc)
+  let rec fillKeysNode = (n: node<'k, 'v>, arr: array<'k>, idx: int): int => {
+    let idx = switch n.left {
+    | None => idx
+    | Some(ln) => fillKeysNode(ln, arr, idx)
     }
-
-  let keys = (t: t<'k, 'v>): array<'k> => {
-    let acc = []
-    fillKeys(t, acc)
-    acc
+    Array.setUnsafe(arr, idx, n.key)
+    let idx = idx + 1
+    switch n.right {
+    | None => idx
+    | Some(rn) => fillKeysNode(rn, arr, idx)
+    }
   }
 
-  let rec fillValues = (t: t<'k, 'v>, acc: array<'v>): unit =>
+  let keys = (t: t<'k, 'v>): array<'k> =>
     switch t {
-    | None => ()
-    | Some(n) =>
-      fillValues(n.left, acc)
-      Array.push(acc, n.value)
-      fillValues(n.right, acc)
+    | None => []
+    | Some(node) =>
+      let n = sizeNode(node)
+      let arr = makeUninitializedUnsafe(n)
+      let _ = fillKeysNode(node, arr, 0)
+      arr
     }
 
-  let values = (t: t<'k, 'v>): array<'v> => {
-    let acc = []
-    fillValues(t, acc)
-    acc
+  let rec fillValuesNode = (n: node<'k, 'v>, arr: array<'v>, idx: int): int => {
+    let idx = switch n.left {
+    | None => idx
+    | Some(ln) => fillValuesNode(ln, arr, idx)
+    }
+    Array.setUnsafe(arr, idx, n.value)
+    let idx = idx + 1
+    switch n.right {
+    | None => idx
+    | Some(rn) => fillValuesNode(rn, arr, idx)
+    }
   }
 
-  let rec map = (t: t<'k, 'a>, f: 'a => 'b): t<'k, 'b> =>
+  let values = (t: t<'k, 'v>): array<'v> =>
     switch t {
-    | None => None
-    | Some(n) =>
-      let l' = map(n.left, f)
-      let v' = f(n.value)
-      let r' = map(n.right, f)
-      Some({left: l', key: n.key, value: v', right: r', height: n.height})
+    | None => []
+    | Some(node) =>
+      let n = sizeNode(node)
+      let arr = makeUninitializedUnsafe(n)
+      let _ = fillValuesNode(node, arr, 0)
+      arr
     }
 
-  let rec mapWithKey = (t: t<'k, 'a>, f: ('k, 'a) => 'b): t<'k, 'b> =>
+  let rec mapNode = (n: node<'k, 'a>, f: 'a => 'b): node<'k, 'b> => {
+    let l' = switch n.left {
+    | None => None
+    | Some(ln) => Some(mapNode(ln, f))
+    }
+    let v' = f(n.value)
+    let r' = switch n.right {
+    | None => None
+    | Some(rn) => Some(mapNode(rn, f))
+    }
+    {left: l', key: n.key, value: v', right: r', height: n.height}
+  }
+
+  let map = (t: t<'k, 'a>, f: 'a => 'b): t<'k, 'b> =>
     switch t {
     | None => None
-    | Some(n) =>
-      let l' = mapWithKey(n.left, f)
-      let v' = f(n.key, n.value)
-      let r' = mapWithKey(n.right, f)
-      Some({left: l', key: n.key, value: v', right: r', height: n.height})
+    | Some(n) => Some(mapNode(n, f))
     }
 
-  let rec filter = (t: t<'k, 'v>, pred: 'v => bool): t<'k, 'v> =>
+  let rec mapWithKeyNode = (n: node<'k, 'a>, f: ('k, 'a) => 'b): node<'k, 'b> => {
+    let l' = switch n.left {
+    | None => None
+    | Some(ln) => Some(mapWithKeyNode(ln, f))
+    }
+    let v' = f(n.key, n.value)
+    let r' = switch n.right {
+    | None => None
+    | Some(rn) => Some(mapWithKeyNode(rn, f))
+    }
+    {left: l', key: n.key, value: v', right: r', height: n.height}
+  }
+
+  let mapWithKey = (t: t<'k, 'a>, f: ('k, 'a) => 'b): t<'k, 'b> =>
     switch t {
     | None => None
-    | Some(n) =>
-      let left = n.left
-      let right = n.right
-      let l' = filter(left, pred)
-      let keep = pred(n.value)
-      let r' = filter(right, pred)
-      if keep {
-        if l' === left && r' === right {
-          t
-        } else {
-          join(l', n.key, n.value, r')
-        }
+    | Some(n) => Some(mapWithKeyNode(n, f))
+    }
+
+  let rec fillFilterNode = (
+    n: node<'k, 'v>,
+    pred: 'v => bool,
+    ks: array<'k>,
+    vs: array<'v>,
+    idx: int,
+  ): int => {
+    let idx = switch n.left {
+    | None => idx
+    | Some(ln) => fillFilterNode(ln, pred, ks, vs, idx)
+    }
+    let idx = if pred(n.value) {
+      Array.setUnsafe(ks, idx, n.key)
+      Array.setUnsafe(vs, idx, n.value)
+      idx + 1
+    } else {
+      idx
+    }
+    switch n.right {
+    | None => idx
+    | Some(rn) => fillFilterNode(rn, pred, ks, vs, idx)
+    }
+  }
+
+  let filter = (t: t<'k, 'v>, pred: 'v => bool): t<'k, 'v> =>
+    switch t {
+    | None => None
+    | Some(node) =>
+      let n = sizeNode(node)
+      let ks = makeUninitializedUnsafe(n)
+      let vs = makeUninitializedUnsafe(n)
+      let count = fillFilterNode(node, pred, ks, vs, 0)
+      if count == n {
+        t
+      } else if count == 0 {
+        None
       } else {
-        concat(l', r')
+        fromSortedKeyValArrays(ks, vs, 0, count - 1)
       }
     }
 
-  let rec filterWithKey = (t: t<'k, 'v>, pred: ('k, 'v) => bool): t<'k, 'v> =>
+  let rec fillFilterWithKeyNode = (
+    n: node<'k, 'v>,
+    pred: ('k, 'v) => bool,
+    ks: array<'k>,
+    vs: array<'v>,
+    idx: int,
+  ): int => {
+    let idx = switch n.left {
+    | None => idx
+    | Some(ln) => fillFilterWithKeyNode(ln, pred, ks, vs, idx)
+    }
+    let idx = if pred(n.key, n.value) {
+      Array.setUnsafe(ks, idx, n.key)
+      Array.setUnsafe(vs, idx, n.value)
+      idx + 1
+    } else {
+      idx
+    }
+    switch n.right {
+    | None => idx
+    | Some(rn) => fillFilterWithKeyNode(rn, pred, ks, vs, idx)
+    }
+  }
+
+  let filterWithKey = (t: t<'k, 'v>, pred: ('k, 'v) => bool): t<'k, 'v> =>
     switch t {
     | None => None
-    | Some(n) =>
-      let left = n.left
-      let right = n.right
-      let l' = filterWithKey(left, pred)
-      let keep = pred(n.key, n.value)
-      let r' = filterWithKey(right, pred)
-      if keep {
-        if l' === left && r' === right {
-          t
-        } else {
-          join(l', n.key, n.value, r')
-        }
+    | Some(node) =>
+      let n = sizeNode(node)
+      let ks = makeUninitializedUnsafe(n)
+      let vs = makeUninitializedUnsafe(n)
+      let count = fillFilterWithKeyNode(node, pred, ks, vs, 0)
+      if count == n {
+        t
+      } else if count == 0 {
+        None
       } else {
-        concat(l', r')
+        fromSortedKeyValArrays(ks, vs, 0, count - 1)
       }
     }
 
-  let rec filterMap = (t: t<'k, 'a>, f: 'a => option<'b>): t<'k, 'b> =>
+  let rec fillFilterMapNode = (
+    n: node<'k, 'a>,
+    f: 'a => option<'b>,
+    ks: array<'k>,
+    vs: array<'b>,
+    idx: int,
+  ): int => {
+    let idx = switch n.left {
+    | None => idx
+    | Some(ln) => fillFilterMapNode(ln, f, ks, vs, idx)
+    }
+    let idx = switch f(n.value) {
+    | Some(v') =>
+      Array.setUnsafe(ks, idx, n.key)
+      Array.setUnsafe(vs, idx, v')
+      idx + 1
+    | None => idx
+    }
+    switch n.right {
+    | None => idx
+    | Some(rn) => fillFilterMapNode(rn, f, ks, vs, idx)
+    }
+  }
+
+  let filterMap = (t: t<'k, 'a>, f: 'a => option<'b>): t<'k, 'b> =>
     switch t {
     | None => None
-    | Some(n) =>
-      let l' = filterMap(n.left, f)
-      let vOpt = f(n.value)
-      let r' = filterMap(n.right, f)
-      concatOrJoin(l', n.key, vOpt, r')
+    | Some(node) =>
+      let n = sizeNode(node)
+      let ks = makeUninitializedUnsafe(n)
+      let vs = makeUninitializedUnsafe(n)
+      let count = fillFilterMapNode(node, f, ks, vs, 0)
+      if count == 0 {
+        None
+      } else {
+        fromSortedKeyValArrays(ks, vs, 0, count - 1)
+      }
     }
 
-  let rec filterMapWithKey = (t: t<'k, 'a>, f: ('k, 'a) => option<'b>): t<'k, 'b> =>
+  let rec fillFilterMapWithKeyNode = (
+    n: node<'k, 'a>,
+    f: ('k, 'a) => option<'b>,
+    ks: array<'k>,
+    vs: array<'b>,
+    idx: int,
+  ): int => {
+    let idx = switch n.left {
+    | None => idx
+    | Some(ln) => fillFilterMapWithKeyNode(ln, f, ks, vs, idx)
+    }
+    let idx = switch f(n.key, n.value) {
+    | Some(v') =>
+      Array.setUnsafe(ks, idx, n.key)
+      Array.setUnsafe(vs, idx, v')
+      idx + 1
+    | None => idx
+    }
+    switch n.right {
+    | None => idx
+    | Some(rn) => fillFilterMapWithKeyNode(rn, f, ks, vs, idx)
+    }
+  }
+
+  let filterMapWithKey = (t: t<'k, 'a>, f: ('k, 'a) => option<'b>): t<'k, 'b> =>
     switch t {
     | None => None
-    | Some(n) =>
-      let l' = filterMapWithKey(n.left, f)
-      let vOpt = f(n.key, n.value)
-      let r' = filterMapWithKey(n.right, f)
-      concatOrJoin(l', n.key, vOpt, r')
+    | Some(node) =>
+      let n = sizeNode(node)
+      let ks = makeUninitializedUnsafe(n)
+      let vs = makeUninitializedUnsafe(n)
+      let count = fillFilterMapWithKeyNode(node, f, ks, vs, 0)
+      if count == 0 {
+        None
+      } else {
+        fromSortedKeyValArrays(ks, vs, 0, count - 1)
+      }
     }
 
-  let rec partition = (t: t<'k, 'v>, pred: ('k, 'v) => bool): (t<'k, 'v>, t<'k, 'v>) =>
+  let rec fillPartitionNode = (
+    n: node<'k, 'v>,
+    pred: ('k, 'v) => bool,
+    ks: array<'k>,
+    vs: array<'v>,
+    yesIdx: ref<int>,
+    noIdx: ref<int>,
+  ): unit => {
+    switch n.left {
+    | None => ()
+    | Some(ln) => fillPartitionNode(ln, pred, ks, vs, yesIdx, noIdx)
+    }
+    if pred(n.key, n.value) {
+      let i = yesIdx.contents
+      Array.setUnsafe(ks, i, n.key)
+      Array.setUnsafe(vs, i, n.value)
+      yesIdx.contents = i + 1
+    } else {
+      let i = noIdx.contents
+      Array.setUnsafe(ks, i, n.key)
+      Array.setUnsafe(vs, i, n.value)
+      noIdx.contents = i - 1
+    }
+    switch n.right {
+    | None => ()
+    | Some(rn) => fillPartitionNode(rn, pred, ks, vs, yesIdx, noIdx)
+    }
+  }
+
+  let partition = (t: t<'k, 'v>, pred: ('k, 'v) => bool): (t<'k, 'v>, t<'k, 'v>) =>
     switch t {
     | None => (None, None)
-    | Some(n) =>
-      let (lt, lf) = partition(n.left, pred)
-      let keep = pred(n.key, n.value)
-      let (rt, rf) = partition(n.right, pred)
-      if keep {
-        (join(lt, n.key, n.value, rt), concat(lf, rf))
+    | Some(node) =>
+      let n = sizeNode(node)
+      let ks = makeUninitializedUnsafe(n)
+      let vs = makeUninitializedUnsafe(n)
+      let yesIdx = ref(0)
+      let noIdx = ref(n - 1)
+      fillPartitionNode(node, pred, ks, vs, yesIdx, noIdx)
+      let yesCount = yesIdx.contents
+      if yesCount == n {
+        (t, None)
+      } else if yesCount == 0 {
+        (None, t)
       } else {
-        (concat(lt, rt), join(lf, n.key, n.value, rf))
+        (
+          fromSortedKeyValArrays(ks, vs, 0, yesCount - 1),
+          fromSortedKeyValArraysRev(ks, vs, yesCount, n - 1),
+        )
       }
     }
 
@@ -779,22 +1023,40 @@ module Tree = {
       forEachWithKey(n.right, f)
     }
 
-  let rec reduce = (t: t<'k, 'v>, acc: 'acc, f: ('acc, 'k, 'v) => 'acc): 'acc =>
+  let rec reduceNode = (n: node<'k, 'v>, acc: 'acc, f: ('acc, 'k, 'v) => 'acc): 'acc => {
+    let acc = switch n.left {
+    | None => acc
+    | Some(ln) => reduceNode(ln, acc, f)
+    }
+    let acc = f(acc, n.key, n.value)
+    switch n.right {
+    | None => acc
+    | Some(rn) => reduceNode(rn, acc, f)
+    }
+  }
+
+  let reduce = (t: t<'k, 'v>, acc: 'acc, f: ('acc, 'k, 'v) => 'acc): 'acc =>
     switch t {
     | None => acc
-    | Some(n) =>
-      let acc = reduce(n.left, acc, f)
-      let acc = f(acc, n.key, n.value)
-      reduce(n.right, acc, f)
+    | Some(n) => reduceNode(n, acc, f)
     }
 
-  let rec reduceRight = (t: t<'k, 'v>, acc: 'acc, f: ('acc, 'k, 'v) => 'acc): 'acc =>
+  let rec reduceRightNode = (n: node<'k, 'v>, acc: 'acc, f: ('acc, 'k, 'v) => 'acc): 'acc => {
+    let acc = switch n.right {
+    | None => acc
+    | Some(rn) => reduceRightNode(rn, acc, f)
+    }
+    let acc = f(acc, n.key, n.value)
+    switch n.left {
+    | None => acc
+    | Some(ln) => reduceRightNode(ln, acc, f)
+    }
+  }
+
+  let reduceRight = (t: t<'k, 'v>, acc: 'acc, f: ('acc, 'k, 'v) => 'acc): 'acc =>
     switch t {
     | None => acc
-    | Some(n) =>
-      let acc = reduceRight(n.right, acc, f)
-      let acc = f(acc, n.key, n.value)
-      reduceRight(n.left, acc, f)
+    | Some(n) => reduceRightNode(n, acc, f)
     }
 
   let rec some = (t: t<'k, 'v>, pred: ('k, 'v) => bool): bool =>
@@ -934,29 +1196,35 @@ module Tree = {
     | Some({right}) => maxEntry(right)
     }
 
-  type rec enum<'k, 'v> =
-    | End
-    | More('k, 'v, t<'k, 'v>, enum<'k, 'v>)
-
-  let rec consEnum = (t: t<'k, 'v>, e: enum<'k, 'v>): enum<'k, 'v> =>
-    switch t {
-    | None => e
-    | Some(n) => consEnum(n.left, More(n.key, n.value, n.right, e))
+  let rec consEnumNode = (n: node<'k, 'v>, acc: list<node<'k, 'v>>): list<node<'k, 'v>> =>
+    switch n.left {
+    | None => list{n, ...acc}
+    | Some(ln) => consEnumNode(ln, list{n, ...acc})
     }
 
   let rec equalAux = (
-    e1: enum<'k, 'v>,
-    e2: enum<'k, 'v>,
+    e1: list<node<'k, 'v>>,
+    e2: list<node<'k, 'v>>,
     eqVal: ('v, 'v) => bool,
     cmp: ('k, 'k) => Ordering.t,
   ): bool =>
     switch (e1, e2) {
-    | (End, End) => true
-    | (End, _) | (_, End) => false
-    | (More(k1, v1, r1, e1'), More(k2, v2, r2, e2')) =>
-      cmp(k1, k2) == Ordering.equal &&
-      eqVal(v1, v2) &&
-      equalAux(consEnum(r1, e1'), consEnum(r2, e2'), eqVal, cmp)
+    | (list{}, list{}) => true
+    | (list{}, _) | (_, list{}) => false
+    | (list{n1, ...e1'}, list{n2, ...e2'}) =>
+      if cmp(n1.key, n2.key) == Ordering.equal && eqVal(n1.value, n2.value) {
+        let next1 = switch n1.right {
+        | None => e1'
+        | Some(r1) => consEnumNode(r1, e1')
+        }
+        let next2 = switch n2.right {
+        | None => e2'
+        | Some(r2) => consEnumNode(r2, e2')
+        }
+        equalAux(next1, next2, eqVal, cmp)
+      } else {
+        false
+      }
     }
 
   let equal = (
@@ -964,7 +1232,13 @@ module Tree = {
     t2: t<'k, 'v>,
     eqVal: ('v, 'v) => bool,
     cmp: ('k, 'k) => Ordering.t,
-  ): bool => equalAux(consEnum(t1, End), consEnum(t2, End), eqVal, cmp)
+  ): bool =>
+    switch (t1, t2) {
+    | (None, None) => true
+    | (None, Some(_)) | (Some(_), None) => false
+    | (Some(n1), Some(n2)) =>
+      equalAux(consEnumNode(n1, list{}), consEnumNode(n2, list{}), eqVal, cmp)
+    }
 }
 
 module type SImpl = {

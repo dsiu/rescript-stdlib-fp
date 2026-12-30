@@ -116,49 +116,41 @@ function join(l, k, v, r) {
   }
 }
 
-function popMinNode(l, k, v, r) {
-  if (l === undefined) {
-    return [
-      k,
-      v,
-      r
-    ];
+function removeMinWithRef(n, minNodeRef) {
+  let ln = n.left;
+  if (ln !== undefined) {
+    return bal(removeMinWithRef(ln, minNodeRef), n.key, n.value, n.right);
+  } else {
+    minNodeRef.contents = n;
+    return n.right;
   }
-  let match = popMinNode(l.left, l.key, l.value, l.right);
-  return [
-    match[0],
-    match[1],
-    bal(match[2], k, v, r)
-  ];
 }
 
-function popMaxNode(l, k, v, r) {
-  if (r === undefined) {
-    return [
-      k,
-      v,
-      l
-    ];
+function removeMaxWithRef(n, maxNodeRef) {
+  let rn = n.right;
+  if (rn !== undefined) {
+    return bal(n.left, n.key, n.value, removeMaxWithRef(rn, maxNodeRef));
+  } else {
+    maxNodeRef.contents = n;
+    return n.left;
   }
-  let match = popMaxNode(r.left, r.key, r.value, r.right);
-  return [
-    match[0],
-    match[1],
-    bal(l, k, v, match[2])
-  ];
 }
 
 function popMin(t) {
   if (t === undefined) {
     return;
   }
-  let match = popMinNode(t.left, t.key, t.value, t.right);
+  let minNodeRef = {
+    contents: t
+  };
+  let rest = removeMinWithRef(t, minNodeRef);
+  let minNode = minNodeRef.contents;
   return [
     [
-      match[0],
-      match[1]
+      minNode.key,
+      minNode.value
     ],
-    match[2]
+    rest
   ];
 }
 
@@ -166,13 +158,17 @@ function popMax(t) {
   if (t === undefined) {
     return;
   }
-  let match = popMaxNode(t.left, t.key, t.value, t.right);
+  let maxNodeRef = {
+    contents: t
+  };
+  let rest = removeMaxWithRef(t, maxNodeRef);
+  let maxNode = maxNodeRef.contents;
   return [
     [
-      match[0],
-      match[1]
+      maxNode.key,
+      maxNode.value
     ],
-    match[2]
+    rest
   ];
 }
 
@@ -183,26 +179,38 @@ function mergeNodes(t1, t2) {
   if (t2 === undefined) {
     return t1;
   }
-  let match = popMinNode(t2.left, t2.key, t2.value, t2.right);
-  return bal(t1, match[0], match[1], match[2]);
-}
-
-function concat(t1, t2) {
-  if (t1 === undefined) {
-    return t2;
+  let ln = t2.left;
+  if (ln === undefined) {
+    return bal(t1, t2.key, t2.value, t2.right);
   }
-  if (t2 === undefined) {
-    return t1;
-  }
-  let match = popMinNode(t2.left, t2.key, t2.value, t2.right);
-  return join(t1, match[0], match[1], match[2]);
+  let minNodeRef = {
+    contents: ln
+  };
+  let l$p = removeMinWithRef(ln, minNodeRef);
+  let minNode = minNodeRef.contents;
+  return bal(t1, minNode.key, minNode.value, bal(l$p, t2.key, t2.value, t2.right));
 }
 
 function concatOrJoin(t1, k, vOpt, t2) {
   if (vOpt !== undefined) {
     return join(t1, k, Primitive_option.valFromOption(vOpt), t2);
   } else {
-    return concat(t1, t2);
+    if (t1 === undefined) {
+      return t2;
+    }
+    if (t2 === undefined) {
+      return t1;
+    }
+    let ln = t2.left;
+    if (ln === undefined) {
+      return join(t1, t2.key, t2.value, t2.right);
+    }
+    let minNodeRef = {
+      contents: ln
+    };
+    let l$p = removeMinWithRef(ln, minNodeRef);
+    let minNode = minNodeRef.contents;
+    return join(t1, minNode.key, minNode.value, bal(l$p, t2.key, t2.value, t2.right));
   }
 }
 
@@ -210,9 +218,17 @@ function isEmpty(t) {
   return t === undefined;
 }
 
+function sizeNode(n) {
+  let ln = n.left;
+  let sizeL = ln !== undefined ? sizeNode(ln) : 0;
+  let rn = n.right;
+  let sizeR = rn !== undefined ? sizeNode(rn) : 0;
+  return (1 + sizeL | 0) + sizeR | 0;
+}
+
 function size(t) {
   if (t !== undefined) {
-    return (1 + size(t.left) | 0) + size(t.right) | 0;
+    return sizeNode(t);
   } else {
     return 0;
   }
@@ -555,26 +571,61 @@ function fromArray(arr, cmp) {
   };
 }
 
-function fillEntries(_t, acc) {
+function fromSortedKeyValArrays(ks, vs, lo, hi) {
+  if (lo > hi) {
+    return;
+  }
+  if (lo === hi) {
+    return singleton(ks[lo], vs[lo]);
+  }
+  let mid = lo + ((hi - lo | 0) / 2 | 0) | 0;
+  let left = fromSortedKeyValArrays(ks, vs, lo, mid - 1 | 0);
+  let right = fromSortedKeyValArrays(ks, vs, mid + 1 | 0, hi);
+  return create(left, ks[mid], vs[mid], right);
+}
+
+function fromSortedKeyValArraysRev(ks, vs, lo, hi) {
+  if (lo > hi) {
+    return;
+  }
+  if (lo === hi) {
+    return singleton(ks[lo], vs[lo]);
+  }
+  let mid = lo + ((hi - lo | 0) / 2 | 0) | 0;
+  let left = fromSortedKeyValArraysRev(ks, vs, mid + 1 | 0, hi);
+  let right = fromSortedKeyValArraysRev(ks, vs, lo, mid - 1 | 0);
+  return create(left, ks[mid], vs[mid], right);
+}
+
+function fillEntriesNode(_n, arr, _idx) {
   while (true) {
-    let t = _t;
-    if (t === undefined) {
-      return;
+    let idx = _idx;
+    let n = _n;
+    let ln = n.left;
+    let idx$1 = ln !== undefined ? fillEntriesNode(ln, arr, idx) : idx;
+    arr[idx$1] = [
+      n.key,
+      n.value
+    ];
+    let idx$2 = idx$1 + 1 | 0;
+    let rn = n.right;
+    if (rn === undefined) {
+      return idx$2;
     }
-    fillEntries(t.left, acc);
-    acc.push([
-      t.key,
-      t.value
-    ]);
-    _t = t.right;
+    _idx = idx$2;
+    _n = rn;
     continue;
   };
 }
 
 function toArray(t) {
-  let acc = [];
-  fillEntries(t, acc);
-  return acc;
+  if (t === undefined) {
+    return [];
+  }
+  let n = sizeNode(t);
+  let arr = new Array(n);
+  fillEntriesNode(t, arr, 0);
+  return arr;
 }
 
 function toListAux(_t, _acc) {
@@ -600,73 +651,118 @@ function toList(t) {
   return toListAux(t, /* [] */0);
 }
 
-function fillKeys(_t, acc) {
+function fillKeysNode(_n, arr, _idx) {
   while (true) {
-    let t = _t;
-    if (t === undefined) {
-      return;
+    let idx = _idx;
+    let n = _n;
+    let ln = n.left;
+    let idx$1 = ln !== undefined ? fillKeysNode(ln, arr, idx) : idx;
+    arr[idx$1] = n.key;
+    let idx$2 = idx$1 + 1 | 0;
+    let rn = n.right;
+    if (rn === undefined) {
+      return idx$2;
     }
-    fillKeys(t.left, acc);
-    acc.push(t.key);
-    _t = t.right;
+    _idx = idx$2;
+    _n = rn;
     continue;
   };
 }
 
 function keys(t) {
-  let acc = [];
-  fillKeys(t, acc);
-  return acc;
+  if (t === undefined) {
+    return [];
+  }
+  let n = sizeNode(t);
+  let arr = new Array(n);
+  fillKeysNode(t, arr, 0);
+  return arr;
 }
 
-function fillValues(_t, acc) {
+function fillValuesNode(_n, arr, _idx) {
   while (true) {
-    let t = _t;
-    if (t === undefined) {
-      return;
+    let idx = _idx;
+    let n = _n;
+    let ln = n.left;
+    let idx$1 = ln !== undefined ? fillValuesNode(ln, arr, idx) : idx;
+    arr[idx$1] = n.value;
+    let idx$2 = idx$1 + 1 | 0;
+    let rn = n.right;
+    if (rn === undefined) {
+      return idx$2;
     }
-    fillValues(t.left, acc);
-    acc.push(t.value);
-    _t = t.right;
+    _idx = idx$2;
+    _n = rn;
     continue;
   };
 }
 
 function values(t) {
-  let acc = [];
-  fillValues(t, acc);
-  return acc;
+  if (t === undefined) {
+    return [];
+  }
+  let n = sizeNode(t);
+  let arr = new Array(n);
+  fillValuesNode(t, arr, 0);
+  return arr;
+}
+
+function mapNode(n, f) {
+  let ln = n.left;
+  let l$p = ln !== undefined ? mapNode(ln, f) : undefined;
+  let v$p = f(n.value);
+  let rn = n.right;
+  let r$p = rn !== undefined ? mapNode(rn, f) : undefined;
+  return {
+    left: l$p,
+    key: n.key,
+    value: v$p,
+    right: r$p,
+    height: n.height
+  };
 }
 
 function map(t, f) {
-  if (t === undefined) {
-    return;
+  if (t !== undefined) {
+    return mapNode(t, f);
   }
-  let l$p = map(t.left, f);
-  let v$p = f(t.value);
-  let r$p = map(t.right, f);
+}
+
+function mapWithKeyNode(n, f) {
+  let ln = n.left;
+  let l$p = ln !== undefined ? mapWithKeyNode(ln, f) : undefined;
+  let v$p = f(n.key, n.value);
+  let rn = n.right;
+  let r$p = rn !== undefined ? mapWithKeyNode(rn, f) : undefined;
   return {
     left: l$p,
-    key: t.key,
+    key: n.key,
     value: v$p,
     right: r$p,
-    height: t.height
+    height: n.height
   };
 }
 
 function mapWithKey(t, f) {
-  if (t === undefined) {
-    return;
+  if (t !== undefined) {
+    return mapWithKeyNode(t, f);
   }
-  let l$p = mapWithKey(t.left, f);
-  let v$p = f(t.key, t.value);
-  let r$p = mapWithKey(t.right, f);
-  return {
-    left: l$p,
-    key: t.key,
-    value: v$p,
-    right: r$p,
-    height: t.height
+}
+
+function fillFilterNode(_n, pred, ks, vs, _idx) {
+  while (true) {
+    let idx = _idx;
+    let n = _n;
+    let ln = n.left;
+    let idx$1 = ln !== undefined ? fillFilterNode(ln, pred, ks, vs, idx) : idx;
+    let idx$2 = pred(n.value) ? (ks[idx$1] = n.key, vs[idx$1] = n.value, idx$1 + 1 | 0) : idx$1;
+    let rn = n.right;
+    if (rn === undefined) {
+      return idx$2;
+    }
+    _idx = idx$2;
+    _n = rn;
+    continue;
   };
 }
 
@@ -674,60 +770,144 @@ function filter(t, pred) {
   if (t === undefined) {
     return;
   }
-  let left = t.left;
-  let right = t.right;
-  let l$p = filter(left, pred);
-  let keep = pred(t.value);
-  let r$p = filter(right, pred);
-  if (keep) {
-    if (l$p === left && r$p === right) {
-      return t;
-    } else {
-      return join(l$p, t.key, t.value, r$p);
-    }
+  let n = sizeNode(t);
+  let ks = new Array(n);
+  let vs = new Array(n);
+  let count = fillFilterNode(t, pred, ks, vs, 0);
+  if (count === n) {
+    return t;
+  } else if (count === 0) {
+    return;
   } else {
-    return concat(l$p, r$p);
+    return fromSortedKeyValArrays(ks, vs, 0, count - 1 | 0);
   }
+}
+
+function fillFilterWithKeyNode(_n, pred, ks, vs, _idx) {
+  while (true) {
+    let idx = _idx;
+    let n = _n;
+    let ln = n.left;
+    let idx$1 = ln !== undefined ? fillFilterWithKeyNode(ln, pred, ks, vs, idx) : idx;
+    let idx$2 = pred(n.key, n.value) ? (ks[idx$1] = n.key, vs[idx$1] = n.value, idx$1 + 1 | 0) : idx$1;
+    let rn = n.right;
+    if (rn === undefined) {
+      return idx$2;
+    }
+    _idx = idx$2;
+    _n = rn;
+    continue;
+  };
 }
 
 function filterWithKey(t, pred) {
   if (t === undefined) {
     return;
   }
-  let left = t.left;
-  let right = t.right;
-  let l$p = filterWithKey(left, pred);
-  let keep = pred(t.key, t.value);
-  let r$p = filterWithKey(right, pred);
-  if (keep) {
-    if (l$p === left && r$p === right) {
-      return t;
-    } else {
-      return join(l$p, t.key, t.value, r$p);
-    }
+  let n = sizeNode(t);
+  let ks = new Array(n);
+  let vs = new Array(n);
+  let count = fillFilterWithKeyNode(t, pred, ks, vs, 0);
+  if (count === n) {
+    return t;
+  } else if (count === 0) {
+    return;
   } else {
-    return concat(l$p, r$p);
+    return fromSortedKeyValArrays(ks, vs, 0, count - 1 | 0);
   }
+}
+
+function fillFilterMapNode(_n, f, ks, vs, _idx) {
+  while (true) {
+    let idx = _idx;
+    let n = _n;
+    let ln = n.left;
+    let idx$1 = ln !== undefined ? fillFilterMapNode(ln, f, ks, vs, idx) : idx;
+    let v$p = f(n.value);
+    let idx$2 = v$p !== undefined ? (ks[idx$1] = n.key, vs[idx$1] = Primitive_option.valFromOption(v$p), idx$1 + 1 | 0) : idx$1;
+    let rn = n.right;
+    if (rn === undefined) {
+      return idx$2;
+    }
+    _idx = idx$2;
+    _n = rn;
+    continue;
+  };
 }
 
 function filterMap(t, f) {
   if (t === undefined) {
     return;
   }
-  let l$p = filterMap(t.left, f);
-  let vOpt = f(t.value);
-  let r$p = filterMap(t.right, f);
-  return concatOrJoin(l$p, t.key, vOpt, r$p);
+  let n = sizeNode(t);
+  let ks = new Array(n);
+  let vs = new Array(n);
+  let count = fillFilterMapNode(t, f, ks, vs, 0);
+  if (count === 0) {
+    return;
+  } else {
+    return fromSortedKeyValArrays(ks, vs, 0, count - 1 | 0);
+  }
+}
+
+function fillFilterMapWithKeyNode(_n, f, ks, vs, _idx) {
+  while (true) {
+    let idx = _idx;
+    let n = _n;
+    let ln = n.left;
+    let idx$1 = ln !== undefined ? fillFilterMapWithKeyNode(ln, f, ks, vs, idx) : idx;
+    let v$p = f(n.key, n.value);
+    let idx$2 = v$p !== undefined ? (ks[idx$1] = n.key, vs[idx$1] = Primitive_option.valFromOption(v$p), idx$1 + 1 | 0) : idx$1;
+    let rn = n.right;
+    if (rn === undefined) {
+      return idx$2;
+    }
+    _idx = idx$2;
+    _n = rn;
+    continue;
+  };
 }
 
 function filterMapWithKey(t, f) {
   if (t === undefined) {
     return;
   }
-  let l$p = filterMapWithKey(t.left, f);
-  let vOpt = f(t.key, t.value);
-  let r$p = filterMapWithKey(t.right, f);
-  return concatOrJoin(l$p, t.key, vOpt, r$p);
+  let n = sizeNode(t);
+  let ks = new Array(n);
+  let vs = new Array(n);
+  let count = fillFilterMapWithKeyNode(t, f, ks, vs, 0);
+  if (count === 0) {
+    return;
+  } else {
+    return fromSortedKeyValArrays(ks, vs, 0, count - 1 | 0);
+  }
+}
+
+function fillPartitionNode(_n, pred, ks, vs, yesIdx, noIdx) {
+  while (true) {
+    let n = _n;
+    let ln = n.left;
+    if (ln !== undefined) {
+      fillPartitionNode(ln, pred, ks, vs, yesIdx, noIdx);
+    }
+    if (pred(n.key, n.value)) {
+      let i = yesIdx.contents;
+      ks[i] = n.key;
+      vs[i] = n.value;
+      yesIdx.contents = i + 1 | 0;
+    } else {
+      let i$1 = noIdx.contents;
+      ks[i$1] = n.key;
+      vs[i$1] = n.value;
+      noIdx.contents = i$1 - 1 | 0;
+    }
+    let rn = n.right;
+    if (rn === undefined) {
+      return;
+    }
+    _n = rn;
+    continue;
+  };
 }
 
 function partition(t, pred) {
@@ -737,22 +917,31 @@ function partition(t, pred) {
       undefined
     ];
   }
-  let match = partition(t.left, pred);
-  let lf = match[1];
-  let lt = match[0];
-  let keep = pred(t.key, t.value);
-  let match$1 = partition(t.right, pred);
-  let rf = match$1[1];
-  let rt = match$1[0];
-  if (keep) {
+  let n = sizeNode(t);
+  let ks = new Array(n);
+  let vs = new Array(n);
+  let yesIdx = {
+    contents: 0
+  };
+  let noIdx = {
+    contents: n - 1 | 0
+  };
+  fillPartitionNode(t, pred, ks, vs, yesIdx, noIdx);
+  let yesCount = yesIdx.contents;
+  if (yesCount === n) {
     return [
-      join(lt, t.key, t.value, rt),
-      concat(lf, rf)
+      t,
+      undefined
+    ];
+  } else if (yesCount === 0) {
+    return [
+      undefined,
+      t
     ];
   } else {
     return [
-      concat(lt, rt),
-      join(lf, t.key, t.value, rf)
+      fromSortedKeyValArrays(ks, vs, 0, yesCount - 1 | 0),
+      fromSortedKeyValArraysRev(ks, vs, yesCount, n - 1 | 0)
     ];
   }
 }
@@ -783,34 +972,54 @@ function forEachWithKey(_t, f) {
   };
 }
 
-function reduce(_t, _acc, f) {
+function reduceNode(_n, _acc, f) {
   while (true) {
     let acc = _acc;
-    let t = _t;
-    if (t === undefined) {
-      return acc;
+    let n = _n;
+    let ln = n.left;
+    let acc$1 = ln !== undefined ? reduceNode(ln, acc, f) : acc;
+    let acc$2 = f(acc$1, n.key, n.value);
+    let rn = n.right;
+    if (rn === undefined) {
+      return acc$2;
     }
-    let acc$1 = reduce(t.left, acc, f);
-    let acc$2 = f(acc$1, t.key, t.value);
     _acc = acc$2;
-    _t = t.right;
+    _n = rn;
     continue;
   };
 }
 
-function reduceRight(_t, _acc, f) {
+function reduce(t, acc, f) {
+  if (t !== undefined) {
+    return reduceNode(t, acc, f);
+  } else {
+    return acc;
+  }
+}
+
+function reduceRightNode(_n, _acc, f) {
   while (true) {
     let acc = _acc;
-    let t = _t;
-    if (t === undefined) {
-      return acc;
+    let n = _n;
+    let rn = n.right;
+    let acc$1 = rn !== undefined ? reduceRightNode(rn, acc, f) : acc;
+    let acc$2 = f(acc$1, n.key, n.value);
+    let ln = n.left;
+    if (ln === undefined) {
+      return acc$2;
     }
-    let acc$1 = reduceRight(t.right, acc, f);
-    let acc$2 = f(acc$1, t.key, t.value);
     _acc = acc$2;
-    _t = t.left;
+    _n = ln;
     continue;
   };
+}
+
+function reduceRight(t, acc, f) {
+  if (t !== undefined) {
+    return reduceRightNode(t, acc, f);
+  } else {
+    return acc;
+  }
 }
 
 function some(_t, pred) {
@@ -994,21 +1203,22 @@ function maxEntry(_t) {
   };
 }
 
-function consEnum(_t, _e) {
+function consEnumNode(_n, _acc) {
   while (true) {
-    let e = _e;
-    let t = _t;
-    if (t === undefined) {
-      return e;
+    let acc = _acc;
+    let n = _n;
+    let ln = n.left;
+    if (ln === undefined) {
+      return {
+        hd: n,
+        tl: acc
+      };
     }
-    _e = {
-      TAG: "More",
-      _0: t.key,
-      _1: t.value,
-      _2: t.right,
-      _3: e
+    _acc = {
+      hd: n,
+      tl: acc
     };
-    _t = t.left;
+    _n = ln;
     continue;
   };
 }
@@ -1114,24 +1324,40 @@ function makeWithOrd(cmp) {
     ];
   };
   let equal = (t1, t2, eqVal) => {
-    let _e1 = consEnum(t1, "End");
-    let _e2 = consEnum(t2, "End");
-    while (true) {
-      let e2 = _e2;
-      let e1 = _e1;
-      if (typeof e1 !== "object") {
-        return typeof e2 !== "object";
-      }
-      if (typeof e2 !== "object") {
+    if (t1 !== undefined) {
+      if (t2 !== undefined) {
+        let _e1 = consEnumNode(t1, /* [] */0);
+        let _e2 = consEnumNode(t2, /* [] */0);
+        while (true) {
+          let e2 = _e2;
+          let e1 = _e1;
+          if (e1 === 0) {
+            return e2 === 0;
+          }
+          if (e2 === 0) {
+            return false;
+          }
+          let e2$p = e2.tl;
+          let n2 = e2.hd;
+          let e1$p = e1.tl;
+          let n1 = e1.hd;
+          if (!(cmp(n1.key, n2.key) === 0 && eqVal(n1.value, n2.value))) {
+            return false;
+          }
+          let r1 = n1.right;
+          let next1 = r1 !== undefined ? consEnumNode(r1, e1$p) : e1$p;
+          let r2 = n2.right;
+          let next2 = r2 !== undefined ? consEnumNode(r2, e2$p) : e2$p;
+          _e2 = next2;
+          _e1 = next1;
+          continue;
+        };
+      } else {
         return false;
       }
-      if (!(cmp(e1._0, e2._0) === 0 && eqVal(e1._1, e2._1))) {
-        return false;
-      }
-      _e2 = consEnum(e2._2, e2._3);
-      _e1 = consEnum(e1._2, e1._3);
-      continue;
-    };
+    } else {
+      return t2 === undefined;
+    }
   };
   return {
     empty: undefined,

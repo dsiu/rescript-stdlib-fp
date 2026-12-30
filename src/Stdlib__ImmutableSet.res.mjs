@@ -15,12 +15,6 @@ function height(t) {
   }
 }
 
-function calcHeight(a, b) {
-  return (
-    a >= b ? a : b
-  ) + 1 | 0;
-}
-
 function create(left, value, right) {
   let hl = height(left);
   let hr = height(right);
@@ -28,7 +22,9 @@ function create(left, value, right) {
     left: left,
     value: value,
     right: right,
-    height: calcHeight(hl, hr)
+    height: (
+      hl >= hr ? hl : hr
+    ) + 1 | 0
   };
 }
 
@@ -66,7 +62,9 @@ function bal(left, value, right) {
       left: left,
       value: value,
       right: right,
-      height: calcHeight(hl, hr)
+      height: (
+        hl >= hr ? hl : hr
+      ) + 1 | 0
     };
   }
   if (right === undefined) {
@@ -156,31 +154,29 @@ function max(_t) {
   };
 }
 
+function removeMinWithRef(n, minRef) {
+  let l = n.left;
+  let v = n.value;
+  let r = n.right;
+  if (l !== undefined) {
+    return bal(removeMinWithRef(l, minRef), v, r);
+  } else {
+    minRef.contents = v;
+    return r;
+  }
+}
+
 function popMin(t) {
   if (t === undefined) {
     return;
   }
-  let left = t.left;
-  if (left !== undefined) {
-    let value = t.value;
-    let right = t.right;
-    let match = popMin(left);
-    if (match !== undefined) {
-      return [
-        match[0],
-        bal(match[1], value, right)
-      ];
-    } else {
-      return [
-        value,
-        right
-      ];
-    }
-  }
-  let right$1 = t.right;
+  let minRef = {
+    contents: t.value
+  };
+  let rest = removeMinWithRef(t, minRef);
   return [
-    t.value,
-    right$1
+    minRef.contents,
+    rest
   ];
 }
 
@@ -218,12 +214,15 @@ function merge(t1, t2) {
   if (t2 === undefined) {
     return t1;
   }
-  let match = popMin(t2);
-  if (match !== undefined) {
-    return bal(t1, match[0], match[1]);
-  } else {
-    return t1;
+  let ln = t2.left;
+  if (ln === undefined) {
+    return bal(t1, t2.value, t2.right);
   }
+  let minRef = {
+    contents: ln.value
+  };
+  let newLeft = removeMinWithRef(ln, minRef);
+  return bal(t1, minRef.contents, bal(newLeft, t2.value, t2.right));
 }
 
 function concat(t1, t2) {
@@ -233,25 +232,35 @@ function concat(t1, t2) {
   if (t2 === undefined) {
     return t1;
   }
-  let match = popMin(t2);
-  if (match !== undefined) {
-    return join(t1, match[0], match[1]);
-  } else {
-    return t1;
+  let ln = t2.left;
+  if (ln === undefined) {
+    return join(t1, t2.value, t2.right);
   }
+  let minRef = {
+    contents: ln.value
+  };
+  let newLeft = removeMinWithRef(ln, minRef);
+  return join(t1, minRef.contents, bal(newLeft, t2.value, t2.right));
 }
 
 function isEmpty(t) {
   return t === undefined;
 }
 
+function sizeNode(n) {
+  let l = n.left;
+  let r = n.right;
+  let sizeL = l !== undefined ? sizeNode(l) : 0;
+  let sizeR = r !== undefined ? sizeNode(r) : 0;
+  return (1 + sizeL | 0) + sizeR | 0;
+}
+
 function size(t) {
-  if (t === undefined) {
+  if (t !== undefined) {
+    return sizeNode(t);
+  } else {
     return 0;
   }
-  let left = t.left;
-  let right = t.right;
-  return (size(left) + 1 | 0) + size(right) | 0;
 }
 
 function add(t, x, cmp) {
@@ -498,22 +507,18 @@ function symmetricDifference(s1, s2, cmp) {
   }
 }
 
-function consEnum(_t, _e) {
+function consEnum(_t, _acc) {
   while (true) {
-    let e = _e;
+    let acc = _acc;
     let t = _t;
     if (t === undefined) {
-      return e;
+      return acc;
     }
-    let left = t.left;
-    let right = t.right;
-    _e = {
-      TAG: "More",
-      _0: t.value,
-      _1: right,
-      _2: e
+    _acc = {
+      hd: t,
+      tl: acc
     };
-    _t = left;
+    _t = t.left;
     continue;
   };
 }
@@ -521,30 +526,33 @@ function consEnum(_t, _e) {
 function compare(s1, s2, cmp) {
   if (s1 === s2) {
     return 0;
-  }
-  let _e1 = consEnum(s1, "End");
-  let _e2 = consEnum(s2, "End");
-  while (true) {
-    let e2 = _e2;
-    let e1 = _e1;
-    if (typeof e1 !== "object") {
-      if (typeof e2 !== "object") {
-        return 0;
-      } else {
-        return -1;
+  } else {
+    let _e1 = consEnum(s1, /* [] */0);
+    let _e2 = consEnum(s2, /* [] */0);
+    while (true) {
+      let e2 = _e2;
+      let e1 = _e1;
+      if (e1 === 0) {
+        if (e2 !== 0) {
+          return -1;
+        } else {
+          return 0;
+        }
       }
-    }
-    if (typeof e2 !== "object") {
-      return 1;
-    }
-    let c = cmp(e1._0, e2._0);
-    if (c !== 0) {
-      return c;
-    }
-    _e2 = consEnum(e2._1, e2._2);
-    _e1 = consEnum(e1._1, e1._2);
-    continue;
-  };
+      if (e2 === 0) {
+        return 1;
+      }
+      let n2 = e2.hd;
+      let n1 = e1.hd;
+      let c = cmp(n1.value, n2.value);
+      if (c !== 0) {
+        return c;
+      }
+      _e2 = consEnum(n2.right, e2.tl);
+      _e1 = consEnum(n1.right, e1.tl);
+      continue;
+    };
+  }
 }
 
 function isSubsetOf(_s1, _s2, cmp) {
@@ -610,11 +618,18 @@ function balMutate(nt) {
     }
     let ll = l.left;
     let lr = l.right;
-    if (height(ll) >= height(lr)) {
-      nt.height = calcHeight(height(lr), hr);
+    let hll = height(ll);
+    let hlr = height(lr);
+    if (hll >= hlr) {
+      let nth = (
+        hlr >= hr ? hlr : hr
+      ) + 1 | 0;
+      nt.height = nth;
       nt.left = lr;
       l.right = nt;
-      l.height = calcHeight(height(ll), nt.height);
+      l.height = (
+        hll >= nth ? hll : nth
+      ) + 1 | 0;
       return l;
     }
     if (lr === undefined) {
@@ -622,13 +637,23 @@ function balMutate(nt) {
     }
     let lrl = lr.left;
     let lrr = lr.right;
+    let hlrl = height(lrl);
+    let hlrr = height(lrr);
+    let lnh = (
+      hll >= hlrl ? hll : hlrl
+    ) + 1 | 0;
     l.right = lrl;
-    l.height = calcHeight(height(ll), height(lrl));
+    l.height = lnh;
+    let nth$1 = (
+      hlrr >= hr ? hlrr : hr
+    ) + 1 | 0;
     nt.left = lrr;
-    nt.height = calcHeight(height(lrr), hr);
+    nt.height = nth$1;
     lr.left = l;
     lr.right = nt;
-    lr.height = calcHeight(l.height, nt.height);
+    lr.height = (
+      lnh >= nth$1 ? lnh : nth$1
+    ) + 1 | 0;
     return lr;
   }
   if (hr > (2 + hl | 0)) {
@@ -637,11 +662,18 @@ function balMutate(nt) {
     }
     let rl = r.left;
     let rr = r.right;
-    if (height(rr) >= height(rl)) {
-      nt.height = calcHeight(hl, height(rl));
+    let hrl = height(rl);
+    let hrr = height(rr);
+    if (hrr >= hrl) {
+      let nth$2 = (
+        hl >= hrl ? hl : hrl
+      ) + 1 | 0;
+      nt.height = nth$2;
       nt.right = rl;
       r.left = nt;
-      r.height = calcHeight(nt.height, height(rr));
+      r.height = (
+        nth$2 >= hrr ? nth$2 : hrr
+      ) + 1 | 0;
       return r;
     }
     if (rl === undefined) {
@@ -649,16 +681,28 @@ function balMutate(nt) {
     }
     let rll = rl.left;
     let rlr = rl.right;
+    let hrll = height(rll);
+    let hrlr = height(rlr);
+    let nth$3 = (
+      hl >= hrll ? hl : hrll
+    ) + 1 | 0;
     nt.right = rll;
-    nt.height = calcHeight(hl, height(rll));
+    nt.height = nth$3;
+    let rnh = (
+      hrlr >= hrr ? hrlr : hrr
+    ) + 1 | 0;
     r.left = rlr;
-    r.height = calcHeight(height(rlr), height(rr));
+    r.height = rnh;
     rl.left = nt;
     rl.right = r;
-    rl.height = calcHeight(nt.height, r.height);
+    rl.height = (
+      nth$3 >= rnh ? nth$3 : rnh
+    ) + 1 | 0;
     return rl;
   }
-  nt.height = calcHeight(hl, hr);
+  nt.height = (
+    hl >= hr ? hl : hr
+  ) + 1 | 0;
   return nt;
 }
 
@@ -669,11 +713,12 @@ function addMutate(t, x, cmp) {
   let c = cmp(x, t.value);
   if (c === 0) {
     return t;
-  } else if (c < 0) {
-    t.left = addMutate(t.left, x, cmp);
-    return balMutate(t);
   } else {
-    t.right = addMutate(t.right, x, cmp);
+    if (c < 0) {
+      t.left = addMutate(t.left, x, cmp);
+    } else {
+      t.right = addMutate(t.right, x, cmp);
+    }
     return balMutate(t);
   }
 }
@@ -793,24 +838,33 @@ function strictlySortedLength(arr, cmp) {
   };
 }
 
-function toArray(t) {
-  let out = [];
-  let visit = _node => {
-    while (true) {
-      let node = _node;
-      if (node === undefined) {
-        return;
-      }
-      let left = node.left;
-      let right = node.right;
-      visit(left);
-      out.push(node.value);
-      _node = right;
-      continue;
-    };
+function fillArrayNode(_n, _i, arr) {
+  while (true) {
+    let i = _i;
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    let next = l !== undefined ? fillArrayNode(l, i, arr) : i;
+    arr[next] = v;
+    let rnext = next + 1 | 0;
+    if (r === undefined) {
+      return rnext;
+    }
+    _i = rnext;
+    _n = r;
+    continue;
   };
-  visit(t);
-  return out;
+}
+
+function toArray(t) {
+  if (t === undefined) {
+    return [];
+  }
+  let len = sizeNode(t);
+  let arr = new Array(len);
+  fillArrayNode(t, 0, arr);
+  return arr;
 }
 
 function toList(t) {
@@ -834,25 +888,64 @@ function toList(t) {
   return visit(t, /* [] */0);
 }
 
+function fillArrayWithFilter(_n, _i, arr, pred) {
+  while (true) {
+    let i = _i;
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    let next = l !== undefined ? fillArrayWithFilter(l, i, arr, pred) : i;
+    let rnext = pred(v) ? (arr[next] = v, next + 1 | 0) : next;
+    if (r === undefined) {
+      return rnext;
+    }
+    _i = rnext;
+    _n = r;
+    continue;
+  };
+}
+
 function filter(t, pred) {
   if (t === undefined) {
     return;
   }
-  let left = t.left;
-  let value = t.value;
-  let right = t.right;
-  let newLeft = filter(left, pred);
-  let keep = pred(value);
-  let newRight = filter(right, pred);
-  if (keep) {
-    if (newLeft === left && newRight === right) {
-      return t;
-    } else {
-      return join(newLeft, value, newRight);
-    }
+  let len = sizeNode(t);
+  let arr = new Array(len);
+  let count = fillArrayWithFilter(t, 0, arr, pred);
+  if (count === 0) {
+    return;
+  } else if (count === len) {
+    return t;
   } else {
-    return concat(newLeft, newRight);
+    return fromSortedArrayAux(arr, 0, count);
   }
+}
+
+function fillArrayWithPartition(_n, cursor, arr, pred) {
+  while (true) {
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    if (l !== undefined) {
+      fillArrayWithPartition(l, cursor, arr, pred);
+    }
+    if (pred(v)) {
+      let c = cursor.forward;
+      arr[c] = v;
+      cursor.forward = c + 1 | 0;
+    } else {
+      let c$1 = cursor.backward;
+      arr[c$1] = v;
+      cursor.backward = c$1 - 1 | 0;
+    }
+    if (r === undefined) {
+      return;
+    }
+    _n = r;
+    continue;
+  };
 }
 
 function partition(t, pred) {
@@ -862,25 +955,28 @@ function partition(t, pred) {
       undefined
     ];
   }
-  let left = t.left;
-  let value = t.value;
-  let right = t.right;
-  let match = partition(left, pred);
-  let lf = match[1];
-  let lt = match[0];
-  let keep = pred(value);
-  let match$1 = partition(right, pred);
-  let rf = match$1[1];
-  let rt = match$1[0];
-  if (keep) {
+  let len = sizeNode(t);
+  let arr = new Array(len);
+  let cursor = {
+    forward: 0,
+    backward: len - 1 | 0
+  };
+  fillArrayWithPartition(t, cursor, arr, pred);
+  let forward = cursor.forward;
+  if (forward === len) {
     return [
-      join(lt, value, rt),
-      concat(lf, rf)
+      t,
+      undefined
+    ];
+  } else if (forward === 0) {
+    return [
+      undefined,
+      t
     ];
   } else {
     return [
-      concat(lt, rt),
-      join(lf, value, rf)
+      fromSortedArrayAux(arr, 0, forward),
+      fromSortedArrayRevAux(arr, len - 1 | 0, len - forward | 0)
     ];
   }
 }
@@ -900,21 +996,30 @@ function forEach(_t, f) {
   };
 }
 
-function reduce(_t, _init, f) {
+function reduceNode(_n, _init, f) {
   while (true) {
     let init = _init;
-    let t = _t;
-    if (t === undefined) {
-      return init;
+    let n = _n;
+    let l = n.left;
+    let v = n.value;
+    let r = n.right;
+    let accLeft = l !== undefined ? reduceNode(l, init, f) : init;
+    let accMid = f(accLeft, v);
+    if (r === undefined) {
+      return accMid;
     }
-    let left = t.left;
-    let right = t.right;
-    let accLeft = reduce(left, init, f);
-    let accMid = f(accLeft, t.value);
     _init = accMid;
-    _t = right;
+    _n = r;
     continue;
   };
+}
+
+function reduce(t, init, f) {
+  if (t !== undefined) {
+    return reduceNode(t, init, f);
+  } else {
+    return init;
+  }
 }
 
 function reduceRight(_t, _init, f) {
@@ -1065,37 +1170,38 @@ function makeWithOrd(cmp) {
   let isSubsetOf$1 = (s1, s2) => isSubsetOf(s1, s2, cmp);
   let isSupersetOf = (s1, s2) => isSubsetOf(s2, s1, cmp);
   let isDisjointFrom = (s1, s2) => {
-    if (s1 === undefined) {
-      return true;
-    }
-    if (s2 === undefined) {
-      return true;
-    }
-    if (s1 === s2) {
-      return false;
-    }
-    let _e1 = consEnum(s1, "End");
-    let _e2 = consEnum(s2, "End");
-    while (true) {
-      let e2 = _e2;
-      let e1 = _e1;
-      if (typeof e1 !== "object") {
-        return true;
-      }
-      if (typeof e2 !== "object") {
-        return true;
-      }
-      let c = cmp(e1._0, e2._0);
-      if (c === 0) {
+    if (s1 !== undefined && s2 !== undefined) {
+      if (s1 === s2) {
         return false;
+      } else {
+        let _e1 = consEnum(s1, /* [] */0);
+        let _e2 = consEnum(s2, /* [] */0);
+        while (true) {
+          let e2 = _e2;
+          let e1 = _e1;
+          if (e1 === 0) {
+            return true;
+          }
+          if (e2 === 0) {
+            return true;
+          }
+          let n2 = e2.hd;
+          let n1 = e1.hd;
+          let c = cmp(n1.value, n2.value);
+          if (c === 0) {
+            return false;
+          }
+          if (c < 0) {
+            _e1 = consEnum(n1.right, e1.tl);
+            continue;
+          }
+          _e2 = consEnum(n2.right, e2.tl);
+          continue;
+        };
       }
-      if (c < 0) {
-        _e1 = consEnum(e1._1, e1._2);
-        continue;
-      }
-      _e2 = consEnum(e2._1, e2._2);
-      continue;
-    };
+    } else {
+      return true;
+    }
   };
   let equal = (s1, s2) => compare(s1, s2, cmp) === 0;
   let compare$1 = (s1, s2) => compare(s1, s2, cmp);
