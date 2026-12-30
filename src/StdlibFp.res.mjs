@@ -47,6 +47,8 @@ let Serializable;
 
 let JSONSerializable;
 
+let Immutable;
+
 export {
   Tablecloth,
   $$Function,
@@ -71,5 +73,6 @@ export {
   Result,
   Serializable,
   JSONSerializable,
+  Immutable,
 }
 /* No side effect */
