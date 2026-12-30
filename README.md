@@ -31,7 +31,7 @@ Use `reduceRight` or `reduceReverse` when you want ReScript/JS `(acc, item)` sem
 This package exposes two families of maps and sets. Pick one based on mutability and ordering needs.
 
 - **`StdlibFp.Map` and `StdlibFp.Set`.** Mutable wrappers over JavaScript `Map` and `Set`. Use them by default for O(1) average lookup and update in local state or imperative loops. Compound keys serialize through `Serializable`.
-- **`StdlibFp.Immutable.Map` and `StdlibFp.Immutable.Set`.** Persistent ordered AVL trees with O(log n) lookup, update, and structural sharing. Use them when you need value semantics, retained historical snapshots, ordered operations (`min`, `max`, `popMin`, `popMax`, `split`), or custom `Ordering.t` key ordering without serialization.
+- **`StdlibFp.Immutable.Map` and `StdlibFp.Immutable.Set`.** Persistent ordered AVL trees with O(log n) lookup, update, and structural sharing. Use them when you need value semantics, retained historical snapshots, ordered operations (`minEntry`/`maxEntry` on `Map`, `min`/`max` on `Set`, `popMin`, `popMax`, `split`), or custom `Ordering.t` key ordering without serialization.
 
 Both persistent modules ship pre-built specializations for `Int`, `String`, `Float`, `BigInt`, `Tuple2`, and `Tuple3` under `Immutable.Map.Key` and `Immutable.Set.Value`, plus `Make(Ord)` functors for custom types.
 
