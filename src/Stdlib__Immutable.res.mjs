@@ -3,7 +3,10 @@
 
 let $$Set;
 
+let $$Map;
+
 export {
   $$Set,
+  $$Map,
 }
 /* No side effect */
