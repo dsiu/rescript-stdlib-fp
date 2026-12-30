@@ -75,3 +75,4 @@ module Result = Stdlib__Result
 // my extensions
 module Serializable = Stdlib__Serializable
 module JSONSerializable = Stdlib__JSONSerializable
+module Immutable = Stdlib__Immutable
