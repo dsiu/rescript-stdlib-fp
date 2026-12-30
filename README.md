@@ -26,6 +26,39 @@ The function name determines the callback signature.
 
 Use `reduceRight` or `reduceReverse` when you want ReScript/JS `(acc, item)` semantics. Use `foldr1` when you want Haskell/OCaml right-associated `(item, acc)` semantics (`f(x1, f(x2, x3))`).
 
+## Maps and sets
+
+This package exposes two families of maps and sets. Pick one based on mutability and ordering needs.
+
+- **`StdlibFp.Map` and `StdlibFp.Set`.** Mutable wrappers over JavaScript `Map` and `Set`. Use them by default for O(1) average lookup and update in local state or imperative loops. Compound keys serialize through `Serializable`.
+- **`StdlibFp.Immutable.Map` and `StdlibFp.Immutable.Set`.** Persistent ordered AVL trees with O(log n) lookup, update, and structural sharing. Use them when you need value semantics, retained historical snapshots, ordered operations (`min`, `max`, `popMin`, `popMax`, `split`), or custom `Ordering.t` key ordering without serialization.
+
+Both persistent modules ship pre-built specializations for `Int`, `String`, `Float`, `BigInt`, `Tuple2`, and `Tuple3` under `Immutable.Map.Key` and `Immutable.Set.Value`, plus `Make(Ord)` functors for custom types.
+
+```rescript
+open StdlibFp
+
+// Built-in compound key
+module CoordMap = Immutable.Map.Key.Tuple2.IntInt
+
+let grid0 = CoordMap.empty->CoordMap.set((0, 0), "start")
+let grid1 = grid0->CoordMap.set((1, 0), "wall")
+// grid0 still contains only (0, 0). grid1 shares its unchanged subtrees.
+
+// Custom key ordering
+module UserId = {
+  type t = {tenant: string, id: int}
+
+  let compare = (a, b) => {
+    let byTenant = String.compare(a.tenant, b.tenant)
+    Ordering.isEqual(byTenant) ? Int.compare(a.id, b.id) : byTenant
+  }
+}
+
+module UserMap = Immutable.Map.Make(UserId)
+module UserSet = Immutable.Set.Make(UserId)
+```
+
 ## References
 
 - [ReScript Standard Library](https://rescript-lang.org/docs/manual/latest/api/stdlib)
